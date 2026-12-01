@@ -653,6 +653,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      # node-web-audio-api >= 2.3.0 links its Linux native module against
+      # PipeWire, so the module refuses to load without the library, even for
+      # the OfflineAudioContext that tests/sample-loader.test.mjs renders with.
+      # The ubuntu-latest image does not ship it.
+      - name: Install PipeWire runtime library (node-web-audio-api)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpipewire-0.3-0t64
       - name: Install site dependencies (for js-yaml in claim tests)
         working-directory: site
         run: npm ci
