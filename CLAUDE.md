@@ -123,7 +123,7 @@ then runs ten gates:
 
 | # | Gate | Token |
 |---|---|---|
-| 0 | Build config — reconfigures `build/` if it would skip host tests | — |
+| 0 | Build config — configures `build/` if it is missing or would skip host tests | — |
 | 1 | clang-format on staged C++ (falls back to the full tree) | — |
 | 2 | RT safety — `scripts/check-realtime-safety.sh` | `rt-safety` |
 | 3 | CodeSnippet region markers | `snippet-regions` |

@@ -47,12 +47,31 @@ if [ -f "$CACHE_FILE" ]; then
         NEEDS_RECONFIG=1
         RECONFIG_REASONS+=("BUILD_INTERACTION_TESTS!=ON (CI-parity link check would be skipped)")
     fi
+    # CMake writes the cache, flags included, before it fetches or generates,
+    # so a configure that died part-way (a failed SDK fetch) leaves a cache
+    # that passes both checks above and no build system. The generated file is
+    # the evidence the configure finished.
+    if [ ! -f build/Makefile ] && [ ! -f build/build.ninja ] && ! ls -d build/*.xcodeproj >/dev/null 2>&1; then
+        NEEDS_RECONFIG=1
+        RECONFIG_REASONS+=("no generated build system (an earlier configure did not finish)")
+    fi
+else
+    # A fresh clone or worktree has no build/ yet. Without this branch step 4's
+    # `cmake --build build` fails on the missing tree and reads as a build
+    # failure. Release matches step 4's --config for single-config generators;
+    # the first configure fetches the VST3 SDK, so it takes minutes.
+    NEEDS_RECONFIG=1
+    RECONFIG_REASONS+=("not configured yet (fresh clone or worktree)")
 fi
 if [ "$NEEDS_RECONFIG" -eq 1 ]; then
     for reason in "${RECONFIG_REASONS[@]}"; do
         echo "  build/ needs reconfigure: $reason"
     done
-    if ! cmake -S . -B build -DPOLY_ENGINE_ONLY=OFF -DBUILD_INTERACTION_TESTS=ON >/dev/null; then
+    # The `${a[@]+...}` form: macOS's bash 3.2 treats an empty array as
+    # unbound under `set -u`, and the existing-cache path leaves it empty.
+    BUILD_TYPE_ARG=()
+    [ -f "$CACHE_FILE" ] || BUILD_TYPE_ARG=(-DCMAKE_BUILD_TYPE=Release)
+    if ! cmake -S . -B build ${BUILD_TYPE_ARG[@]+"${BUILD_TYPE_ARG[@]}"} -DPOLY_ENGINE_ONLY=OFF -DBUILD_INTERACTION_TESTS=ON >/dev/null; then
         echo "FAIL: could not reconfigure build/ with POLY_ENGINE_ONLY=OFF -DBUILD_INTERACTION_TESTS=ON."
         FAILED=1
     fi
