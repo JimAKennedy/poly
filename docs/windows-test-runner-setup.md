@@ -32,7 +32,7 @@ with a **Verify** you must see pass before moving on.
 
 ---
 
-## The four invariants — check these first when anything is "mysteriously broken"
+## The runner invariants — check these first when anything is "mysteriously broken"
 
 Each one below has silently broken a tier on this box, and each presented as a
 symptom pointing somewhere else entirely. They are not enforced by Windows, so
@@ -50,6 +50,7 @@ pwsh -File C:\poly\scripts\cubase\check-runner-posture.ps1 -RequireCdp
 | 2 | The runner is a **logon scheduled task**, never a Windows service | Cubase never presents a UI; the editor and MIDI Remote surface never appear (session 0 has no desktop) | Part 9 |
 | 3 | **Exactly one copy** of each Poly VST3 bundle exists on the box | A green run that tested a *stale binary* — duplicate VST3 class IDs resolve to whichever Cubase scanned first | Part 6, Part 12 |
 | 4 | The **interactive session stays logged on and unlocked** | Overnight nightlies fail while manual dispatches pass | Part 7, `scripts/S08-install/6-keep-runner-awake.md` |
+| 5 | **loopMIDI starts at logon** and its `poly-test` port survives a reboot | Posture check fails with "No MIDI device matching 'poly-test'" on every nightly after a reboot | Part 4, Part 7 |
 
 Invariant 1 is the one that cost the most: seven rounds of S09 debugging chased
 sessions, window stations, desktop lock state, editor focus, WebView2 process
@@ -262,6 +263,19 @@ This is the licensing-sensitive part. Do it deliberately.
   `mido` driver sends transport/parameter MIDI into this port; Cubase's MIDI
   Remote script listens on it.
 
+  loopMIDI is a tray app that runs in the user's session, and its ports exist
+  only while it is running. Creating the port is not enough: **make loopMIDI
+  start at logon**, or the first reboot (a Windows Update reboot, a power cut)
+  leaves the box with no virtual MIDI devices and every nightly fails its
+  posture check. A Startup-folder shortcut is the dependable way to do this:
+  ```powershell
+  $exe = (Get-ChildItem 'C:\Program Files*\Tobias Erichsen\loopMIDI\loopMIDI.exe' |
+          Select-Object -First 1).FullName
+  $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut(
+           "$([Environment]::GetFolderPath('Startup'))\loopMIDI.lnk")
+  $lnk.TargetPath = $exe; $lnk.Save()
+  ```
+
   > **Windows MIDI port naming:** The Windows MIDI API (via rtmidi) appends a
   > device index to every port name — so loopMIDI's `poly-test` appears as
   > `poly-test 0` (input) and `poly-test 1` (output) in `mido.get_output_names()`.
@@ -287,7 +301,8 @@ This is the licensing-sensitive part. Do it deliberately.
 **Verify:** Cubase launches to an empty project without a licensing prompt;
 loopMIDI shows the `poly-test` port; `python -c "import mido; print(mido.get_output_names())"`
 lists a port starting with `poly-test` (e.g. `poly-test 1` — see the note
-above about Windows MIDI port naming).
+above about Windows MIDI port naming). Then reboot, and confirm loopMIDI is back
+in the tray with `poly-test` listed without you starting it.
 
 ---
 
@@ -426,10 +441,22 @@ for a permanent console session.
   maintenance window with a controlled reboot; don't let it reboot mid-nightly.
   **Pin the Cubase version** — treat any Cubase update as a deliberate
   fixture-upgrade event (testing-strategy §6), never automatic.
+- ☐ **Turn off the post-update setup screens.** After a Windows feature update,
+  Windows can greet the next logon with a full-screen "finish setting up"
+  prompt (enable backup, sign in to a Microsoft account, and so on). Nothing
+  dismisses it on an unattended runner. Under **Settings → System →
+  Notifications → Additional settings**, untick *Show the Windows welcome
+  experience after updates…* and *Suggest ways to get the most out of Windows
+  and finish setting up this device*. Re-check these after each feature
+  update, since an update can turn them back on.
+
+  > The nightly failed every night from 2026-11-12 to 2026-12-03 for this
+  > reason. An upgrade left the runner on a backup-setup prompt and loopMIDI
+  > was not running, so the posture check reported no `poly-test` device.
 
 **Verify:** Reboot the machine with only power connected (no keyboard/monitor if
 using the dummy plug + VNC). It comes back, auto-logs-in, and you can VNC to a
-live desktop where Cubase launches.
+live desktop where Cubase launches and loopMIDI is in the tray.
 
 ---
 
