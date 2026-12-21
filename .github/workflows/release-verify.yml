@@ -187,7 +187,9 @@ jobs:
           curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
           # OS05: the same pinned digest ci.yml verifies before executing it.
           echo "c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab  pluginval.zip" | sha256sum -c
-          unzip -q pluginval.zip
+          # The windows-2022 image stopped shipping unzip in git-bash in
+          # December 2026 (exit 127); Expand-Archive is part of Windows itself.
+          pwsh -NoProfile -Command "Expand-Archive -Path pluginval.zip -DestinationPath . -Force"
       - name: Run pluginval against the installed bundle
         shell: bash
         run: |

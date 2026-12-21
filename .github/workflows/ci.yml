@@ -495,7 +495,7 @@ jobs:
   # same GUI-skip, same 120s timeout as the macOS/Linux siblings so all three
   # platforms surface the same class of failures. Uses git-bash (default shell
   # on windows-2022 for `run:` blocks named without `shell:`) — the find/curl/
-  # unzip invocations match the sibling jobs.
+  # extract invocations match the sibling jobs.
   # open-source-launch M007/S01 (OS35): the macOS installer package, built from
   # this PR's plugin and installed on the fresh runner both ways — all users
   # (/Library, sudo) and only me (~/Library) — then removed, with the plug-in
@@ -556,7 +556,9 @@ jobs:
           # release asset, computed 2026-09-23; update it beside the version, and
           # scripts/check-release-workflow.mjs holds the same constant.
           echo "c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab  pluginval.zip" | sha256sum -c
-          unzip -q pluginval.zip
+          # The windows-2022 image stopped shipping unzip in git-bash in
+          # December 2026 (exit 127); Expand-Archive is part of Windows itself.
+          pwsh -NoProfile -Command "Expand-Archive -Path pluginval.zip -DestinationPath . -Force"
       # OS16 (open-source-launch M003/S02): GUI tests on. The editor is a
       # WebView, the likeliest source of a host crash on open, close and
       # reopen. macOS proved locally at strictness 8 on 2026-09-29; Windows

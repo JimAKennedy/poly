@@ -117,7 +117,7 @@ jobs:
             --validate "$VST3_PATH"
       - name: Run pluginval (Windows)
         if: runner.os == 'Windows'
-        # git-bash so the find/curl/unzip invocations match the macOS leg and
+        # git-bash so the find/curl/extract invocations match the macOS leg and
         # ci.yml's pluginval-windows job (its packaging step uses pwsh, but
         # pluginval is driven from bash on both platforms for one code path).
         shell: bash
@@ -132,7 +132,9 @@ jobs:
           # release asset, computed 2026-09-23; update it beside the version, and
           # scripts/check-release-workflow.mjs holds the same constant.
           echo "c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab  pluginval.zip" | sha256sum -c
-          unzip -q pluginval.zip
+          # The windows-2022 image stopped shipping unzip in git-bash in
+          # December 2026 (exit 127); Expand-Archive is part of Windows itself.
+          pwsh -NoProfile -Command "Expand-Archive -Path pluginval.zip -DestinationPath . -Force"
           ./pluginval.exe \
             --strictness-level 8 \
             --timeout-ms 120000 \
