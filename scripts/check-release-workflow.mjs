@@ -267,7 +267,7 @@ test('release attests build provenance for every zip with the pinned action (OS0
 
 // --- open-source-launch M001/S02 (OS05): pluginval is executed, so the bytes
 // executed are verified. Every `curl … pluginval.zip` in BOTH workflows is
-// followed, before any unzip, by a SHA-256 check against the digest pinned
+// followed, before it is extracted, by a SHA-256 check against the digest pinned
 // for that platform. Every action in the tree is SHA-pinned; this closes the
 // one downloaded binary that was not. Digests computed from two fresh
 // downloads of the v1.0.4 release assets on 2026-09-23. ---
@@ -283,20 +283,30 @@ const PLUGINVAL_CHECK_TOOL = {
   pluginval_macOS: 'shasum -a 256 -c',
   pluginval_Windows: 'sha256sum -c',
 };
+// Extraction is per platform for the same reason: the windows-2022 image
+// stopped shipping `unzip` in git-bash in December 2026 (every
+// pluginval-windows job exited 127 on it), so the Windows asset is expanded
+// with PowerShell's Expand-Archive, which is part of Windows itself.
+const PLUGINVAL_EXTRACT = {
+  pluginval_macOS: 'unzip -q pluginval.zip',
+  pluginval_Windows: 'pwsh -NoProfile -Command "Expand-Archive -Path pluginval.zip -DestinationPath . -Force"',
+};
 const CI_PATH = resolve(REPO, '.github', 'workflows', 'ci.yml');
 
 test('every pluginval download in every workflow is verified against the pinned digest before it runs (OS05)', () => {
   const problems = [];
   let sites = 0;
   for (const [label, src] of [['release.yml', wf], ['ci.yml', readFileSync(CI_PATH, 'utf8')]]) {
-    for (const m of src.matchAll(/^(\s*)curl [^\n]*pluginval\.zip https:[^\n]*\/(pluginval_(?:macOS|Windows))\.zip[^\n]*\n([\s\S]*?)^\s*unzip -q pluginval\.zip/gm)) {
+    for (const m of src.matchAll(/^(\s*)curl [^\n]*pluginval\.zip https:[^\n]*\/(pluginval_(?:macOS|Windows))\.zip[^\n]*\n([\s\S]*?)^\s*(unzip -q pluginval\.zip|pwsh [^\n]*Expand-Archive[^\n]*pluginval\.zip[^\n]*)$/gm)) {
       sites += 1;
       const asset = m[2];
       const between = m[3];
+      const extract = m[4];
       const want = PLUGINVAL_SHA256[asset];
       const tool = PLUGINVAL_CHECK_TOOL[asset];
+      if (extract !== PLUGINVAL_EXTRACT[asset]) problems.push(`${label}: ${asset} is extracted with "${extract}", expected "${PLUGINVAL_EXTRACT[asset]}" (the tool that runner has)`);
       const check = between.match(new RegExp(`echo "([0-9a-f]{64})  pluginval\\.zip" \\| ${tool}(?=\\s|$)`, 'm'));
-      if (!check) problems.push(`${label}: ${asset} is unzipped with no "${tool}" between curl and unzip (the tool that runner has)`);
+      if (!check) problems.push(`${label}: ${asset} is extracted with no "${tool}" between curl and extraction (the tool that runner has)`);
       else if (check[1] !== want) problems.push(`${label}: ${asset} is checked against ${check[1].slice(0, 12)}…, expected ${want.slice(0, 12)}…`);
     }
   }
