@@ -27,6 +27,7 @@ add_executable(poly_tests
     fill_tests.cpp
     fitter_tests.cpp
     golden_tests.cpp
+    groove_piece_tests.cpp
     groove_spec_conformance_tests.cpp
     groove_spec_tests.cpp
     kotekan_mode_tests.cpp

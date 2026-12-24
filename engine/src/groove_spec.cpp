@@ -4,8 +4,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -16,8 +19,10 @@
 #include <groovespec/document.h>
 #include <groovespec/evaluate.h>
 #include <groovespec/perform.h>
+#include <groovespec/pulse.h>
 
 #include "poly/lane_name.h"
+#include "poly/piece.h"
 
 namespace poly {
 
@@ -45,6 +50,31 @@ SpecRefusal copyRefusal(const groovespec::Refusal& refusal) {
     copy.line = static_cast<int64_t>(refusal.line);
     copy.column = static_cast<int64_t>(refusal.column);
     return copy;
+}
+
+std::vector<SpecRefusal> copyRefusals(const std::vector<groovespec::Refusal>& refused) {
+    std::vector<SpecRefusal> refusals;
+    refusals.reserve(refused.size());
+    for (const auto& refusal : refused)
+        refusals.push_back(copyRefusal(refusal));
+    return refusals;
+}
+
+SpecRefusal refusal(std::string kind, std::string reason) {
+    SpecRefusal made;
+    made.kind = std::move(kind);
+    made.reason = std::move(reason);
+    return made;
+}
+
+std::vector<SpecRefusal> tooLarge() {
+    return {refusal("too-large",
+                    "the file is larger than " + std::to_string(kMaxSpecBytes / 1024) + " KB, the most Poly reads")};
+}
+
+// The declaration is Poly's own text, and the tests read it, so it always reads.
+groovespec::Capabilities declaredCapabilities() {
+    return std::get<groovespec::Capabilities>(groovespec::readCapabilities(grooveSpecCapabilities()));
 }
 
 // How much groove-spec may work out for a document. It evaluates every lane of every
@@ -96,18 +126,19 @@ int16_t namedNote(std::string_view name) {
     return -1;
 }
 
-// Gives every lane a different note. Lanes named after a drum come first, so an
-// unknown name written earlier cannot take a drum's note. When two lanes name one
-// drum, the first keeps it.
-void assignNotes(GrooveState& groove, const std::vector<groovespec::PerformedLane>& lanes) {
+// A different note for every lane, given their names. Lanes named after a drum come
+// first, so an unknown name written earlier cannot take a drum's note. When two lanes
+// name one drum, the first keeps it.
+std::vector<int16_t> notesFor(const std::vector<std::string>& lanes) {
+    std::vector<int16_t> notes(lanes.size());
     std::array<bool, 128> used{};
     std::vector<size_t> unnamed;
-    const auto give = [&groove, &used](size_t lane, int16_t note) {
-        groove.lanes[lane].midiNote = note;
+    const auto give = [&notes, &used](size_t lane, int16_t note) {
+        notes[lane] = note;
         used[static_cast<size_t>(note)] = true;
     };
     for (size_t i = 0; i < lanes.size(); ++i) {
-        const int16_t note = namedNote(lanes[i].name);
+        const int16_t note = namedNote(lanes[i]);
         if (note >= 0 && !used[static_cast<size_t>(note)])
             give(i, note);
         else
@@ -119,6 +150,7 @@ void assignNotes(GrooveState& groove, const std::vector<groovespec::PerformedLan
             ++next;
         give(lane, kOtherNotes[next]);
     }
+    return notes;
 }
 
 // What the plug-in shows of a lane's name.
@@ -128,13 +160,13 @@ constexpr size_t kLaneNameLength = 15;
 // placed first, so a shortened one can never take the name another lane really has.
 // groove-spec allows only ASCII in a name, so a cut cannot split a character, and no
 // '~', so a numbered name cannot repeat a written one.
-void assignNames(LoadedSpec& loaded, const std::vector<groovespec::PerformedLane>& lanes) {
-    auto& names = loaded.laneNames;
+void assignNames(std::array<std::string, kMaxLanes>& names, std::vector<std::string>& notices,
+                 const std::vector<std::string>& lanes) {
     for (size_t i = 0; i < lanes.size(); ++i)
-        if (lanes[i].name.size() <= kLaneNameLength)
-            names[i] = lanes[i].name;
+        if (lanes[i].size() <= kLaneNameLength)
+            names[i] = lanes[i];
     for (size_t i = 0; i < lanes.size(); ++i) {
-        const std::string& written = lanes[i].name;
+        const std::string& written = lanes[i];
         if (written.size() <= kLaneNameLength)
             continue;
         std::string shown = written.substr(0, kLaneNameLength);
@@ -143,8 +175,8 @@ void assignNames(LoadedSpec& loaded, const std::vector<groovespec::PerformedLane
             shown = written.substr(0, kLaneNameLength - mark.size()) + mark;
         }
         names[i] = shown;
-        loaded.notices.push_back("Lane \"" + written + "\" is shown as \"" + shown + "\", because names are cut to " +
-                                 std::to_string(kLaneNameLength) + " characters.");
+        notices.push_back("Lane \"" + written + "\" is shown as \"" + shown + "\", because names are cut to " +
+                          std::to_string(kLaneNameLength) + " characters.");
     }
 }
 
@@ -169,6 +201,80 @@ void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed) {
     }
 }
 
+// Every surface expects a lane to show, so a groove with no lanes is one, switched off.
+void giveLanes(GrooveState& groove, size_t count) {
+    for (size_t i = 0; i < groove.lanes.size(); ++i)
+        groove.lanes[i].id = static_cast<int>(i);
+    groove.activeLaneCount = std::max(1, static_cast<int>(count));
+    if (count == 0)
+        groove.lanes[0].active = false;
+}
+
+// A pulse is a fraction of a whole note, and the engine counts in quarter notes.
+double quarterNotes(const groovespec::Time& time) {
+    return 4.0 * static_cast<double>(time.num) / static_cast<double>(time.den);
+}
+
+double lengthInQuarters(const std::vector<groovespec::PlacedPassage>& entries) {
+    return entries.empty() ? 0.0 : quarterNotes(entries.back().start) + quarterNotes(entries.back().length);
+}
+
+// What a piece needs that Poly has not got, and groove-spec's declaration cannot say.
+std::vector<SpecRefusal> beyondPieceLimits(const groovespec::Performance& performance) {
+    std::vector<SpecRefusal> refusals;
+    const auto over = [](const std::string& needs, int limit) {
+        return needs + "; this engine's limit is " + std::to_string(limit);
+    };
+    if (performance.passages.size() > static_cast<size_t>(kMaxPassages))
+        refusals.push_back(refusal(
+            "too-many-passages",
+            over("the document has " + std::to_string(performance.passages.size()) + " passages", kMaxPassages)));
+    if (performance.arrangement.size() > static_cast<size_t>(kMaxPieceEntries))
+        refusals.push_back(
+            refusal("too-many-entries",
+                    over("the arrangement has " + std::to_string(performance.arrangement.size()) + " entries",
+                         kMaxPieceEntries)));
+    // Rounded up, so that a piece a little too long never reads as one that fits. The
+    // bound keeps the conversion defined for lengths no 64-bit number holds.
+    const double wholeNotes = lengthInQuarters(performance.arrangement) / 4.0;
+    if (wholeNotes > kMaxPieceWholeNotes) {
+        const auto needs = static_cast<int64_t>(std::min(std::ceil(wholeNotes), 9.0e18));
+        refusals.push_back(refusal(
+            "too-long", over("the arrangement lasts " + std::to_string(needs) + " whole notes", kMaxPieceWholeNotes)));
+    }
+    return refusals;
+}
+
+// Fills an empty piece from a performance within every limit. `lanes` is every lane of the
+// document, in the order written.
+void fillPiece(Piece& piece, const groovespec::Performance& performance, const std::vector<std::string>& lanes) {
+    const auto notes = notesFor(lanes);
+    const auto& passages = performance.passages;
+    piece.passageCount = static_cast<int>(passages.size());
+    for (size_t p = 0; p < passages.size(); ++p) {
+        GrooveState& groove = piece.passages[p];
+        giveLanes(groove, lanes.size());
+        for (size_t l = 0; l < lanes.size(); ++l) {
+            groove.lanes[l].midiNote = notes[l];
+            const auto played = std::find_if(passages[p].lanes.begin(), passages[p].lanes.end(),
+                                             [&](const auto& lane) { return lane.name == lanes[l]; });
+            groove.lanes[l].active = played != passages[p].lanes.end();
+            if (groove.lanes[l].active)
+                fillLane(groove.lanes[l], *played);
+        }
+    }
+    piece.entryCount = static_cast<int>(performance.arrangement.size());
+    for (size_t i = 0; i < performance.arrangement.size(); ++i) {
+        const auto& placed = performance.arrangement[i];
+        const auto passage = std::find_if(passages.begin(), passages.end(),
+                                          [&](const auto& candidate) { return candidate.name == placed.passage; });
+        piece.entries[i].passage = static_cast<int>(std::distance(passages.begin(), passage));
+        piece.entries[i].startPpq = quarterNotes(placed.start);
+        piece.entries[i].lengthPpq = quarterNotes(placed.length);
+    }
+    piece.lengthPpq = lengthInQuarters(performance.arrangement);
+}
+
 } // namespace
 
 // maxLanes and maxPeriod are kMaxLanes and kMaxSteps, and the pulses are the values
@@ -188,51 +294,80 @@ std::string_view grooveSpecCapabilities() {
 }
 
 std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document) {
-    if (document.size() > kMaxSpecBytes) {
-        SpecRefusal refusal;
-        refusal.kind = "too-large";
-        refusal.reason = "the file is larger than " + std::to_string(kMaxSpecBytes / 1024) + " KB, the most Poly reads";
-        return std::vector<SpecRefusal>{std::move(refusal)};
-    }
-    // The declaration is Poly's own text, and the tests read it, so it always reads.
-    const auto capabilities =
-        std::get<groovespec::Capabilities>(groovespec::readCapabilities(grooveSpecCapabilities()));
-    const auto performed = groovespec::perform(document, capabilities, workLimits(document));
-    if (const auto* refused = std::get_if<std::vector<groovespec::Refusal>>(&performed)) {
-        std::vector<SpecRefusal> refusals;
-        refusals.reserve(refused->size());
-        for (const auto& refusal : *refused)
-            refusals.push_back(copyRefusal(refusal));
-        return refusals;
-    }
+    if (document.size() > kMaxSpecBytes)
+        return tooLarge();
+    const auto performed = groovespec::perform(document, declaredCapabilities(), workLimits(document));
+    if (const auto* refused = std::get_if<std::vector<groovespec::Refusal>>(&performed))
+        return copyRefusals(*refused);
 
     // The check above has held the lane count to kMaxLanes, and every reduced period
     // to kMaxSteps, so what follows cannot run past an array.
     const auto& lanes = std::get<groovespec::Performance>(performed).lanes;
     LoadedSpec loaded;
-    for (size_t i = 0; i < loaded.groove.lanes.size(); ++i)
-        loaded.groove.lanes[i].id = static_cast<int>(i);
-    loaded.groove.activeLaneCount = static_cast<int>(lanes.size());
-    if (lanes.empty()) {
-        // Every surface expects a lane to show, so silence is one lane, switched off.
-        loaded.groove.activeLaneCount = 1;
-        loaded.groove.lanes[0].active = false;
-        return loaded;
-    }
-    for (size_t i = 0; i < lanes.size(); ++i)
+    giveLanes(loaded.groove, lanes.size());
+    std::vector<std::string> names;
+    for (const auto& lane : lanes)
+        names.push_back(lane.name);
+    const auto notes = notesFor(names);
+    for (size_t i = 0; i < lanes.size(); ++i) {
         fillLane(loaded.groove.lanes[i], lanes[i]);
-    assignNames(loaded, lanes);
-    assignNotes(loaded.groove, lanes);
+        loaded.groove.lanes[i].midiNote = notes[i];
+    }
+    assignNames(loaded.laneNames, loaded.notices, names);
+    return loaded;
+}
+
+std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_view text) {
+    if (text.size() > kMaxSpecBytes)
+        return tooLarge();
+    // A performance gives only the lanes each passage plays. The document gives them all,
+    // in the order written. It is dropped before the performance takes its memory.
+    std::vector<std::string> lanes;
+    groovespec::Limits limits;
+    {
+        const auto read = groovespec::read(text);
+        if (const auto* document = std::get_if<groovespec::Document>(&read)) {
+            if (document->arrangement.empty())
+                return std::vector<SpecRefusal>{refusal("no-arrangement", "the document has no arrangement")};
+            limits = workLimits(*document);
+            for (const auto& lane : document->lanes)
+                lanes.push_back(lane.name);
+        }
+    }
+
+    auto capabilities = declaredCapabilities();
+    capabilities.arrangement = true;
+    auto performed = groovespec::perform(text, capabilities, limits);
+    std::vector<SpecRefusal> refusals;
+    if (const auto* refused = std::get_if<std::vector<groovespec::Refusal>>(&performed)) {
+        refusals = copyRefusals(*refused);
+        // Something Poly lacks hides the performance. The limits below are more reasons, so
+        // it is worked out again without asking. Any other refusal comes back as it was.
+        performed = groovespec::perform(text, {}, limits);
+    }
+    if (const auto* performance = std::get_if<groovespec::Performance>(&performed)) {
+        auto beyond = beyondPieceLimits(*performance);
+        std::move(beyond.begin(), beyond.end(), std::back_inserter(refusals));
+    }
+    if (!refusals.empty())
+        return refusals;
+
+    LoadedPiece loaded;
+    loaded.piece = std::make_unique<Piece>();
+    const auto& performance = std::get<groovespec::Performance>(performed);
+    fillPiece(*loaded.piece, performance, lanes);
+    for (const auto& passage : performance.passages)
+        loaded.passageNames.push_back(passage.name);
+    assignNames(loaded.laneNames, loaded.notices, lanes);
     return loaded;
 }
 
 SpecOutcome loadGrooveSpecIntoScene(SceneState& scenes, SpecUndo& undo, std::string_view document) {
     SpecOutcome outcome;
     if (scenes.select == SceneSelect::Morph) {
-        SpecRefusal refusal;
-        refusal.kind = "no-single-scene";
-        refusal.reason = "Morph blends scenes A and B, and a spec replaces one of them. Choose scene A or B first";
-        outcome.refusals.push_back(std::move(refusal));
+        outcome.refusals.push_back(
+            refusal("no-single-scene",
+                    "Morph blends scenes A and B, and a spec replaces one of them. Choose scene A or B first"));
         return outcome;
     }
     auto result = loadGrooveSpec(document);

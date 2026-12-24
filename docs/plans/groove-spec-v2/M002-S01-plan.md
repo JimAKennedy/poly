@@ -9,19 +9,19 @@
 ## Task status
 
 - [x] 1. No document runs the browser's engine out of memory
-- [ ] 2. `loadGroovePiece()` gives a piece, or every reason
+- [x] 2. `loadGroovePiece()` gives a piece, or every reason
 - [ ] 3. A piece at every limit loads in the browser's engine
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] One function turns a document with an arrangement into a piece with lane names and notices,
+- [x] One function turns a document with an arrangement into a piece with lane names and notices,
       or every reason it cannot
-- [ ] Nine passages, 65 entries and a piece over the greatest length are each refused with the
+- [x] Nine passages, 65 entries and a piece over the greatest length are each refused with the
       need and the limit
 - [ ] A piece at every limit loads in the browser's engine, which still renders afterwards
-- [ ] A person who loads an arrangement is still told that Poly does not play one
+- [x] A person who loads an arrangement is still told that Poly does not play one
 
 ## Validation
 

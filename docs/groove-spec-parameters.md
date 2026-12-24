@@ -62,6 +62,23 @@ document that needs more is refused, never approximated.
 | Accent levels | 4 | A lane's accent may be a list, strongest first, from version 2. With more than four, neighbouring levels would be too close to tell apart |
 | Arrangements | None | From version 2, a document may order passages of given lengths. Poly plays one groove that repeats |
 
+### Pieces
+
+An arrangement becomes a `Piece` (`engine/include/poly/piece.h`): its passages, each an ordinary
+groove, and its entries, each with a start and a length in quarter notes. `loadGroovePiece()` makes
+one, or gives every reason it cannot. **No person can load a piece yet**, so the declaration still
+says that Poly plays no arrangement.
+
+A lane has one place, note and name in every passage, and is switched off in a passage that does not
+play it. The limit of 8 lanes counts every lane of the document. A piece has three more limits. A
+groove-spec declaration cannot state them, so the loader checks them itself:
+
+| Limit | Value | Refused as |
+|---|---|---|
+| Passages, used or not | 8 | `too-many-passages` |
+| Entries | 64 | `too-many-entries` |
+| Length | 4,096 whole notes | `too-long` |
+
 A document over 64 KB is refused before it is read, whatever it holds. Reading takes memory in
 proportion to the text, and the browser's engine has 16 MB in all. That holds only because
 groove-spec limits a name to 128 characters: until `v2.1.0` it did not, and 32 KB with one very
