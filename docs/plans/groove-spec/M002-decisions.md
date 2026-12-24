@@ -54,3 +54,13 @@ every choice made on the owner's behalf.
 - **Judgment call:** Space on `Load`, `Go back` and `Close` presses the button — **Why:** the page
   takes Space for Play and Stop everywhere, which would have made these buttons answer only to
   Enter.
+
+## 2026-12-24 — reviewing M002
+
+- **Correction:** the finding above about the browser preview's drawing gives the wrong cause.
+  Rotation is right. The page works patterns out with the formula the engine used before M068,
+  which often starts the same rhythm on a different step, so lanes with no rotation are affected
+  too: 57 lanes in 39 of the 56 factory presets. Raised as #427, and not fixed in M002.
+- **Finding, not tested:** while a scene chain plays, ordinary edits in the preview may go to the
+  scene the chain is on instead of the selected one. Seen by reading the code. Loading a spec
+  does not do this.

@@ -45,9 +45,11 @@ port it prints, and drop a file.
 
 ## Found and left alone
 
-- **The preview draws rotated Euclidean lanes wrongly.** A `.mid` with hits on eighths 0, 2, 4, 5
-  and 7 sounds there and is drawn two steps away. The sound is right. `main` does the same, and
-  loaded specs are not affected.
+- **The preview draws some Euclidean lanes on the wrong steps** (#427). The page works patterns
+  out with a formula the engine has retired, so 57 lanes in 39 of the 56 factory presets differ.
+  The sound is right. `main` does the same, and loaded specs are not affected.
+- **Edits while a scene chain plays may reach the wrong scene.** This was seen by reading the
+  code and has not been tested. Loading a spec does not do this.
 
 ## Definition of done
 
@@ -152,3 +154,13 @@ every choice made on the owner's behalf.
 - **Judgment call:** Space on `Load`, `Go back` and `Close` presses the button — **Why:** the page
   takes Space for Play and Stop everywhere, which would have made these buttons answer only to
   Enter.
+
+### 2026-12-24 — reviewing M002
+
+- **Correction:** the finding above about the browser preview's drawing gives the wrong cause.
+  Rotation is right. The page works patterns out with the formula the engine used before M068,
+  which often starts the same rhythm on a different step, so lanes with no rotation are affected
+  too: 57 lanes in 39 of the 56 factory presets. Raised as #427, and not fixed in M002.
+- **Finding, not tested:** while a scene chain plays, ordinary edits in the preview may go to the
+  scene the chain is on instead of the selected one. Seen by reading the code. Loading a spec
+  does not do this.
