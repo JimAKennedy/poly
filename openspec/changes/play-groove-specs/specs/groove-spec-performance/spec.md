@@ -95,6 +95,10 @@ WebAssembly engine's fixed memory.
 - **WHEN** a document that needs as much work as the limit allows is loaded in the WebAssembly engine
 - **THEN** it loads or is refused, and the engine still renders afterwards
 
+#### Scenario: A file over 64 KB
+- **WHEN** a document larger than 65536 bytes is loaded
+- **THEN** it is refused as `too-large` without being read
+
 ### Requirement: Loading stays off the audio thread
 Reading, evaluating and converting a spec SHALL NOT run on the audio thread.
 

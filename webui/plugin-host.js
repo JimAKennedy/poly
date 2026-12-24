@@ -84,7 +84,7 @@
 
   window.PolyPluginHost = {
     schemaVersion: window.POLY_SCHEMA_VERSION,
-    capabilities: { canExport: true, canMapNotes: true, canCapture: true, canRouteChannels: true, canSetDuration: true },
+    capabilities: { canExport: true, canMapNotes: true, canCapture: true, canRouteChannels: true, canSetDuration: true, canLoadSpec: false },
     getState: () => lastState, // null until the first native push arrives
     onState: (cb) => {
       stateSubs.push(cb);

@@ -395,6 +395,23 @@ TEST(GrooveSpec, ReportsAPeriodTooLong) {
     EXPECT_FALSE(found[0].reason.empty());
 }
 
+// Reading comes before groove-spec counts any work, and takes memory in proportion to
+// the text. The browser's engine has 16 MB and stops for good when that runs out.
+TEST(GrooveSpec, RefusesADocumentThatIsTooLarge) {
+    std::string document(kEmptySpec);
+    document.append(poly::kMaxSpecBytes - document.size(), ' ');
+    loaded(document);
+
+    document += ' ';
+    const auto refused = refusals(document);
+    ASSERT_EQ(refused.size(), 1u);
+    EXPECT_EQ(refused[0].kind, "too-large");
+    EXPECT_TRUE(contains(refused[0].reason, "64 KB")) << refused[0].reason;
+    EXPECT_TRUE(refused[0].lane.empty());
+    EXPECT_FALSE(refused[0].hasPointer);
+    EXPECT_EQ(refused[0].line, 0);
+}
+
 TEST(GrooveSpec, ReportsTooMuchWork) {
     std::string patterns = R"("n0":{"fixed":[0],"steps":65536})";
     for (int i = 1; i < 600; ++i)

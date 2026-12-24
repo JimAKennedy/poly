@@ -170,7 +170,7 @@
           "toggleStep", "setEuclid", "setCells", "setLaneName", "setFixedStep", "setMicroTiming",
           "setEnvelope", "selectScene", "applyPreset", "togglePlay", "exportRequest",
           "chainAddEntry", "chainRemoveEntry", "resetNoteMap", "setNoteMap", "setAccent",
-          "setCaptureBars", "beginMidiDrag", "fitMidi", "revertImport"
+          "setCaptureBars", "beginMidiDrag", "fitMidi", "revertImport", "loadSpec", "undoSpec"
         ] },
         "payload": { "type": "object" }
       },
@@ -357,8 +357,19 @@
       "additionalProperties": false
     },
 
+    "payloadLoadSpec": {
+      "description": "groove-spec M002: load a groove-spec document into the selected scene. `bytes` is the file's content as 0-255 values, at most one past the 65536 that Poly reads, which is enough to refuse a larger file; `name` is the file's name, for messages and the preset label. The host answers with a `polySpecResult` window event. Web only until M003, behind the `canLoadSpec` capability.",
+      "type": "object",
+      "properties": {
+        "bytes": { "type": "array", "maxItems": 65537, "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+        "name":  { "type": "string" }
+      },
+      "required": ["bytes", "name"],
+      "additionalProperties": false
+    },
+
     "payloadEmpty": {
-      "description": "Empty payload for: togglePlay, exportRequest, chainAddEntry, resetNoteMap, beginMidiDrag",
+      "description": "Empty payload for: togglePlay, exportRequest, chainAddEntry, resetNoteMap, beginMidiDrag, undoSpec",
       "type": "object",
       "additionalProperties": false
     }

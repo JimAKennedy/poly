@@ -125,6 +125,17 @@
   /* M035 S02 T03: a .mid dragged over a lane strip marks it a hot drop target
      (reverse-Euclid import). The lane hue (--c) glows so the user sees which
      lane the drop will populate. Cleared on drop / dragleave. */
+  /* groove-spec M002/S02: a file dragged over the window can be dropped anywhere on it. */
+  #win.drop-hot { outline: 2px solid var(--accent); outline-offset: -2px; }
+  /* The result of loading a file lies over the top of the lanes and moves nothing. */
+  #specPanel { position: absolute; left: 12px; right: 12px; z-index: 40; display: flex; align-items: flex-start; gap: 8px; max-height: 50%; padding: 10px 12px; background: #1E1A15; border: 1px solid rgba(240,234,223,.22); border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  #specPanel[hidden], #specPanel .spec-undo[hidden] { display: none; }
+  #specPanel.refused { border-color: var(--teach); }
+  #specPanel .spec-text { flex: 1; min-width: 0; align-self: stretch; overflow-y: auto; overflow-wrap: anywhere; }
+  #specPanel p { margin: 2px 0; }
+  #specPanel ul { margin: 6px 0 2px; padding-left: 18px; font-size: 12px; }
+  #specPanel ul:empty { display: none; }
+  #specPanel .chip { color: var(--text); }
   .strip.drop-hot { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 12px -2px var(--c); }
   /* Reserve a fixed head height so a role/name that wraps to a second line
      never pushes the ring + ladder + feel down — every strip's ring starts at

@@ -139,54 +139,56 @@ the notes Poly renders.
 and can put back what they had.
 
 **Branch:** milestone/M002-preview-loads-specs
-**Status:** planned
+**Status:** done
 **Demo:** Drop the groove from groove-spec's README and hear it; drop the 77-pulse sieve
 and read why not.
 
 ### Slice M002/S01 — The WebAssembly engine loads a spec and can go back
 
 **Depends:** M001/S04
+**Plan:** M002-S01-plan.md
 **Validation:** format, unit, engine-isolation, webui-e2e, doc-discipline, wasm-freshness
 **Evidence:** evidence/M002-S01.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The WebAssembly engine loads a document from bytes, returning the groove's lane
+- [x] The WebAssembly engine loads a document from bytes, returning the groove's lane
       names and notices or every refusal
-- [ ] A refused document changes nothing, and going back restores the previous groove
+- [x] A refused document changes nothing, and going back restores the previous groove
       exactly
-- [ ] The other scene and the scene chain are unchanged by a load
-- [ ] A document at the work limit does not stop the engine from rendering afterwards
-- [ ] The committed WebAssembly engine contains the loader
+- [x] The other scene and the scene chain are unchanged by a load
+- [x] A document at the work limit does not stop the engine from rendering afterwards
+- [x] The committed WebAssembly engine contains the loader
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS17 | The WebAssembly engine exports no way to load a spec, and has 16 MB of memory that cannot grow | groove-spec-performance: Untrusted documents are bounded | `capability` | `engine/src/wasm_api.cpp`, `CMakeLists.txt`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | A browser test loads a document at the work limit, then renders a preset; the evidence records the peak memory | `open` |
-| PS18 | Nothing holds a whole groove to go back to; the only revert is per lane | groove-spec-loading: One step back | `capability` | `engine/src/wasm_api.cpp`, `tests/` | A test loads over an edited groove, goes back, and compares every field and lane name | `open` |
-| PS19 | A load could reach beyond the active scene | groove-spec-loading: Loading replaces the active scene only | `coverage` | `tests/` | A test loads into each scene in turn and finds the other scene and the chain unchanged | `open` |
-| PS20 | A half-applied load would break the promise that a refusal changes nothing | groove-spec-loading: A refused file changes nothing | `coverage` | `tests/`, `webui/tests/` | A test refuses one document of each refusal kind, and state and rendered notes are identical before and after | `open` |
+| PS17 | The WebAssembly engine exports no way to load a spec, and has 16 MB of memory that cannot grow | groove-spec-performance: Untrusted documents are bounded | `capability` | `engine/src/groove_spec.cpp`, `engine/src/wasm_api.cpp`, `CMakeLists.txt`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | A browser test loads a document at the work limit, then renders a preset; the evidence records the peak memory | `done` |
+| PS18 | Nothing holds a whole groove to go back to; the only revert is per lane | groove-spec-loading: One step back | `capability` | `engine/src/wasm_api.cpp`, `webui/wasm-host.js`, `tests/`, `webui/tests/` | A test loads over an edited groove, goes back, and compares every field and lane name | `done` |
+| PS19 | A load could reach beyond the active scene | groove-spec-loading: Loading replaces the active scene only | `coverage` | `tests/` | A test loads into each scene in turn and finds the other scene and the chain unchanged | `done` |
+| PS20 | A half-applied load would break the promise that a refusal changes nothing | groove-spec-loading: A refused file changes nothing | `coverage` | `tests/`, `webui/tests/` | A test refuses one document of each refusal kind, and state and rendered notes are identical before and after | `done` |
 
 ### Slice M002/S02 — A person loads a file and reads what happened
 
 **Depends:** M002/S01
+**Plan:** M002-S02-plan.md
 **Validation:** format, webui-e2e, site-unit, e2e, guards, doc-discipline
 **Evidence:** evidence/M002-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A person can drop a spec file on the preview, or choose one, and hear it
-- [ ] Every refusal is shown in words with its lane or its place in the file
-- [ ] Going back is offered after a load, and works by keyboard as well as by mouse
-- [ ] Dropping a `.mid` on a lane still works as before
-- [ ] A loaded lane can be edited like any other
+- [x] A person can drop a spec file on the preview, or choose one, and hear it
+- [x] Every refusal is shown in words with its lane or its place in the file
+- [x] Going back is offered after a load, and works by keyboard as well as by mouse
+- [x] Dropping a `.mid` on a lane still works as before
+- [x] A loaded lane can be edited like any other
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS21 | The preview accepts only a `.mid`, onto one lane | groove-spec-loading: Loading a file in the web preview | `capability` | `webui/ui.js`, `webui/wasm-host.js`, `webui/mock-host.js`, `webui/bridge.schema.json` | A browser test drops and chooses the README's groove and finds three named lanes playing its hits; the `.mid` tests still pass | `open` |
-| PS22 | A rejected file is ignored in silence | groove-spec-loading: Refusals are shown in words | `capability` | `webui/ui.js`, `webui/ui.css` | Browser tests read the 77-pulse message and the line and column for a file that is not JSON; text from a file is shown as text and never as markup | `open` |
-| PS23 | Nothing shows that a loaded groove can be edited | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test loads a spec, switches a step on, and hears it in the rendered notes | `open` |
+| PS21 | The preview accepts only a `.mid`, onto one lane | groove-spec-loading: Loading a file in the web preview | `capability` | `webui/ui.js`, `webui/wasm-host.js`, `webui/mock-host.js`, `webui/bridge.schema.json` | A browser test drops and chooses the README's groove and finds three named lanes playing its hits; the `.mid` tests still pass | `done` |
+| PS22 | A rejected file is ignored in silence | groove-spec-loading: Refusals are shown in words | `capability` | `webui/ui.js`, `webui/ui.css` | Browser tests read the 77-pulse message and the line and column for a file that is not JSON; text from a file is shown as text and never as markup | `done` |
+| PS23 | Nothing shows that a loaded groove can be edited | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test loads a spec, switches a step on, and hears it in the rendered notes | `done` |
 
 ## Milestone M003 — The plugin loads a spec
 

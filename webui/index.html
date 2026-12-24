@@ -32,6 +32,8 @@
         <div id="morphSlider" class="morph-slider" style="display:none"><span class="ml">A</span><div class="morph-track"><i></i></div><span class="ml">B</span></div>
         <button class="chip" id="chainBtn">Chain</button>
         <button class="chip" id="noteMapBtn">Note Map</button>
+        <button class="chip" id="loadBtn" title="Load a groove spec (a .json file), or drop one on the window">Load</button>
+        <input type="file" id="specFile" accept=".json,application/json" hidden>
         <div id="capCtl" role="group" aria-label="Capture controls">
           <button class="chip" id="capBars" aria-label="Capture length in bars">8 bars</button>
           <button class="chip" id="armBtn" aria-label="Arm capture">Arm</button>
@@ -41,6 +43,15 @@
       </div>
     </div>
 
+    <!-- groove-spec M002/S02: what loading a file came to. ui.js fills it. -->
+    <section id="specPanel" aria-label="Loaded file" hidden>
+      <div class="spec-text" role="status">
+        <p class="spec-headline"></p>
+        <ul class="spec-lines"></ul>
+      </div>
+      <button type="button" class="chip spec-undo">Go back</button>
+      <button type="button" class="chip spec-close">Close</button>
+    </section>
 
     <div class="mode on" id="desk"></div>
   </div>

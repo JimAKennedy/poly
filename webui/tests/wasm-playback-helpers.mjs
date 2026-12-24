@@ -17,11 +17,11 @@ const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 // A static server per suite: WebAssembly streaming instantiation refuses
 // file:// URLs in Chromium.
 export async function startServer() {
-  const server = spawn(PYTHON, ['-u', '-m', 'http.server', '0', '--directory', WEBUI_DIR], {
+  const server = spawn(PYTHON, [path.join(WEBUI_DIR, 'tests', 'static-server.py'), WEBUI_DIR], {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const baseUrl = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('http.server did not report a port')), 5000);
+    const timer = setTimeout(() => reject(new Error('static-server.py did not report a port')), 5000);
     const onChunk = (chunk) => {
       const match = chunk.toString().match(/port (\d+)/);
       if (match) {

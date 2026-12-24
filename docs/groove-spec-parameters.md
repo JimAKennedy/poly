@@ -27,8 +27,9 @@ Every pattern becomes a fixed pattern, whichever operator wrote it. A timeline l
 left alone by the macros, so nothing but the document decides when it sounds.
 
 `loadGrooveSpec()` in `engine/include/poly/groove_spec.h` does this. It gives a whole new
-groove, or every reason the document was refused. It allocates, so it must never run on the
-audio thread.
+groove, or every reason the document was refused. `loadGrooveSpecIntoScene()` puts that groove
+in the selected scene and keeps the one it replaced, which `undoGrooveSpec()` puts back. All of
+them allocate, so they must never run on the audio thread.
 
 ## What Poly declares
 
@@ -41,6 +42,9 @@ document that needs more is refused, never approximated.
 | Period | 64 pulses, once reduced | `kMaxSteps` |
 | Pulses | 1/1, 1/2, 1/4, 1/8, 1/16 | The values the plug-in's Subdivision parameter keeps. The engine alone could play others, but they would change when a project was saved and loaded |
 | Operators | All nine of version 1 | Poly plays the result, not the operator |
+
+A document over 64 KB is refused before it is read, whatever it holds. Reading takes memory in
+proportion to the text, and the browser's engine has 16 MB in all.
 
 ## Every concept, including those later versions may add
 

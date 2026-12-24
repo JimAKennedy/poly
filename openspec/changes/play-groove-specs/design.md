@@ -23,8 +23,9 @@ traps in the code are in `docs/plans/groove-spec/vision.md`.
   in the engine or the conversion is caught.
 - **No new state version.** Every field a loaded groove uses is already saved.
 
-These six follow the vision's proposals. The owner has not ruled on them one by one, so
-each is confirmed or changed when the milestone that needs it is planned:
+These six follow the vision's proposals. The owner confirmed each when the milestone that needs
+it was planned; the answers are in `M001-decisions.md` and `M002-decisions.md` under
+`docs/plans/groove-spec/`:
 
 - Lane sounds: any of Poly's own drum names by name, the rest unused notes in a fixed order.
 - A loaded spec becomes an ordinary groove; its formulas are not kept.

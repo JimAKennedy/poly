@@ -42,6 +42,15 @@
  *   //                                    poly_revert_import / native scene snapshot).
  *   //                                    {lane}-only; no LaneConfig crosses the
  *   //                                    bridge. No armed snapshot -> warn + no-op.)
+ *   //   'loadSpec'        {bytes: number[], name}  (canLoadSpec-gated: load a
+ *   //                                    groove-spec document into the selected
+ *   //                                    scene, all or nothing. bytes is the file's
+ *   //                                    content, name its file name.)
+ *   //   'undoSpec'        {}              (put back the groove the last loaded spec
+ *   //                                    replaced, in the scene it came from. A
+ *   //                                    preset applied to that scene ends this.)
+ *   //                                    Both answer with a 'polySpecResult' event
+ *   //                                    on window; its detail is a SpecResult.
  *   //   'setCells'        {lane, cells: number[] | null}
  *   //   'setLaneName'     {lane, name}    (1..15 chars; empty/oversized dropped)
  *   //   'setFixedStep'    {lane, step, on}
@@ -81,6 +90,8 @@
  *     canCapture: boolean,         // Capture bars + Arm record MIDI
  *     canRouteChannels: boolean,   // per-lane MIDI channel
  *     canSetDuration: boolean,     // per-lane note length
+ *     // groove-spec M002: true only in the WASM host until the plugin gets it.
+ *     canLoadSpec: boolean,        // loadSpec and undoSpec
  *   }
  *
  *   // --- feedback (~30-60 Hz visual frame; never authoritative) ---
@@ -117,6 +128,13 @@
  *                            //   on the false->true edge.
  * }
  * Env = { target, period, depth, on }
+ * SpecResult = {
+ *   ok: bool, action: 'load'|'undo',
+ *   name: string,            // the file's name, for a load
+ *   scene: 'A'|'B'|'',       // the scene that changed; '' when none did
+ *   laneNames: string[], notices: string[],
+ *   refusals: [{ kind, reason, lane, line, column }]  // line 0 = no place in the file
+ * }   // every string can hold text from the file: never insert it as markup
  * Frame = {
  *   t8: number, playing: bool, convLeft: number,
  *   // M073: each lane carries its ordered emission stream (native: drained from
