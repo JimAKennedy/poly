@@ -76,9 +76,9 @@ std::vector<poly::SpecRefusal> refusals(const std::string& document) {
     return {};
 }
 
-std::vector<std::string> kinds(const std::vector<poly::SpecRefusal>& refusals) {
+std::vector<std::string> kinds(const std::vector<poly::SpecRefusal>& list) {
     std::vector<std::string> found;
-    for (const auto& refusal : refusals)
+    for (const auto& refusal : list)
         found.push_back(refusal.kind);
     return found;
 }

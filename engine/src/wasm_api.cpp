@@ -155,6 +155,14 @@ enum class LaneFieldFloat {
     EmphasisProb,
 };
 
+// A document's text, as the page gives it. Not among the C functions below: MSVC refuses
+// one of those that returns a C++ type.
+std::string_view documentAt(const uint8_t* data, int size) {
+    if (!data || size <= 0)
+        return {};
+    return {reinterpret_cast<const char*>(data), static_cast<size_t>(size)};
+}
+
 } // namespace
 
 extern "C" {
@@ -940,12 +948,6 @@ int poly_chain_entry_bars(PolyContext ctx, int index) {
     if (index < 0 || index >= c->scenes.chain.entryCount)
         return 0;
     return c->scenes.chain.entries[static_cast<size_t>(index)].bars;
-}
-
-static std::string_view documentAt(const uint8_t* data, int size) {
-    if (!data || size <= 0)
-        return {};
-    return {reinterpret_cast<const char*>(data), static_cast<size_t>(size)};
 }
 
 // A document is text from anywhere, so the loader bounds what it costs to read. The
