@@ -311,6 +311,34 @@ std::vector<uint8_t> PolyTestHost::saveState() {
     return buf;
 }
 
+std::vector<uint8_t> PolyTestHost::stateBytes(const poly::SceneState& scenes) {
+    std::vector<uint8_t> bytes;
+    const bool written = poly::writeSceneState(
+        [&bytes](const void* data, size_t size) {
+            const auto* from = static_cast<const uint8_t*>(data);
+            bytes.insert(bytes.end(), from, from + size);
+            return true;
+        },
+        scenes);
+    return written ? bytes : std::vector<uint8_t>{};
+}
+
+poly::SceneState PolyTestHost::savedScenes() {
+    poly::SceneState scenes{};
+    const auto bytes = saveState();
+    size_t at = 0;
+    const bool read = poly::readSceneState(
+        [&](void* data, size_t size) {
+            if (at + size > bytes.size())
+                return false;
+            std::memcpy(data, bytes.data() + at, size);
+            at += size;
+            return true;
+        },
+        scenes);
+    return read ? scenes : poly::SceneState{};
+}
+
 bool PolyTestHost::loadState(const std::vector<uint8_t>& bytes) {
     if (!processor_ || bytes.empty())
         return false;
@@ -522,6 +550,31 @@ void PolyTestHost::injectScene(int scene, const void* groove, size_t size) {
     msg->release();
 }
 
+void PolyTestHost::injectPiece(const void* piece, size_t size, const poly::PieceSettings& settings) {
+    if (!processor_)
+        return;
+    auto* msg = new HostMessage; // ownership-transfer to local refcount
+    msg->setMessageID("PieceUpdate");
+    if (auto* attrs = msg->getAttributes()) {
+        if (piece)
+            attrs->setBinary("piece", piece, static_cast<uint32>(size));
+        attrs->setBinary("settings", &settings, static_cast<uint32>(sizeof(settings)));
+    }
+    processor_->notify(msg);
+    msg->release();
+}
+
+void PolyTestHost::injectPieceSettings(const poly::PieceSettings& settings) {
+    if (!processor_)
+        return;
+    auto* msg = new HostMessage; // ownership-transfer to local refcount
+    msg->setMessageID("PieceSettingsUpdate");
+    if (auto* attrs = msg->getAttributes())
+        attrs->setBinary("settings", &settings, static_cast<uint32>(sizeof(settings)));
+    processor_->notify(msg);
+    msg->release();
+}
+
 bool PolyTestHost::feedComponentState(const poly::SceneState& scene) {
     if (!controller_)
         return false;
@@ -649,6 +702,8 @@ PolyTestHost::HandshakeDropSnapshot PolyTestHost::handshakeDrops() const {
     snap.envelope = c.envelope.load(std::memory_order_relaxed);
     snap.accentMask = c.accentMask.load(std::memory_order_relaxed);
     snap.scene = c.scene.load(std::memory_order_relaxed);
+    snap.piece = c.piece.load(std::memory_order_relaxed);
+    snap.pieceSettings = c.pieceSettings.load(std::memory_order_relaxed);
     return snap;
 }
 
@@ -666,6 +721,8 @@ PolyTestHost::HandshakeAppliedSnapshot PolyTestHost::handshakeApplied() const {
     snap.envelope = c.envelope.load(std::memory_order_relaxed);
     snap.accentMask = c.accentMask.load(std::memory_order_relaxed);
     snap.scene = c.scene.load(std::memory_order_relaxed);
+    snap.piece = c.piece.load(std::memory_order_relaxed);
+    snap.pieceSettings = c.pieceSettings.load(std::memory_order_relaxed);
     return snap;
 }
 

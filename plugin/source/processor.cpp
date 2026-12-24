@@ -513,7 +513,7 @@ static void outputLaneVisualization(Steinberg::Vst::IParameterChanges* outParams
     }
 }
 
-void PolyProcessor::outputParameterFeedback(Steinberg::Vst::ProcessData& data, const GrooveState& resolved) {
+void PolyProcessor::outputParameterFeedback(Steinberg::Vst::ProcessData& data, const GrooveState* resolved) {
     auto* outParams = data.outputParameterChanges;
     if (!outParams)
         return;
@@ -550,9 +550,9 @@ void PolyProcessor::outputParameterFeedback(Steinberg::Vst::ProcessData& data, c
         }
     }
 
-    for (int lane = 0; lane < kMaxLanes; ++lane) {
-        if (resolved.lanes[lane].active)
-            outputLaneVisualization(outParams, resolved.lanes[lane], lane, tc_.ppqStart, tc_.ppqPerBar(), uiSnapshot_);
+    for (int lane = 0; resolved && lane < kMaxLanes; ++lane) {
+        if (resolved->lanes[lane].active)
+            outputLaneVisualization(outParams, resolved->lanes[lane], lane, tc_.ppqStart, tc_.ppqPerBar(), uiSnapshot_);
     }
 
     {
@@ -579,6 +579,7 @@ void PolyProcessor::takeState() {
     if (stateSlot_.consume([this](const PendingState& p) {
             sceneState_ = p.scenes;
             sceneNumbers_.fill(p.number);
+            settingsNumber_ = p.number;
         }))
         handshakeApplied_.state.fetch_add(1, std::memory_order_relaxed);
 }
@@ -603,12 +604,78 @@ void PolyProcessor::takeScenes() {
     }
 }
 
+void PolyProcessor::takePiece() {
+    takeState();
+    if (pieceSlot_.consume([this](const PendingPiece& p) {
+            takeState(); // as in takeScenes(): a project sent before this goes underneath it
+            livePiece_ = p.piece.entryCount > 0 ? &p.piece : nullptr;
+            if (p.hasSettings && p.number > settingsNumber_) {
+                sceneState_.piece = p.settings;
+                settingsNumber_ = p.number;
+            }
+        }))
+        handshakeApplied_.piece.fetch_add(1, std::memory_order_relaxed);
+}
+
+void PolyProcessor::takePieceSettings() {
+    if (pieceSettingsSlot_.consume([this](const PendingPieceSettings& p) {
+            takePiece(); // whatever was sent before the settings goes underneath them
+            if (p.after >= settingsNumber_)
+                sceneState_.piece = p.settings;
+        }))
+        handshakeApplied_.pieceSettings.fetch_add(1, std::memory_order_relaxed);
+}
+
 GrooveState* PolyProcessor::sceneForEdit(uint32_t number) {
     takeScenes(); // whatever was sent before the edit goes underneath it
     const bool isB = sceneState_.select == SceneSelect::B;
     if (number < sceneNumbers_[isB ? 1 : 0])
         return nullptr;
     return isB ? &sceneState_.sceneB : &sceneState_.sceneA;
+}
+
+void PolyProcessor::renderScenes(GrooveState& resolved) {
+    if (sceneState_.chain.enabled && sceneState_.chain.entryCount > 0) {
+        // M046 S06 P9: don't reset chain progression on a loop wrap — the pattern
+        // is designed to keep flowing across the repeat. Real jumps still reset.
+        if (tc_.jumped && !tc_.wrappedLoop)
+            chainState_.reset();
+        sceneState_.select = chainState_.update(sceneState_.chain, tc_.ppqStart, tc_.ppqPerBar());
+    }
+
+    // region:process-render
+    GrooveState base;
+    if (sceneState_.select == SceneSelect::Morph) {
+        base = interpolateGrooveState(sceneState_.sceneA, sceneState_.sceneB, sceneState_.morphAmount);
+    } else if (sceneState_.select == SceneSelect::B) {
+        base = sceneState_.sceneB;
+    } else {
+        base = sceneState_.sceneA;
+    }
+
+    macroSmoother_.setTarget(base.macros);
+    // M046 S06 P9: keep the macro smoother continuous across a loop wrap.
+    // Snapping mid-groove would defeat the smoother; real scrubs still snap.
+    if (tc_.jumped && !tc_.wrappedLoop)
+        macroSmoother_.snapToTarget();
+    macroSmoother_.advance(tc_.sampleRate, tc_.blockSize);
+    base.macros = macroSmoother_.current;
+
+    resolved = resolveConstraints(base, resolveMacros(base));
+    // M073: pass the emission buffer so the engine classifies each step
+    // (Base/Ghost/Add/Drop) with grid + post-timing-shift onset; drained into
+    // the UISnapshot rings below for the WebUI desk overlay + played timeline.
+    // Byte-identical NoteEvent output — the emission stream is a display-only
+    // side channel (the null-buffer contract proves the notes are unchanged).
+    emissionBuffer_.clear();
+    // M034 S01: consume the manual-fill latch for exactly one render pass. The
+    // transient GrooveState field is never serialized; resolved is a fresh copy
+    // each block so it defaults false unless we pulse it here.
+    resolved.fillManualTrigger = fillManualTriggered_;
+    fillManualTriggered_ = false;
+    engine_.renderRange(tc_, resolved, noteBuffer_, &emissionBuffer_);
+    publishEmissions();
+    // endregion:process-render
 }
 
 Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData& data) {
@@ -646,6 +713,8 @@ Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData
     // side; applied counters (T03) bump here on every successful consume so the
     // "no silent loss" invariant `issued == applied + drops` is directly testable.
     takeScenes();
+    takePiece();
+    takePieceSettings();
     if (noteMapSlot_.consume([this](const NoteMap& nm) { sceneState_.noteMap = nm; }))
         handshakeApplied_.noteMap.fetch_add(1, std::memory_order_relaxed);
     if (cellSizesSlot_.consume([this](const PendingCellSizes& p) {
@@ -754,47 +823,17 @@ Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData
 
     handleTransportJump(data.outputEvents);
 
-    if (sceneState_.chain.enabled && sceneState_.chain.entryCount > 0) {
-        // M046 S06 P9: don't reset chain progression on a loop wrap — the pattern
-        // is designed to keep flowing across the repeat. Real jumps still reset.
-        if (tc_.jumped && !tc_.wrappedLoop)
-            chainState_.reset();
-        sceneState_.select = chainState_.update(sceneState_.chain, tc_.ppqStart, tc_.ppqPerBar());
-    }
-
-    // region:process-render
-    GrooveState base;
-    if (sceneState_.select == SceneSelect::Morph) {
-        base = interpolateGrooveState(sceneState_.sceneA, sceneState_.sceneB, sceneState_.morphAmount);
-    } else if (sceneState_.select == SceneSelect::B) {
-        base = sceneState_.sceneB;
+    GrooveState resolved;
+    const bool playsPiece = sceneState_.piece.chosen && livePiece_;
+    if (playsPiece) {
+        // Exact as written: no chain, macro or fill. Going back to the scenes starts from
+        // their macros, and does not glide from the ones heard before the piece.
+        macroSmoother_.initialized = false;
+        fillManualTriggered_ = false;
+        renderPiece(tc_, *livePiece_, sceneState_.piece.playback, noteBuffer_);
     } else {
-        base = sceneState_.sceneA;
+        renderScenes(resolved);
     }
-
-    macroSmoother_.setTarget(base.macros);
-    // M046 S06 P9: keep the macro smoother continuous across a loop wrap.
-    // Snapping mid-groove would defeat the smoother; real scrubs still snap.
-    if (tc_.jumped && !tc_.wrappedLoop)
-        macroSmoother_.snapToTarget();
-    macroSmoother_.advance(tc_.sampleRate, tc_.blockSize);
-    base.macros = macroSmoother_.current;
-
-    GrooveState resolved = resolveConstraints(base, resolveMacros(base));
-    // M073: pass the emission buffer so the engine classifies each step
-    // (Base/Ghost/Add/Drop) with grid + post-timing-shift onset; drained into
-    // the UISnapshot rings below for the WebUI desk overlay + played timeline.
-    // Byte-identical NoteEvent output — the emission stream is a display-only
-    // side channel (the null-buffer contract proves the notes are unchanged).
-    emissionBuffer_.clear();
-    // M034 S01: consume the manual-fill latch for exactly one render pass. The
-    // transient GrooveState field is never serialized; resolved is a fresh copy
-    // each block so it defaults false unless we pulse it here.
-    resolved.fillManualTrigger = fillManualTriggered_;
-    fillManualTriggered_ = false;
-    engine_.renderRange(tc_, resolved, noteBuffer_, &emissionBuffer_);
-    publishEmissions();
-    // endregion:process-render
 
     if (!data.outputEvents)
         return Steinberg::kResultOk;
@@ -821,7 +860,7 @@ Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData
         bounceExportTriggerZero(data.outputParameterChanges);
     }
 
-    outputParameterFeedback(data, resolved);
+    outputParameterFeedback(data, playsPiece ? nullptr : &resolved);
 
     // State-snapshot publish: unconditionally republish the latest sceneState_ each
     // playing block. Matches T02's stopped-path semantics — state serialization needs
@@ -853,6 +892,10 @@ bool PolyProcessor::applySceneParameter(Steinberg::Vst::ParamID id, double norma
     }
     if (id == kSceneMorph) {
         sceneState_.morphAmount = static_cast<float>(normalized);
+        return true;
+    }
+    if (id == kPlaysPiece) {
+        sceneState_.piece.chosen = normalized > 0.5;
         return true;
     }
     if (id == kChainEnabled) {
@@ -1146,6 +1189,49 @@ Steinberg::tresult PLUGIN_API PolyProcessor::notify(Steinberg::Vst::IMessage* me
         return Steinberg::kResultOk;
     }
 
+    // groove-spec-v2 M003/S01: a whole piece with its settings, or, without bytes, no piece.
+    if (Steinberg::FIDStringsEqual(message->getMessageID(), "PieceUpdate")) {
+        if (auto* attrs = message->getAttributes()) {
+            const void* settings = nullptr;
+            const void* data = nullptr;
+            Steinberg::uint32 settingsSize = 0;
+            Steinberg::uint32 size = 0;
+            const bool hasPiece = attrs->getBinary("piece", data, size) == Steinberg::kResultOk && size > 0;
+            if (attrs->getBinary("settings", settings, settingsSize) == Steinberg::kResultOk &&
+                settingsSize == sizeof(PieceSettings) && (!hasPiece || size == sizeof(Piece))) {
+                if (hasPiece)
+                    std::memcpy(&savedPiece_, data, size);
+                else
+                    savedPiece_.passageCount = savedPiece_.entryCount = 0;
+                const int32_t idx = pieceSlot_.writeSlot();
+                auto& payload = pieceSlot_.slots[idx];
+                payload.piece = savedPiece_;
+                payload.hasSettings = true;
+                std::memcpy(&payload.settings, settings, settingsSize);
+                payload.number = ++wholesSent_;
+                if (pieceSlot_.commit(idx))
+                    handshakeDrops_.piece.fetch_add(1, std::memory_order_relaxed);
+            }
+        }
+        return Steinberg::kResultOk;
+    }
+
+    if (Steinberg::FIDStringsEqual(message->getMessageID(), "PieceSettingsUpdate")) {
+        if (auto* attrs = message->getAttributes()) {
+            const void* data = nullptr;
+            Steinberg::uint32 size = 0;
+            if (attrs->getBinary("settings", data, size) == Steinberg::kResultOk && size == sizeof(PieceSettings)) {
+                const int32_t idx = pieceSettingsSlot_.writeSlot();
+                auto& payload = pieceSettingsSlot_.slots[idx];
+                payload.after = wholesSent_;
+                std::memcpy(&payload.settings, data, size);
+                if (pieceSettingsSlot_.commit(idx))
+                    handshakeDrops_.pieceSettings.fetch_add(1, std::memory_order_relaxed);
+            }
+        }
+        return Steinberg::kResultOk;
+    }
+
     if (Steinberg::FIDStringsEqual(message->getMessageID(), "CellSizesUpdate")) {
         if (auto* attrs = message->getAttributes()) {
             Steinberg::int64 laneIndex = 0;
@@ -1311,7 +1397,10 @@ Steinberg::tresult PLUGIN_API PolyProcessor::getState(Steinberg::IBStream* state
 
     if (!snapshotReady_.load(std::memory_order_acquire))
         return Steinberg::kResultFalse;
-    auto result = writeSceneState(write, stateSnapshot_) ? Steinberg::kResultOk : Steinberg::kResultFalse;
+    // The piece is not in the snapshot. This thread has the copy it last sent.
+    const Piece* piece = savedPiece_.entryCount > 0 ? &savedPiece_ : nullptr;
+    auto result = writeSceneState(write, stateSnapshot_, kCurrentStateVersion, piece) ? Steinberg::kResultOk
+                                                                                      : Steinberg::kResultFalse;
     snapshotReady_.store(false, std::memory_order_release);
     return result;
 }
@@ -1321,17 +1410,26 @@ Steinberg::tresult PLUGIN_API PolyProcessor::setState(Steinberg::IBStream* state
         return Steinberg::kInvalidArgument;
 
     auto read = [state](void* data, size_t size) -> bool {
-        Steinberg::int32 bytesRead;
-        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk;
+        Steinberg::int32 bytesRead = 0;
+        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk &&
+               static_cast<size_t>(bytesRead) == size;
     };
 
     // M046 S03 P4: read into the reserved (safe) slot and atomically publish.
     // Two back-to-back setState calls with no process() between now count the
     // displaced publish via handshakeDrops_.state instead of silently overwriting.
     const int32_t idx = stateSlot_.writeSlot();
-    if (!readSceneState(read, stateSlot_.slots[idx].scenes))
+    const int32_t pieceIdx = pieceSlot_.writeSlot();
+    auto& pending = pieceSlot_.slots[pieceIdx];
+    if (!readSceneState(read, stateSlot_.slots[idx].scenes, &pending.piece))
         return Steinberg::kResultFalse;
+    savedPiece_ = pending.piece;
     stateSlot_.slots[idx].number = ++wholesSent_;
+    pending.number = wholesSent_;
+    pending.hasSettings = false;
+    // The piece goes first, so whoever sees this project's scenes can also see its piece.
+    if (pieceSlot_.commit(pieceIdx))
+        handshakeDrops_.piece.fetch_add(1, std::memory_order_relaxed);
     if (stateSlot_.commit(idx))
         handshakeDrops_.state.fetch_add(1, std::memory_order_relaxed);
     return Steinberg::kResultOk;

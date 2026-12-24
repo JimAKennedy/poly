@@ -184,6 +184,11 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::initialize(Steinberg::FUnknown
 
     addParam(ParamIDs::kSceneSelect, "Select", "", 2, 0.0, UnitIDs::kScene);
     addParam(ParamIDs::kSceneMorph, "Morph", "%", 0, 0.0, UnitIDs::kScene);
+    auto* plays = new StringListParameter(USTRING("Plays"), ParamIDs::kPlaysPiece, nullptr, // ownership-transfer
+                                          ParameterInfo::kCanAutomate | ParameterInfo::kIsList, UnitIDs::kScene);
+    plays->appendString(USTRING("Scenes"));
+    plays->appendString(USTRING("Piece"));
+    parameters.addParameter(plays);
 
     addParam(ParamIDs::kChainEnabled, "Chain Enable", "", 1, 0.0, UnitIDs::kScene);
     addParam(ParamIDs::kChainMode, "Chain Mode", "", 2, 0.0, UnitIDs::kScene);
@@ -306,8 +311,9 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::I
         return Steinberg::kInvalidArgument;
 
     auto read = [state](void* data, size_t size) -> bool {
-        Steinberg::int32 bytesRead;
-        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk;
+        Steinberg::int32 bytesRead = 0;
+        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk &&
+               static_cast<size_t>(bytesRead) == size;
     };
 
     if (!readSceneState(read, cachedState_))
