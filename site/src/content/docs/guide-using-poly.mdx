@@ -4,6 +4,8 @@ title: "Using Poly"
 description: "Complete guide to installing, configuring, and using the Poly VST3 polymetric drum generator — setup, interface, routing, recording, scenes, and export."
 ---
 
+import { Code } from 'astro:components';
+import grooveSpecExample from '../../../public/examples/groove-spec.json?raw';
 import ListenFor from '../../components/ListenFor.astro';
 import PolyPatch from '../../components/PolyPatch.astro';
 
@@ -88,7 +90,7 @@ The interface has a header bar across the top, lane columns filling the main are
 
 ### Header
 
-Displays the plugin name **POLY**, a play button, BPM and time signature, a **preset selector dropdown**, and the patch **seed** with its history controls (previous, randomise, next). To the right: **A/B/Morph/Chain** scene controls, **Note Map**, the capture controls (**bars** and **Arm**), **Export**, and the bars-to-align counter. Click the preset dropdown to access Init (All Lanes) and all factory presets. Selecting any entry immediately loads all parameters.
+Displays the plugin name **POLY**, a play button, BPM and time signature, a **preset selector dropdown**, and the patch **seed** with its history controls (previous, randomise, next). To the right: **A/B/Morph/Chain** scene controls, **Note Map**, **Load** (see [Playing a Groove Spec](#playing-a-groove-spec)), the capture controls (**bars** and **Arm**), **Export**, and the bars-to-align counter. Click the preset dropdown to access Init (All Lanes) and all factory presets. Selecting any entry immediately loads all parameters.
 
 **Scene controls** are in the header: **A/B** select which scene is active, **Morph** enables crossfading between them (a slider appears to blend A and B), and **Chain** opens the chain configuration popover (see [Scene Chaining](#scene-chaining)).
 
@@ -257,6 +259,39 @@ Chain position resets on transport jumps. Chain advances only at bar boundaries 
 Individual **lane cycles are meter-independent by design.** A lane with `steps=7, subdivision=8` always cycles every 7/8 regardless of what the host meter says. The host meter only affects UI-facing "bar" counts (scene chain length, envelope period, capture window), never the underlying rhythmic grid. This is what makes true polymeter work: a 7/8 lane can play against a 4/4 host, or vice versa, and both stay musically coherent.
 
 If you're writing music in an unusual meter (aksak 9/8, tala, Balkan 11/8), set your DAW's project time signature to match — Poly will follow. Time-signature changes mid-project take effect on the next block; there is no per-project "master meter" parameter today (a possible future addition if the host-as-authority coupling proves painful).
+
+## Playing a Groove Spec
+
+A groove spec is a rhythm written down as a small text file. It says which lanes there are, which pulses each one plays, and which hits are accented. The language is called [groove-spec](https://github.com/JimAKennedy/groove-spec), and its project page describes everything a file can say.
+
+This one is a kick on every beat, a snare on the second and fourth, and a hi-hat wherever neither of them plays:
+
+<Code code={grooveSpecExample} lang="json" wrap />
+
+To hear it, <a href="/examples/groove-spec.json" download>download the file</a> and load it:
+
+1. Choose scene **A** or **B**. The file replaces the groove in that scene. **Morph** blends the two, so there is no single scene to load into while it is selected.
+2. Click **LOAD** in the header and choose the file, or drop the file anywhere on the window.
+3. Read the panel. It says that the file was loaded, and lists anything that was changed to fit, such as a lane name cut to 15 characters.
+
+This works the same in the plugin and in [Poly in your browser](/webui/index.html?host=wasm). In your DAW, the groove is saved with the project.
+
+**Go back**, in the panel, restores the scene as it was before the file. The offer lasts until you close the panel, load another file, or choose a preset for that scene.
+
+A lane named after a drum, such as `kick` or `hat`, gets that drum's note. Any other lane gets a note that no lane is using. Once loaded, the lanes can be edited like any others.
+
+### What Poly Refuses
+
+Poly plays a file exactly or not at all. When it refuses one, the panel gives every reason, with the lane or the line it concerns, and your groove is unchanged. Apart from mistakes in the file, Poly refuses:
+
+- more than **8 lanes**
+- a lane whose pattern takes more than **64 pulses** to repeat
+- a pulse other than a whole, half, quarter, eighth or sixteenth note, so no triplets
+- more than **one strength of accent** in a lane
+- an **arrangement**, which plays several passages in order
+- a file larger than **64 KB**
+
+The [parameter reference](https://github.com/JimAKennedy/poly/blob/main/docs/groove-spec-parameters.md) says how Poly plays each idea in the language.
 
 ## Metric Modulation
 

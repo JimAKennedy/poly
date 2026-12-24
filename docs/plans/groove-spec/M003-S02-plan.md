@@ -10,7 +10,7 @@ is saved with the project*
 
 - [x] 1. A loaded groove survives a save, by a host test
 - [x] 2. The Cubase test, ready to run
-- [ ] 3. The guide, the README and the changelog
+- [x] 3. The guide, the README and the changelog
 - [ ] 4. Two runs in Cubase
 
 ## Definition of Done

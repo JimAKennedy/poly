@@ -261,7 +261,7 @@ and finds it in the project when they come back.
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
 | PS25 | Nothing shows that a loaded groove survives the project it is saved in | groove-spec-loading: A loaded groove is saved with the project | `coverage` | `tests/host/`, `tests/cubase/e2e/` | A host test saves and restores a loaded groove; a Cubase spec does so through a project, and the evidence names the nightly run | `open` |
-| PS26 | A person with a spec file cannot learn from Poly's own documents that Poly plays it. Added in assessment; the vision does not mention it | Vision: Who it is for | `docs` | `site/src/content/docs/`, `README.md`, `CHANGELOG.md` | `doc-conformance` passes, and the page's example is a document a test loads | `open` |
+| PS26 | A person with a spec file cannot learn from Poly's own documents that Poly plays it. Added in assessment; the vision does not mention it | Vision: Who it is for | `docs` | `site/src/content/docs/`, `README.md`, `CHANGELOG.md` | `doc-conformance` passes, and the page's example is a document a test loads | `done` |
 
 ## Sequencing
 

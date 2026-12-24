@@ -19,6 +19,7 @@ your DAW -- no audio processing, just patterns.
 - **Swing and humanize** -- per-lane timing offsets and velocity variation
 - **MIDI capture and export** -- record generated patterns as Standard MIDI Files
 - **Scene system** -- save and recall complete lane configurations
+- **Groove specs** -- load a rhythm written in [groove-spec](https://github.com/JimAKennedy/groove-spec), in the plugin or the browser
 - **Macro controls** -- single-knob morphing across density, complexity, and energy
 
 ## Try it in the browser
