@@ -44,3 +44,5 @@ owner's behalf. Append only.
   follows the piece — **Why:** both would have described the scenes.
 - **Decision:** a control that is switched off in the browser now lets Tab through — **Why:** it kept
   the keyboard for good, at "8 bars" in the header, so Repeat could not be reached. This was so before.
+- **Decision:** the preview picks a piece's samples by its lanes' names, as it does a groove's — **Why:**
+  by note alone, a piece's kick was played by a cajon.

@@ -2,12 +2,13 @@
 // GV17, GV19, GV21 and GV22). What the engine plays is held to renderPiece() in
 // tests/wasm_api_spec_tests.cpp; these check that the page gives it to the engine that is
 // heard, and that the sound follows.
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 import { test, expect } from '@playwright/test';
 
 import { startServer, openWasmHost, applyPresetByName, play, installProbes, renderSignature } from './wasm-playback-helpers.mjs';
-import { README } from './spec-documents.mjs';
+import { README, README_PIECE } from './spec-documents.mjs';
 
 const require = createRequire(import.meta.url);
 const Ajv = require('ajv');
@@ -228,4 +229,21 @@ test('start, repeat and the choice are heard while the piece plays', async ({ pa
   await act(page, 'choosePiece');
   await act(page, 'setPieceStart', { bar: 1 });
   expect(await starts()).toEqual([0, 1.5, 3]);
+});
+
+const MANIFEST = readFileSync(new URL('../../site/public/samples/manifest.json', import.meta.url), 'utf8');
+
+test('a piece\'s lanes sound as a groove\'s of the same names do', async ({ page }) => {
+  await page.route('**/samples/manifest.json', (route) => route.fulfill({ contentType: 'application/json', body: MANIFEST }));
+  await open(page);
+  const roles = () => page.evaluate((samples) => {
+    const files = window.__polyAudioProbe.sampleFilesByNote;
+    return Object.fromEntries(Object.entries(files).map(([note, file]) => [note, samples.find((s) => s.file === file).role]));
+  }, JSON.parse(MANIFEST).samples);
+  await send(page, 'loadSpec', README_PIECE);
+  await expect.poll(roles).toEqual({ 36: 'kick', 42: 'hat' });
+  await act(page, 'selectScene', { scene: 'A' });
+  await expect.poll(async () => Object.keys(await roles()).length).toBeGreaterThan(2);
+  await act(page, 'choosePiece');
+  await expect.poll(roles).toEqual({ 36: 'kick', 42: 'hat' });
 });

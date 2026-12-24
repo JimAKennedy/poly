@@ -544,12 +544,14 @@
     preferredRolesByNote.clear();
     noteToFileCache.clear();
     probe.sampleFilesByNote = {};
-    // The scenes' lanes say nothing about a piece's notes: there the note alone decides.
-    for (let i = 0; !playsPiece() && i < state.lanes.length; i++) {
-      const lane = state.lanes[i];
+    // A piece has lanes of its own. The scenes' labels, which go by place, say nothing of them.
+    const inPiece = playsPiece();
+    const lanes = inPiece ? state.piece.laneNames.map((name, i) => ({ name, note: state.piece.laneNotes[i] })) : state.lanes;
+    for (let i = 0; i < lanes.length; i++) {
+      const lane = lanes[i];
       if (!lane) continue;
       const note = lane.note | 0;
-      const role = roleForLaneName(lane.name, i);
+      const role = roleForLaneName(lane.name, inPiece ? undefined : i);
       if (!preferredRolesByNote.has(note)) preferredRolesByNote.set(note, role);
     }
     // Eagerly resolve file per note so the sample-equivalence gate can read
