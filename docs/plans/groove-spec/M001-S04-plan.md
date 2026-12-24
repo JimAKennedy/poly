@@ -8,7 +8,7 @@
 
 ## Task status
 
-- [ ] 1. Every performing case is rendered and compared
+- [x] 1. Every performing case is rendered and compared
 - [ ] 2. CI proves it, and groove-spec hears what was learned
 
 ## Definition of Done

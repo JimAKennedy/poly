@@ -47,3 +47,11 @@ every choice made on the owner's behalf.
 
 - **Decision:** Poly's stated CMake minimum goes from 3.14 to 3.16 — **Why:** groove-spec
   requires 3.16, so 3.14 would no longer configure.
+
+## 2026-12-23 — executing M001/S04
+
+- **Decision:** the four documents in groove-spec's README are rendered too, in their own
+  test — **Why:** groove-spec counts them as cases, but they are not files, so the agreed 33
+  and 4 leave them out.
+- **Decision:** the altered hit, accent and pulse are permanent tests, not one-off checks —
+  **Why:** the comparison then stays proven able to fail.
