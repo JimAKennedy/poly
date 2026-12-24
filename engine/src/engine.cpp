@@ -16,11 +16,6 @@ static constexpr double kMsPerMinute = 60000.0;
 static constexpr float kMidiVelocityMax = 127.0f;
 static constexpr float kMutationDropThreshold = 0.4f;
 static constexpr float kMutationGhostThreshold = 0.7f;
-// M073 S02: Explicit per-step accents apply this deterministic proportional-headroom
-// boost (accentVal * boost * remaining-headroom) unconditionally — decoupled from the
-// emphasisProb roll. The headroom factor keeps a mid-velocity lane strictly below 1.0
-// (never saturates) while staying proportional to the graduated accent value.
-static constexpr float kAccentVelocityBoost = 0.6f;
 // Probabilistic emphasis is a *separate*, additive nudge (driven by emphasisProb and
 // the AccentBias envelope) that stacks on top of the deterministic accent but never
 // gates it.

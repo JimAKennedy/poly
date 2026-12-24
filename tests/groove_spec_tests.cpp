@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <set>
 #include <string>
 #include <string_view>
@@ -236,7 +237,7 @@ TEST(GrooveSpec, KeepsPulseOrderAndAccents) {
     // The accent on step 1 meets no hit, so it marks nothing.
     const std::set<int> accented = {0, 10};
     for (int step = 0; step < 16; ++step)
-        EXPECT_EQ(result.groove.lanes[1].accents.steps[static_cast<size_t>(step)], accented.count(step) ? 1.0f : 0.0f)
+        EXPECT_EQ(result.groove.lanes[1].accents.steps[static_cast<size_t>(step)] > 0.0f, accented.count(step) == 1)
             << "step " << step;
 }
 
@@ -264,24 +265,44 @@ std::string accentList(int levels) {
 }
 
 TEST(GrooveSpec, EachAccentLevelHasItsOwnLoudness) {
-    const std::vector<std::vector<long>> wanted = {{108}, {108, 94}, {108, 99, 89}, {108, 101, 94, 87}};
+    const std::vector<std::vector<long>> wanted = {{110}, {110, 90}, {110, 90, 80}, {110, 90, 80, 72}};
     for (size_t levels = 1; levels <= wanted.size(); ++levels) {
         SCOPED_TRACE(levels);
         auto bar = wanted[levels - 1];
-        bar.resize(16, 80);
+        bar.resize(16, 64);
         EXPECT_EQ(velocitiesOf(accentList(static_cast<int>(levels))), bar);
     }
 }
 
-// The document's longest list decides, so a level sounds the same in every lane. A level
-// that meets no hit still counts, because the document asked for it.
+// A level has one loudness, whatever else the document or the lane's own list holds.
 TEST(GrooveSpec, ALevelSoundsTheSameInEveryLane) {
-    std::vector<long> bar(16, 80);
-    bar[0] = 108;
+    std::vector<long> bar(16, 64);
+    bar[0] = 110;
     EXPECT_EQ(velocitiesOf(accentList(1), accentList(3)), bar);
-    bar[1] = 99;
+    bar[1] = 90;
     EXPECT_EQ(velocitiesOf(accentList(2), accentList(3)), bar);
     EXPECT_EQ(velocitiesOf(R"([{"residue":[16,[0]]},{"residue":[16,[1]]},{"residue":[16,[0]]}])"), bar);
+}
+
+// The strongest accent is stronger than one a person sets, and saving must not cut it down.
+TEST(GrooveSpec, SavingKeepsEveryAccentLevel) {
+    const auto groove = loaded(R"({"schemaVersion":2,"ensemble":{"lanes":{"a":{"pulse":"1/16"}}},
+                                   "statements":[{"play":{"lane":"a","pattern":{"euclid":[16,16]},"accent":)" +
+                               accentList(4) + "}}]}")
+                            .groove;
+    const auto bytes = saved(groove);
+    size_t at = 0;
+    poly::GrooveState opened;
+    ASSERT_TRUE(poly::readGrooveState(
+        [&](void* data, size_t size) {
+            if (size > bytes.size() - at)
+                return false;
+            std::memcpy(data, bytes.data() + at, size);
+            at += size;
+            return true;
+        },
+        opened));
+    EXPECT_EQ(opened.lanes[0].accents.steps, groove.lanes[0].accents.steps);
 }
 
 TEST(GrooveSpec, RefusesAFifthAccentLevel) {
@@ -318,8 +339,8 @@ TEST(GrooveSpec, NothingVariesAHit) {
         }
         ASSERT_EQ(plain.size(), 1u) << "seed " << seed;
         ASSERT_EQ(accented.size(), 1u) << "seed " << seed;
-        EXPECT_EQ(std::lround(*plain.begin() * 127.0f), 80);
-        EXPECT_EQ(std::lround(*accented.begin() * 127.0f), 108);
+        EXPECT_EQ(std::lround(*plain.begin() * 127.0f), 64);
+        EXPECT_EQ(std::lround(*accented.begin() * 127.0f), 110);
     }
 }
 

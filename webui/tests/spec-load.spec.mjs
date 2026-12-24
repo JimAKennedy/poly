@@ -38,7 +38,7 @@ async function hits(page, which = 'engine') {
   for (const [ppq, , velocity, lane] of notes) {
     if (ppq >= 4) continue;
     lanes[laneNames[lane]].onsets.push(ppq * 4);
-    if (velocity > (80 + 108) / 2 / 127) lanes[laneNames[lane]].accented.push(ppq * 4);
+    if (velocity > (64 + 110) / 2 / 127) lanes[laneNames[lane]].accented.push(ppq * 4);
   }
   for (const lane of Object.values(lanes)) lane.onsets.sort((a, b) => a - b);
   return lanes;

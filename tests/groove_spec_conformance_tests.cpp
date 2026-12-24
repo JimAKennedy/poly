@@ -146,16 +146,16 @@ std::array<std::vector<poly::NoteEvent>, poly::kMaxLanes> render(const poly::Gro
     return lanes;
 }
 
-// The velocities the loader promises for accents, strongest first, by how many levels the
-// document has.
-long accentVelocity(int64_t level, int64_t levelsInDocument) {
-    static const std::vector<std::vector<long>> promised = {{108}, {108, 94}, {108, 99, 89}, {108, 101, 94, 87}};
-    return promised.at(static_cast<size_t>(levelsInDocument - 1)).at(static_cast<size_t>(level - 1));
+// The velocity the loader promises for each accent level, 1 the strongest. A level Poly does
+// not have throws, and the test fails.
+long accentVelocity(int64_t level) {
+    static const std::vector<long> promised = {110, 90, 80, 72};
+    return promised.at(static_cast<size_t>(level - 1));
 }
 
 // Renders the groove and returns the first way it differs from the case, or "" when
 // it does not. It reads notes only, never the pattern the loader stored.
-std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes, int64_t levelsInDocument = 1) {
+std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes) {
     double quarters = 1.0;
     for (const auto& [name, lane] : lanes.items())
         quarters = std::max(quarters, kPeriodsRendered * expectedLane(lane).cycleQuarters());
@@ -188,7 +188,7 @@ std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes, int
                        std::to_string(at);
             const long velocity = std::lround(notes[i].velocity * 127.0f);
             const auto level = expected.levels.find(onset);
-            const long wanted = level == expected.levels.end() ? 80 : accentVelocity(level->second, levelsInDocument);
+            const long wanted = level == expected.levels.end() ? 64 : accentVelocity(level->second);
             if (velocity != wanted)
                 return "lane " + name + " pulse " + std::to_string(onset) + " has velocity " +
                        std::to_string(velocity) + ", not " + std::to_string(wanted);
@@ -198,18 +198,6 @@ std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes, int
         if (!rendered[i].empty() && i >= lanes.size())
             return "lane " + std::to_string(i) + " sounds and the case does not name it";
     return matched == lanes.size() ? "" : "a lane was not compared";
-}
-
-// How many accents the document's longest list has, and 1 where it has no list.
-int64_t accentLevels(const std::string& document) {
-    size_t most = 1;
-    const Json written = Json::parse(document); // named, so that it outlives the loop
-    for (const auto& statement : written.at("statements")) {
-        const Json& play = statement.at("play");
-        if (play.contains("accent") && play.at("accent").is_array())
-            most = std::max(most, play.at("accent").size());
-    }
-    return static_cast<int64_t>(most);
 }
 
 // What Poly must refuse in a case that performs, as "lane: what", sorted. It is read from
@@ -271,7 +259,7 @@ Outcomes performAll(const std::vector<Case>& cases) {
         }
         EXPECT_EQ(wanted, std::vector<std::string>{});
         if (!item.lanes.is_null())
-            EXPECT_EQ(firstDifference(std::get<poly::LoadedSpec>(result), item.lanes, accentLevels(item.document)), "");
+            EXPECT_EQ(firstDifference(std::get<poly::LoadedSpec>(result), item.lanes), "");
         outcomes.rendered.insert(item.name);
     }
     return outcomes;
@@ -334,7 +322,7 @@ TEST(GrooveSpecConformance, NoticesOneAlteredAccent) {
     auto spec = loadedCase("accent-period-differs");
     ASSERT_EQ(firstDifference(spec, lanes), "");
     auto& accents = spec.groove.lanes[0].accents.steps;
-    const auto accent = std::find(accents.begin(), accents.end(), 1.0f);
+    const auto accent = std::find_if(accents.begin(), accents.end(), [](float strength) { return strength > 0.0f; });
     ASSERT_NE(accent, accents.end());
     *accent = 0.0f;
     EXPECT_NE(firstDifference(spec, lanes), "");
@@ -343,11 +331,11 @@ TEST(GrooveSpecConformance, NoticesOneAlteredAccent) {
 TEST(GrooveSpecConformance, NoticesTwoSwappedLevels) {
     const auto lanes = expectedOf("accent-levels");
     auto spec = loadedCase("accent-levels");
-    ASSERT_EQ(firstDifference(spec, lanes, 2), "");
-    for (auto& lane : spec.groove.lanes)
-        for (float& accent : lane.accents.steps)
-            accent = accent == 1.0f ? 0.5f : accent == 0.5f ? 1.0f : accent;
-    EXPECT_NE(firstDifference(spec, lanes, 2), "");
+    ASSERT_EQ(firstDifference(spec, lanes), "");
+    auto& accents = spec.groove.lanes[0].accents.steps;
+    ASSERT_GT(accents[0], accents[8]);
+    std::swap(accents[0], accents[8]);
+    EXPECT_NE(firstDifference(spec, lanes), "");
 }
 
 TEST(GrooveSpecConformance, NoticesOneAlteredPulse) {

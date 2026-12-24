@@ -13,7 +13,6 @@
 #include <vector>
 
 #include <groovespec/capabilities.h>
-#include <groovespec/document.h>
 #include <groovespec/evaluate.h>
 #include <groovespec/perform.h>
 
@@ -23,9 +22,17 @@ namespace poly {
 
 namespace {
 
-// An unaccented hit. An accented one is raised by the engine's own accent boost, to
-// about 108 at full strength.
-constexpr uint8_t kSpecVelocity = 80;
+// The velocity of a plain hit, and of each accent level, strongest first. They are what a
+// person can tell apart by ear, so no step is smaller than the one below it.
+constexpr uint8_t kSpecVelocity = 64;
+constexpr std::array<uint8_t, 4> kSpecAccentVelocities = {110, 90, 80, 72};
+
+// The strength that raises a plain hit to this velocity. It undoes computeStepVelocity().
+constexpr float accentStrength(uint8_t velocity) {
+    return static_cast<float>(velocity - kSpecVelocity) /
+           (kAccentVelocityBoost * static_cast<float>(127 - kSpecVelocity));
+}
+static_assert(accentStrength(kSpecAccentVelocities[0]) <= kMaxAccent);
 
 SpecRefusal copyRefusal(const groovespec::Refusal& refusal) {
     SpecRefusal copy;
@@ -120,20 +127,9 @@ void assignNames(LoadedSpec& loaded, const std::vector<groovespec::PerformedLane
     }
 }
 
-// How many accent levels the document asks for: the length of its longest accent list. A
-// performance says only which levels its hits have, and a level may meet none.
-size_t accentLevels(std::string_view document) {
-    size_t most = 1;
-    const auto read = groovespec::read(document);
-    if (const auto* written = std::get_if<groovespec::Document>(&read))
-        for (const auto& play : written->plays)
-            most = std::max(most, play.accents.size());
-    return most;
-}
-
 // Fills a lane that holds its defaults. The two values set to 0 are the only
 // defaults that vary a timeline lane's hits.
-void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed, size_t accentLevels) {
+void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed) {
     const auto hits = groovespec::reduce(performed.hits);
     lane.timeline = true;
     lane.cycle.steps = static_cast<int>(hits.onsets.period);
@@ -146,11 +142,9 @@ void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed, size
     for (size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
         const auto step = static_cast<size_t>(hits.onsets.pulses[i]);
         lane.fixedPattern[step] = true;
-        // Level 1 is at full strength and the rest are spread evenly below it, so with two
-        // levels accented hits play at about 108 and 94.
-        const auto level = static_cast<size_t>(hits.levels[i]);
-        if (level != 0)
-            lane.accents.steps[step] = static_cast<float>(accentLevels - level + 1) / static_cast<float>(accentLevels);
+        // Poly declares as many levels as there are velocities, so a level has one.
+        if (hits.levels[i] != 0)
+            lane.accents.steps[step] = accentStrength(kSpecAccentVelocities[static_cast<size_t>(hits.levels[i] - 1)]);
     }
 }
 
@@ -204,9 +198,8 @@ std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_vi
         loaded.groove.lanes[0].active = false;
         return loaded;
     }
-    const size_t levels = accentLevels(document);
     for (size_t i = 0; i < lanes.size(); ++i)
-        fillLane(loaded.groove.lanes[i], lanes[i], levels);
+        fillLane(loaded.groove.lanes[i], lanes[i]);
     assignNames(loaded, lanes);
     assignNotes(loaded.groove, lanes);
     return loaded;

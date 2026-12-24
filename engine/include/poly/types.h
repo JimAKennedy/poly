@@ -171,6 +171,16 @@ struct Cycle {
     int subdivision = 4; // 1=whole, 2=half, 4=quarter, 8=eighth, 16=sixteenth
 };
 
+// M073 S02: Explicit per-step accents apply this deterministic proportional-headroom
+// boost (accentVal * boost * remaining-headroom) unconditionally — decoupled from the
+// emphasisProb roll. The headroom factor keeps a mid-velocity lane strictly below 1.0
+// (never saturates) while staying proportional to the graduated accent value.
+inline constexpr float kAccentVelocityBoost = 0.6f;
+
+// The strongest accent a step may have. A person sets accents up to 1. A groove spec goes
+// further, because its plain hits are quiet and its strongest accent is loud.
+inline constexpr float kMaxAccent = 1.25f;
+
 struct AccentMask {
     std::array<float, kMaxSteps> steps{};
 };

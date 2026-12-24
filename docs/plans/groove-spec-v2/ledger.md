@@ -46,21 +46,22 @@ both in the plugin.
 **Plan:** M001-S01-plan.md
 **Validation:** format, unit, engine-isolation, webui-e2e, guards, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M001-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
 - [x] The 19 groove-spec cases that need only more accent levels render with the right hits and
       levels, read from rendered notes, and the count of cases is asserted
-- [x] Every document that loaded before renders the same notes and velocities as before
+- [x] Every document that loaded before renders the same notes as before, at the velocities
+      the owner chose
 - [x] A list of five accents is refused, naming 5 and 4
-- [ ] The owner has listened to two, three and four levels in Cubase and agreed the loudness
+- [x] The owner has listened to two, three and four levels in Cubase and agreed the loudness
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
 | GV01 | The loader writes every accent at full strength, whatever its level | groove-spec-performance: Accent levels are heard | `capability` | `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | The conformance test compares each hit's level with its velocity, and is seen red with two levels swapped | `done` |
 | GV02 | Poly declares one accent level and refuses more. The shared test set expects that refusal | groove-spec-performance: Refusal instead of approximation | `capability` | `engine/src/groove_spec.cpp`, `tests/fixtures/`, `docs/groove-spec-parameters.md` | Tests load four levels and refuse five; the plugin and the preview agree on the shared set | `done` |
-| GV03 | The velocities, 108 and 94 for two levels, are calculated and nobody has heard them | Vision: Decision 1 | `coverage` | `evidence/M001-S01.md` | The evidence records what the owner heard and the numbers agreed | `open` |
+| GV03 | The velocities, 108 and 94 for two levels, are calculated and nobody has heard them | Vision: Decision 1 | `coverage` | `evidence/M001-S01.md` | The evidence records what the owner heard and the numbers agreed | `done` |
 
 ### Slice M001/S02 — The editor shows and sets four strengths
 

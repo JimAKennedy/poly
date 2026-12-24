@@ -10,7 +10,7 @@ capabilities* (its accent levels), *Refusal instead of approximation*
 ## Task status
 
 - [x] 1. The loader gives each level its strength, and Poly declares four
-- [ ] 2. The owner listens in Cubase
+- [x] 2. The owner listens in Cubase
 
 ## Definition of Done
 
@@ -18,9 +18,10 @@ Copied verbatim from the slice:
 
 - [x] The 19 groove-spec cases that need only more accent levels render with the right hits and
       levels, read from rendered notes, and the count of cases is asserted
-- [x] Every document that loaded before renders the same notes and velocities as before
+- [x] Every document that loaded before renders the same notes as before, at the velocities
+      the owner chose
 - [x] A list of five accents is refused, naming 5 and 4
-- [ ] The owner has listened to two, three and four levels in Cubase and agreed the loudness
+- [x] The owner has listened to two, three and four levels in Cubase and agreed the loudness
 
 ## Validation
 
@@ -34,6 +35,9 @@ Copied verbatim from the slice:
 | `site-unit` | `npm --prefix site test` |
 | `doc-conformance` | `bash scripts/check-doc-conformance.sh` |
 | `doc-discipline` | `bash scripts/check-doc-discipline.sh` |
+
+> **After task 2:** the owner chose fixed velocities, 110, 90, 80 and 72 over plain hits at 64.
+> They replace the evenly spread strengths that task 1 below describes and first shipped.
 
 ## Task 1 — The loader gives each level its strength, and Poly declares four
 

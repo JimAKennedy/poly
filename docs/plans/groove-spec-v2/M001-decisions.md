@@ -27,3 +27,20 @@ owner's behalf. Append only.
 - **Decision:** Backspace clears as Delete does — **Why:** a Mac's Delete key sends Backspace.
 - **Decision:** the button keeps the keyboard's focus when the page redraws — **Why:** otherwise
   each press would lose the button, and a keyboard could not step through the strengths.
+
+## 2026-12-24 — listening, M001/S01 task 2
+
+- **Q:** Are 108, 101, 94 and 87 over 80 clear? — **A:** Three levels are good and four are not
+  clear. Lower the plain hits and make more range.
+- **Q:** Four levels at 102, 92, 83 and 73 over 64, the rest unchanged? — **A:** Make more room for
+  every number of levels: plain hits 64, beat 1 at 110, beat 3 at 90, the other eighths at 80.
+- **Decision:** the four levels are 110, 90, 80 and 72 — **Why:** the answer left out beats 2 and 4,
+  which lie between beat 3 and the eighths. At 85 they would have been too close to both.
+- **Decision:** a level has one velocity in every document, so the longest list no longer matters —
+  **Why:** the chosen numbers are the same for every number of levels.
+- **Decision:** an accent's strength may reach 1.25 and not only 1 — **Why:** 110 over 64 cannot be
+  reached otherwise, and a larger boost would have changed the presets.
+- **Q:** With those numbers, and a single accent now 110 over 64: how do the files sound? — **A:**
+  Fine. This replaces the promise that a document with one level keeps its velocities.
+- **Q:** May the editor step through these four strengths, numbered 1 to 4, and then off, in place
+  of percentages? — **A:** Yes.

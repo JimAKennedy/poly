@@ -42,7 +42,7 @@ void sanitizeEnvelope(Envelope& env) {
 
 void sanitizeAccentMask(AccentMask& mask) {
     for (auto& v : mask.steps)
-        v = clampf(v, 0.0f, 1.0f, 0.0f);
+        v = clampf(v, 0.0f, kMaxAccent, 0.0f);
 }
 
 void sanitizeLane(LaneConfig& lane, int laneIndex) {

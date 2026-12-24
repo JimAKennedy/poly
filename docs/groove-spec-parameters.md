@@ -19,7 +19,7 @@ people changing the engine or the loader.
 | Its `pulse` | `cycle.subdivision`: `"1/16"` is 16 |
 | Its period, reduced | `cycle.steps` and `fixedPatternLength` |
 | Its hits | `fixedPattern`, on a lane with `timeline` on |
-| Its accents | `accents`. Plain hits play at velocity 80 and the strongest accents at about 108. From version 2 a lane may list several strengths; see [below](#how-loud-each-accent-is) |
+| Its accents | `accents`. From version 2 a lane may list several strengths; see [how loud each is](#how-loud-each-accent-is) |
 | A meter, from version 2 | Nothing. A meter changes no hit. An accent may name its levels, and then plays as any other accent |
 
 A document with no lanes loads as one lane, switched off.
@@ -34,17 +34,19 @@ them allocate, so they must never run on the audio thread.
 
 ### How loud each accent is
 
-The language orders accents and leaves their loudness to the engine. Poly spreads them evenly:
-with *n* levels, level *k* is stored in `accents` as (*n* − *k* + 1) / *n*.
+The language orders accents and leaves their loudness to the engine. In Poly each level has one
+velocity, whatever else the document holds:
 
-| Levels | Velocities, strongest first |
+| Hit | Velocity |
 |---|---|
-| 1 | 108 |
-| 2 | 108, 94 |
-| 3 | 108, 99, 89 |
-| 4 | 108, 101, 94, 87 |
+| Level 1, the strongest | 110 |
+| Level 2 | 90 |
+| Level 3 | 80 |
+| Level 4 | 72 |
+| Not accented | 64 |
 
-*n* is the longest accent list in the document, so a level sounds the same in every lane.
+They were chosen by ear. The loader stores each in `accents` as the strength that raises a hit
+from 64 to it. Level 1 needs about 1.22, so `kMaxAccent` allows an accent a little over 1.
 
 ## What Poly declares
 
