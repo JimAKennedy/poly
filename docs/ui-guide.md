@@ -73,7 +73,22 @@ After loading, the preset name displays in the header. All knobs, bars, and visu
 
 **Per-scene labels:** The header label tracks the *currently selected scene*, because a preset applies to the active scene rather than the plugin as a whole. Loading a preset while Scene A is selected labels Scene A; selecting Scene B shows Scene B's own preset label. During **Morph** the label is blank — a live interpolation of A and B is not itself a named preset. Both scenes default to "Init" until a preset is loaded into each.
 
-**Load:** Reads a [groove spec](https://github.com/JimAKennedy/groove-spec), a rhythm written down as a `.json` file, into the selected scene. Press the button and choose the file, or drop it anywhere on the window. A panel says what happened. When Poly cannot play the file exactly, it gives every reason and changes nothing. **Go back** in the panel restores the scene as it was, until you close the panel, load another file, or choose a preset for that scene. While **Morph** is selected there is no one scene to load into, so choose A or B first. [groove-spec-parameters.md](groove-spec-parameters.md) says what Poly can play.
+**Load:** Reads a [groove spec](https://github.com/JimAKennedy/groove-spec), a rhythm written down as a `.json` file, into the selected scene. Press the button and choose the file, or drop it anywhere on the window. A panel says what happened. When Poly cannot play the file exactly, it gives every reason and changes nothing. **Go back** in the panel restores the scene as it was, until you close the panel, load another file, or choose a preset for that scene. While **Morph** is selected there is no one scene to load into, so choose A or B first. A file with an arrangement replaces no scene: it becomes [a piece](#a-piece). [groove-spec-parameters.md](groove-spec-parameters.md) says what Poly can play.
+
+### A piece
+
+A groove spec can hold several passages and the order to play them in. Load one, and **Piece** in the header is chosen. The piece is shown in place of the lanes:
+
+- **Starts at bar** — the bar of the song where the piece starts. Type a number, or use the arrow keys. Its place is fixed with the song's time signature at that moment, so set it again if you change the time signature.
+- **Repeat** — starts the piece again at its end. Otherwise it plays once.
+- **The passages in order** — each as wide as it is long. The one that is playing is marked. Choose another to see what is in it; when the song enters the next passage, that one is shown again.
+- **The lanes of the passage** — a taller step is a louder one, in the [four accent levels](groove-spec-parameters.md#how-loud-each-accent-is). The outlined step is the one playing.
+
+Lengths are in bars of the passage's own meter, or in beats if it has none.
+
+A piece plays exactly as it was written, so nothing in it can be changed here. To change it, edit the file and load it again: the start and Repeat stay as they were. The preset, seed, morph and chain controls change only scenes, and are hidden. **Export** still exports the selected scene.
+
+**A**, **B** and **Morph** bring the scenes back as they were, and **Piece** returns to the piece. The project keeps both.
 
 ### Lanes
 
@@ -225,7 +240,7 @@ Scene and chain parameters are now accessible from the **Scene Bar** in the plug
 |-------------------|----------|---------------------------|-------------------------------------------|
 | Scene Select      | 500      | A / B / Morph             | Scene bar A/B/Morph buttons               |
 | Scene Morph       | 501      | 0-100%                    | Scene bar morph slider                    |
-| Plays             | 502      | Scenes / Piece            | None yet. Loading a [piece](groove-spec-parameters.md#pieces) chooses it, and loading a groove chooses the scenes |
+| Plays             | 502      | Scenes / Piece            | **Piece** in the header chooses the [piece](#a-piece), and **A**, **B** or **Morph** the scenes. Loading a file chooses what it holds |
 | Chain Enable      | 510      | Off / On                  | Chain popover enable toggle               |
 | Chain Mode        | 511      | OneShot / Loop / PingPong | Chain popover mode buttons                |
 | Chain Length       | 512      | 1-16                      | Chain popover add/remove buttons          |

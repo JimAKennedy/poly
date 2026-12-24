@@ -545,6 +545,11 @@ block touches it calls `Engine::renderRange()` in the entry's own time, then kee
 song position lies in the block. It allocates nothing and is safe on the audio thread. See
 [How Poly plays groove-spec](groove-spec-parameters.md#pieces).
 
+`piecePositionAt(piece, playback, songPpq)` says which entry a song position is in, how far into it,
+and how often the piece has started again. It uses the arithmetic of `renderPiece()`, and a test holds
+every note to it. `pieceToJson()` and `piecePositionToJson()` (`poly/piece_json.h`) put the piece and
+the position into words for the page. Both hosts use them, so a piece looks the same in both.
+
 ## Enum Reference
 
 ### Role (Lane Semantics)

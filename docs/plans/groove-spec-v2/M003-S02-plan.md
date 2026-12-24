@@ -14,19 +14,19 @@
 - [x] 3. The browser's host does the same
 - [x] 4. The page shows a piece
 - [x] 5. Poly declares arrangements, and both hosts give the same results
-- [ ] 6. The view is looked at, broken on purpose and documented
+- [x] 6. The view is looked at, broken on purpose and documented
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] A person loads the README's piece by dropping or choosing it, in the preview and the plugin,
+- [x] A person loads the README's piece by dropping or choosing it, in the preview and the plugin,
       and hears it
-- [ ] The page shows the passages, the order and lengths, the lanes of each, and the entry that is
+- [x] The page shows the passages, the order and lengths, the lanes of each, and the entry that is
       playing
-- [ ] The start and repeat can be set by mouse and keyboard
-- [ ] No control that would edit a passage is offered while a piece is shown
-- [ ] Poly declares arrangements, and the shared test set gives the same notes or reasons in both
+- [x] The start and repeat can be set by mouse and keyboard
+- [x] No control that would edit a passage is offered while a piece is shown
+- [x] Poly declares arrangements, and the shared test set gives the same notes or reasons in both
       places
 
 ## Validation

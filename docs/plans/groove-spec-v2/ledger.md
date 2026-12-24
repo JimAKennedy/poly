@@ -185,25 +185,25 @@ the same piece.
 **Plan:** M003-S02-plan.md
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A person loads the README's piece by dropping or choosing it, in the preview and the plugin,
+- [x] A person loads the README's piece by dropping or choosing it, in the preview and the plugin,
       and hears it
-- [ ] The page shows the passages, the order and lengths, the lanes of each, and the entry that is
+- [x] The page shows the passages, the order and lengths, the lanes of each, and the entry that is
       playing
-- [ ] The start and repeat can be set by mouse and keyboard
-- [ ] No control that would edit a passage is offered while a piece is shown
-- [ ] Poly declares arrangements, and the shared test set gives the same notes or reasons in both
+- [x] The start and repeat can be set by mouse and keyboard
+- [x] No control that would edit a passage is offered while a piece is shown
+- [x] Poly declares arrangements, and the shared test set gives the same notes or reasons in both
       places
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV20 | Poly declares that it performs no arrangement | groove-spec-performance: Declared capabilities | `capability` | `engine/src/groove_spec.cpp`, `docs/groove-spec-parameters.md` | The declaration test passes, and the README's piece loads from a file | `open` |
-| GV21 | The page draws one groove, from the song's own position | groove-spec-arrangements: A piece can be followed | `capability` | `webui/ui.js`, `webui/ui.css`, `webui/bridge.schema.json`, `plugin/source/webui/` | Browser tests play across an entry's edge and read the entry, lanes and step shown; nothing editable is reachable by keyboard | `open` |
-| GV22 | Nothing lets a person set where a piece starts or whether it repeats | Vision: Decisions 6 and 7 | `capability` | `webui/ui.js`, `plugin/source/webui/` | Browser and host tests set both and find them in the rendered notes | `open` |
-| GV23 | Two hosts could load different pieces | groove-spec-arrangements: The same piece in both places | `coverage` | `tests/fixtures/`, `webui/tests/spec-parity.spec.mjs`, `tests/host/` | The shared set gains arrangements, and both hosts match its expected notes and reasons | `open` |
+| GV20 | Poly declares that it performs no arrangement | groove-spec-performance: Declared capabilities | `capability` | `engine/src/groove_spec.cpp`, `docs/groove-spec-parameters.md` | The declaration test passes, and the README's piece loads from a file | `done` |
+| GV21 | The page draws one groove, from the song's own position | groove-spec-arrangements: A piece can be followed | `capability` | `webui/ui.js`, `webui/ui.css`, `webui/bridge.schema.json`, `plugin/source/webui/` | Browser tests play across an entry's edge and read the entry, lanes and step shown; nothing editable is reachable by keyboard | `done` |
+| GV22 | Nothing lets a person set where a piece starts or whether it repeats | Vision: Decisions 6 and 7 | `capability` | `webui/ui.js`, `plugin/source/webui/` | Browser and host tests set both and find them in the rendered notes | `done` |
+| GV23 | Two hosts could load different pieces | groove-spec-arrangements: The same piece in both places | `coverage` | `tests/fixtures/`, `webui/tests/spec-parity.spec.mjs`, `tests/host/` | The shared set gains arrangements, and both hosts match its expected notes and reasons | `done` |
 | GV24 | Editing a passage in place. **Accepted:** the owner chose copying to a scene, which GV25 delivers. It can be added later | Vision: Decision 8 | `capability` | — | The owner's answer of 2026-12-24 | `accepted` |
 
 ### Slice M003/S03 — A passage goes to a scene, and a piece goes to MIDI
