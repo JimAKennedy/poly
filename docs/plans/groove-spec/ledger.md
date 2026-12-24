@@ -139,7 +139,7 @@ the notes Poly renders.
 and can put back what they had.
 
 **Branch:** milestone/M002-preview-loads-specs
-**Status:** in-progress
+**Status:** done
 **Demo:** Drop the groove from groove-spec's README and hear it; drop the 77-pulse sieve
 and read why not.
 

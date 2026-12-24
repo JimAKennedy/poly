@@ -12,8 +12,8 @@ work. A box is ticked only when a milestone ships.
 
 ## 2. The web preview loads a spec
 
-- [ ] 2.1 M002/S01 The WebAssembly engine loads a spec and can go back
-- [ ] 2.2 M002/S02 A person loads a file and reads what happened
+- [x] 2.1 M002/S01 The WebAssembly engine loads a spec and can go back
+- [x] 2.2 M002/S02 A person loads a file and reads what happened
 
 ## 3. The plugin loads a spec
 
