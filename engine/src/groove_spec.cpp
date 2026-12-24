@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -154,6 +155,12 @@ std::string_view grooveSpecCapabilities() {
 }
 
 std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document) {
+    if (document.size() > kMaxSpecBytes) {
+        SpecRefusal refusal;
+        refusal.kind = "too-large";
+        refusal.reason = "the file is larger than " + std::to_string(kMaxSpecBytes / 1024) + " KB, the most Poly reads";
+        return std::vector<SpecRefusal>{std::move(refusal)};
+    }
     // The declaration is Poly's own text, and the tests read it, so it always reads.
     const auto capabilities =
         std::get<groovespec::Capabilities>(groovespec::readCapabilities(grooveSpecCapabilities()));

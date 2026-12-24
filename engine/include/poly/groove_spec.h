@@ -3,6 +3,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -41,6 +42,10 @@ struct LoadedSpec {
     std::array<std::string, kMaxLanes> laneNames; // empty past the last lane
     std::vector<std::string> notices;             // changes made to fit, for a person
 };
+
+// The largest document read, in bytes. Reading takes memory in proportion to the text,
+// up to about 125 bytes for each byte, and the browser's engine has 16 MB in all.
+inline constexpr std::size_t kMaxSpecBytes = 64 * 1024;
 
 // Loads the text of a groove-spec document. The result is either the whole groove or
 // every reason it cannot be played; a refused document gives no groove at all.

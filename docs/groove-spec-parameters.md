@@ -42,6 +42,9 @@ document that needs more is refused, never approximated.
 | Pulses | 1/1, 1/2, 1/4, 1/8, 1/16 | The values the plug-in's Subdivision parameter keeps. The engine alone could play others, but they would change when a project was saved and loaded |
 | Operators | All nine of version 1 | Poly plays the result, not the operator |
 
+A document over 64 KB is refused before it is read, whatever it holds. Reading takes memory in
+proportion to the text, and the browser's engine has 16 MB in all.
+
 ## Every concept, including those later versions may add
 
 This table came from section 8 of groove-spec's language design, at commit
