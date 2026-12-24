@@ -10,7 +10,7 @@ active scene only*
 
 ## Task status
 
-- [ ] 1. One function loads any document, and one goes back
+- [x] 1. One function loads any document, and one goes back
 - [ ] 2. Saved state holds a piece
 - [ ] 3. The plugin's audio thread plays a piece
 - [ ] 4. The plugin's controller loads, saves and undoes a piece

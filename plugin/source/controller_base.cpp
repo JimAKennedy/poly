@@ -620,10 +620,14 @@ void PolyControllerBase::sceneReplaced(int scene) {
 
 SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::string& fileName) {
     SpecResult result;
-    result.outcome = loadGrooveSpecIntoScene(cachedState_, specUndo_, document);
+    result.outcome = loadSpecDocument(cachedState_, heldPiece_, specUndo_, document);
     if (!result.outcome.refusals.empty())
         return result;
     result.ok = true;
+    if (result.outcome.isPiece) {
+        result.isPiece = true;
+        return result;
+    }
     result.scene = specUndo_.scene;
 
     specUndoNames_ = laneNames_;
@@ -646,9 +650,12 @@ SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::st
 SpecResult PolyControllerBase::undoSpec() {
     SpecResult result;
     const int scene = specUndo_.scene;
-    if (!undoGrooveSpec(cachedState_, specUndo_))
+    result.isPiece = specUndo_.isPiece;
+    if (!undoSpecDocument(cachedState_, heldPiece_, specUndo_))
         return result;
     result.ok = true;
+    if (result.isPiece)
+        return result;
     result.scene = scene;
     if (specNamesShown_)
         laneNames_ = specUndoNames_;

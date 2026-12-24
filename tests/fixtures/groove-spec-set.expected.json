@@ -3762,16 +3762,16 @@
   ]
  },
  "an arrangement": {
-  "ok": false,
-  "refusals": [
-   {
-    "kind": "missing-capability",
-    "reason": "the document has an arrangement, which this engine does not support",
-    "lane": "",
-    "line": 0,
-    "column": 0
-   }
-  ]
+  "ok": true,
+  "notices": [],
+  "piece": {
+   "laneNames": [
+    "a"
+   ],
+   "passageNames": [
+    "p"
+   ]
+  }
  },
  "a period past the limit": {
   "ok": false,

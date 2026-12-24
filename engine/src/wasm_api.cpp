@@ -59,8 +59,8 @@ struct Context {
     // load said. The page reads the text through pointers into `spec`.
     poly::SpecUndo specUndo{};
     poly::SpecOutcome spec{};
-    // groove-spec-v2 M002/S01: the piece the last loaded arrangement made, or null.
-    std::unique_ptr<poly::Piece> piece;
+    // groove-spec-v2 M003/S01: the piece, shared with a context it is copied to.
+    poly::LoadedPiece piece;
 
     const poly::SpecRefusal* refusal(int index) const {
         if (index < 0 || static_cast<size_t>(index) >= spec.refusals.size())
@@ -954,26 +954,11 @@ int poly_chain_entry_bars(PolyContext ctx, int index) {
 // page must still not copy a huge file into the heap: see poly_spec_max_bytes.
 int poly_load_spec(PolyContext ctx, const uint8_t* data, int size) {
     auto* c = static_cast<Context*>(ctx);
-    c->spec = poly::loadGrooveSpecIntoScene(c->scenes, c->specUndo, documentAt(data, size));
+    c->spec = poly::loadSpecDocument(c->scenes, c->piece, c->specUndo, documentAt(data, size));
     if (!c->spec.refusals.empty())
         return 0;
     // A lane kept from before a .mid was dropped belongs to the groove that is gone.
     c->importSnapshots.fill(poly::LaneSnapshot{});
-    return 1;
-}
-
-int poly_load_piece(PolyContext ctx, const uint8_t* data, int size) {
-    auto* c = static_cast<Context*>(ctx);
-    c->spec = {};
-    auto result = poly::loadGroovePiece(documentAt(data, size));
-    if (auto* refusals = std::get_if<std::vector<poly::SpecRefusal>>(&result)) {
-        c->spec.refusals = std::move(*refusals);
-        return 0;
-    }
-    auto& loaded = std::get<poly::LoadedPiece>(result);
-    c->piece = std::move(loaded.piece);
-    c->spec.laneNames = std::move(loaded.laneNames);
-    c->spec.notices = std::move(loaded.notices);
     return 1;
 }
 
@@ -1031,7 +1016,7 @@ int poly_spec_undo_scene(PolyContext ctx) {
 
 int poly_undo_spec(PolyContext ctx) {
     auto* c = static_cast<Context*>(ctx);
-    if (!poly::undoGrooveSpec(c->scenes, c->specUndo))
+    if (!poly::undoSpecDocument(c->scenes, c->piece, c->specUndo))
         return 0;
     c->importSnapshots.fill(poly::LaneSnapshot{});
     return 1;

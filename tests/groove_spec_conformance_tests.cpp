@@ -494,21 +494,28 @@ TEST(GrooveSpecConformance, NoticesOneAlteredPulse) {
     EXPECT_NE(firstDifference(spec, lanes), "");
 }
 
+// Gives the loaded piece a copy of its own to change.
+static poly::Piece& altered(poly::LoadedPiece& loaded) {
+    auto copy = std::make_shared<poly::Piece>(*loaded.piece);
+    loaded.piece = copy;
+    return *copy;
+}
+
 TEST(GrooveSpecConformance, NoticesAMovedEntry) {
     auto [loaded, expect] = matchingPiece("arrangement-a8-b12-a4");
-    loaded.piece->entries[1].startPpq += 0.25;
+    altered(loaded).entries[1].startPpq += 0.25;
     EXPECT_NE(firstDifferenceInPiece(loaded, expect), "");
 }
 
 TEST(GrooveSpecConformance, NoticesAMissingCutOff) {
     auto [loaded, expect] = matchingPiece("arrangement-cuts-a-pattern-off");
-    loaded.piece->entries[0].lengthPpq *= 2.0;
+    altered(loaded).entries[0].lengthPpq *= 2.0;
     EXPECT_NE(firstDifferenceInPiece(loaded, expect), "");
 }
 
 TEST(GrooveSpecConformance, NoticesAnAlteredAccentInAPiece) {
     auto [loaded, expect] = matchingPiece("arrangement-a8-b12-a4");
-    auto& accents = loaded.piece->passages[0].lanes[1].accents.steps;
+    auto& accents = altered(loaded).passages[0].lanes[1].accents.steps;
     ASSERT_GT(accents[8], 0.0f);
     accents[8] = accents[0];
     EXPECT_NE(firstDifferenceInPiece(loaded, expect), "");

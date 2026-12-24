@@ -54,42 +54,53 @@ inline constexpr std::size_t kMaxSpecBytes = 64 * 1024;
 // every reason it cannot be played; a refused document gives no groove at all.
 std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document);
 
-// A document with an arrangement, as a piece.
+// A document with an arrangement, as a piece, or the piece a host holds.
 struct LoadedPiece {
-    std::unique_ptr<Piece> piece;                 // never null
+    std::shared_ptr<const Piece> piece;           // null when a host holds none
     std::array<std::string, kMaxLanes> laneNames; // empty past the last lane
     std::vector<std::string> passageNames;        // one for each passage
+    std::vector<double> passageBarPpq;            // a bar of each, in quarter notes; 0 with no meter
     std::vector<std::string> notices;             // changes made to fit, for a person
 };
 
 // Loads the text of a groove-spec document that has an arrangement. The result is either
 // the whole piece or every reason it cannot be played, Poly's own limits on passages,
-// entries and length included: groove-spec's declaration cannot state those.
+// entries and length included: groove-spec's declaration cannot state those. A document
+// with no arrangement is refused as "no-arrangement" and nothing else.
 //
-// Nothing plays a piece yet, so grooveSpecCapabilities() still says that Poly performs no
-// arrangement, and loadGrooveSpec() refuses one.
+// grooveSpecCapabilities() still says that Poly performs no arrangement, and
+// loadGrooveSpec() refuses one, until a person can follow a piece.
 std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_view document);
 
-// The groove a loaded spec replaced, so that a person can go back to it.
+// What the last document loaded replaced, so that a person can go back to it.
 struct SpecUndo {
-    int scene = -1; // 0 is A, 1 is B, -1 is nothing to go back to
-    GrooveState groove;
+    int scene = -1;       // the scene a groove replaced, 0 for A and 1 for B; -1 for none
+    GrooveState groove;   // what that scene held
+    bool isPiece = false; // the document was a piece, and replaced `piece`
+    LoadedPiece piece;    // which may be none
+    bool chosen = false;  // whether a piece was chosen then
+
+    bool canGoBack() const { return isPiece || scene >= 0; }
 };
 
-// What loading a spec into a scene came to. It loaded when there are no refusals.
+// What loading a document came to. It loaded when there are no refusals.
 struct SpecOutcome {
+    bool isPiece = false; // otherwise it is a groove, in the selected scene
     std::array<std::string, kMaxLanes> laneNames;
     std::vector<std::string> notices;
     std::vector<SpecRefusal> refusals;
 };
 
-// Loads a spec into the selected scene and keeps the groove it replaces in `undo`.
-// Nothing else in `scenes` changes, and a refused document changes neither. Morph
-// blends both scenes, so there is no one scene to replace and the load is refused.
-SpecOutcome loadGrooveSpecIntoScene(SceneState& scenes, SpecUndo& undo, std::string_view document);
+// Loads a document into a host. One with an arrangement becomes the piece in `held` and is
+// chosen. Any other replaces the selected scene, and the scenes are chosen. What it
+// replaces goes to `undo`, and nothing else changes: not the other scene, the chain, or
+// where a piece starts and whether it repeats. A refused document changes nothing at all.
+// Morph blends both scenes, so a groove has no one scene to replace and is refused there.
+SpecOutcome loadSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo, std::string_view document);
 
-// Puts back the groove the last load replaced, in the scene it came from, whichever is
-// selected now. Returns false, and changes nothing, when there is none.
-bool undoGrooveSpec(SceneState& scenes, SpecUndo& undo);
+// Puts back what the last document replaced, and whether a piece was chosen. A groove goes
+// to the scene it came from, whichever is selected now. Returns false, and changes nothing,
+// when there is nothing to go back to.
+bool undoSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo);
 
 } // namespace poly

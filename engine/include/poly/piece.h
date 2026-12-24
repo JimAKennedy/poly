@@ -47,6 +47,13 @@ struct PiecePlayback {
     double startPpq() const { return static_cast<double>(std::max(startBar, 1) - 1) * barPpq; }
 };
 
+// What a person sets about pieces. It is kept apart from the piece, so that the state
+// copied in every audio block stays small.
+struct PieceSettings {
+    bool chosen = false; // the piece plays, and not the scenes; without a piece the scenes do
+    PiecePlayback playback{};
+};
+
 // The notes of a piece in one audio block, at song positions. They follow from the
 // arguments alone, so it does not matter where playback started or how long blocks are.
 // Safe on the audio thread. Use this wherever a piece is heard, drawn from or exported,

@@ -153,6 +153,9 @@ std::vector<int16_t> notesFor(const std::vector<std::string>& lanes) {
     return notes;
 }
 
+// The refusal that says a document is a groove and not a piece.
+constexpr const char* kNoArrangement = "no-arrangement";
+
 // What the plug-in shows of a lane's name.
 constexpr size_t kLaneNameLength = 15;
 
@@ -213,6 +216,11 @@ void giveLanes(GrooveState& groove, size_t count) {
 // A pulse is a fraction of a whole note, and the engine counts in quarter notes.
 double quarterNotes(const groovespec::Time& time) {
     return 4.0 * static_cast<double>(time.num) / static_cast<double>(time.den);
+}
+
+double barInQuarters(const groovespec::EvaluatedMeter& meter) {
+    return 4.0 * static_cast<double>(meter.bar) * static_cast<double>(meter.pulse.num) /
+           static_cast<double>(meter.pulse.den);
 }
 
 double lengthInQuarters(const std::vector<groovespec::PlacedPassage>& entries) {
@@ -328,7 +336,7 @@ std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_
         const auto read = groovespec::read(text);
         if (const auto* document = std::get_if<groovespec::Document>(&read)) {
             if (document->arrangement.empty())
-                return std::vector<SpecRefusal>{refusal("no-arrangement", "the document has no arrangement")};
+                return std::vector<SpecRefusal>{refusal(kNoArrangement, "the document has no arrangement")};
             limits = workLimits(*document);
             for (const auto& lane : document->lanes)
                 lanes.push_back(lane.name);
@@ -353,43 +361,71 @@ std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_
         return refusals;
 
     LoadedPiece loaded;
-    loaded.piece = std::make_unique<Piece>();
+    const auto piece = std::make_shared<Piece>();
     const auto& performance = std::get<groovespec::Performance>(performed);
-    fillPiece(*loaded.piece, performance, lanes);
-    for (const auto& passage : performance.passages)
+    fillPiece(*piece, performance, lanes);
+    loaded.piece = piece;
+    for (const auto& passage : performance.passages) {
         loaded.passageNames.push_back(passage.name);
+        loaded.passageBarPpq.push_back(passage.meter ? barInQuarters(*passage.meter) : 0.0);
+    }
     assignNames(loaded.laneNames, loaded.notices, lanes);
     return loaded;
 }
 
-SpecOutcome loadGrooveSpecIntoScene(SceneState& scenes, SpecUndo& undo, std::string_view document) {
+SpecOutcome loadSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo, std::string_view document) {
     SpecOutcome outcome;
+    auto asPiece = loadGroovePiece(document);
+    if (auto* loaded = std::get_if<LoadedPiece>(&asPiece)) {
+        outcome.isPiece = true;
+        outcome.laneNames = loaded->laneNames;
+        outcome.notices = loaded->notices;
+        undo.scene = -1;
+        undo.isPiece = true;
+        undo.piece = std::exchange(held, std::move(*loaded));
+        undo.chosen = std::exchange(scenes.piece.chosen, true);
+        return outcome;
+    }
+    auto& refusals = std::get<std::vector<SpecRefusal>>(asPiece);
+    if (refusals.size() != 1 || refusals[0].kind != kNoArrangement) {
+        outcome.refusals = std::move(refusals);
+        return outcome;
+    }
     if (scenes.select == SceneSelect::Morph) {
         outcome.refusals.push_back(
             refusal("no-single-scene",
                     "Morph blends scenes A and B, and a spec replaces one of them. Choose scene A or B first"));
         return outcome;
     }
-    auto result = loadGrooveSpec(document);
-    if (auto* refusals = std::get_if<std::vector<SpecRefusal>>(&result)) {
-        outcome.refusals = std::move(*refusals);
+    auto asGroove = loadGrooveSpec(document);
+    if (auto* refused = std::get_if<std::vector<SpecRefusal>>(&asGroove)) {
+        outcome.refusals = std::move(*refused);
         return outcome;
     }
-    auto& loaded = std::get<LoadedSpec>(result);
+    auto& loaded = std::get<LoadedSpec>(asGroove);
     const bool isB = scenes.select == SceneSelect::B;
     GrooveState& scene = isB ? scenes.sceneB : scenes.sceneA;
+    undo.isPiece = false;
+    undo.piece = {};
     undo.scene = isB ? 1 : 0;
     undo.groove = scene;
+    undo.chosen = std::exchange(scenes.piece.chosen, false);
     scene = loaded.groove;
     outcome.laneNames = std::move(loaded.laneNames);
     outcome.notices = std::move(loaded.notices);
     return outcome;
 }
 
-bool undoGrooveSpec(SceneState& scenes, SpecUndo& undo) {
-    if (undo.scene < 0)
+bool undoSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo) {
+    if (!undo.canGoBack())
         return false;
-    (undo.scene == 1 ? scenes.sceneB : scenes.sceneA) = undo.groove;
+    if (undo.isPiece)
+        held = std::move(undo.piece);
+    else
+        (undo.scene == 1 ? scenes.sceneB : scenes.sceneA) = undo.groove;
+    scenes.piece.chosen = undo.chosen;
+    undo.isPiece = false; // field by field: a whole empty SpecUndo is a third of the browser's stack
+    undo.piece = {};
     undo.scene = -1;
     return true;
 }

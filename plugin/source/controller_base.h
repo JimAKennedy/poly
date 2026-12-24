@@ -19,7 +19,8 @@ namespace poly {
 // What loading a groove spec, or going back, came to.
 struct SpecResult {
     bool ok = false;
-    int scene = -1; // 0 is A, 1 is B; the scene that changed, when `ok`
+    bool isPiece = false; // the piece changed, and no scene
+    int scene = -1;       // 0 is A, 1 is B; the scene that changed, when `ok` and not `isPiece`
     SpecOutcome outcome;
 };
 
@@ -69,6 +70,8 @@ public:
     // Puts back the groove, label and lane names the last load replaced. The scenes share
     // their lane names, so names a preset has set since are left alone.
     SpecResult undoSpec();
+    // The piece last loaded, with its names, or none. Loading a groove leaves it here.
+    const LoadedPiece& heldPiece() const { return heldPiece_; }
 
     bool hasPendingSmf() const { return !pendingSmfData_.empty(); }
     std::vector<uint8_t> consumeSmfData() { return std::move(pendingSmfData_); }
@@ -130,6 +133,7 @@ protected:
     std::array<std::string, kMaxLanes> laneNames_;
     std::string sceneALabel_ = "Init";
     std::string sceneBLabel_ = "Init";
+    LoadedPiece heldPiece_; // the piece the audio thread was given, with its names
     SpecUndo specUndo_{};
     std::array<std::string, kMaxLanes> specUndoNames_;
     std::string specUndoLabel_;

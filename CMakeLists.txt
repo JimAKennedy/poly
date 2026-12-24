@@ -305,7 +305,6 @@ if(EMSCRIPTEN)
         "_poly_chain_entry_scene"
         "_poly_chain_entry_bars"
         "_poly_load_spec"
-        "_poly_load_piece"
         "_poly_spec_max_bytes"
         "_poly_spec_lane_name"
         "_poly_spec_notice_count"

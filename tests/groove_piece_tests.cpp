@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <utility>
 #include <variant>
@@ -18,6 +19,9 @@
 
 #include "poly/groove_spec.h"
 #include "poly/piece.h"
+#include "poly/presets.h"
+#include "poly/scene.h"
+#include "poly/state_io.h"
 #include "poly/types.h"
 
 namespace {
@@ -64,7 +68,7 @@ poly::LoadedPiece loaded(const Json& document) {
     auto result = poly::loadGroovePiece(document.dump());
     if (const auto* refusals = std::get_if<std::vector<poly::SpecRefusal>>(&result)) {
         ADD_FAILURE() << "refused: " << (refusals->empty() ? "no reason" : refusals->front().reason);
-        return {std::make_unique<poly::Piece>(), {}, {}, {}};
+        return {std::make_shared<poly::Piece>(), {}, {}, {}, {}};
     }
     return std::get<poly::LoadedPiece>(std::move(result));
 }
@@ -218,4 +222,155 @@ TEST(GroovePiece, IsStillRefusedAsAGroove) {
     ASSERT_NE(found, nullptr);
     ASSERT_EQ(kinds(*found), std::vector<std::string>{"missing-capability"});
     EXPECT_NE((*found)[0].reason.find("arrangement"), std::string::npos) << (*found)[0].reason;
+}
+
+// How long a bar of each passage is, so that a page can count an entry in bars.
+TEST(GroovePiece, KnowsABarOfEachPassage) {
+    Json document = documentOf({"kick"});
+    addPassage(document, "four", {"kick"});
+    addPassage(document, "seven", {"kick"});
+    addPassage(document, "none", {"kick"});
+    document["passages"]["four"]["meter"] = "4/4";
+    document["passages"]["seven"]["meter"] = {{"groups", {2, 2, 3}}, {"pulse", "1/8"}};
+    addEntry(document, "four", 16, "kick");
+    EXPECT_EQ(loaded(document).passageBarPpq, (std::vector<double>{4.0, 3.5, 0.0}));
+}
+
+namespace {
+
+// Everything a load can change, in a host that has been used.
+struct Used {
+    poly::SceneState scenes{};
+    poly::LoadedPiece held;
+    poly::SpecUndo undo;
+
+    Used() {
+        scenes.sceneA = poly::makeFactoryPreset(3);
+        scenes.sceneB = poly::makeFactoryPreset(9);
+        scenes.chain.enabled = true;
+        scenes.chain.entryCount = 2;
+        scenes.piece.playback = {5, 3.5, true};
+    }
+    poly::SpecOutcome load(const Json& document) { return poly::loadSpecDocument(scenes, held, undo, document.dump()); }
+    bool goBack() { return poly::undoSpecDocument(scenes, held, undo); }
+};
+
+// What is saved of the scenes, with what a piece is known by.
+struct Seen {
+    std::vector<uint8_t> scenes;
+    bool chosen = false;
+    int startBar = 0;
+    double barPpq = 0.0;
+    bool repeat = false;
+    const poly::Piece* piece = nullptr;
+    std::vector<std::string> passageNames;
+
+    explicit Seen(const Used& host)
+        : chosen(host.scenes.piece.chosen), startBar(host.scenes.piece.playback.startBar),
+          barPpq(host.scenes.piece.playback.barPpq), repeat(host.scenes.piece.playback.repeat),
+          piece(host.held.piece.get()), passageNames(host.held.passageNames) {
+        // The settings of a piece are compared by name, above.
+        poly::SceneState plain = host.scenes;
+        plain.piece = {};
+        EXPECT_TRUE(poly::writeSceneState(
+            [this](const void* data, std::size_t size) {
+                const auto* bytes = static_cast<const uint8_t*>(data);
+                scenes.insert(scenes.end(), bytes, bytes + size);
+                return true;
+            },
+            plain));
+    }
+    bool operator==(const Seen&) const = default;
+};
+
+Json grooveOf(const std::string& lane) {
+    return {{"schemaVersion", 1},
+            {"ensemble", {{"lanes", {{lane, {{"pulse", "1/16"}}}}}}},
+            {"statements", Json::array({play(lane, 3, 8)})}};
+}
+
+Json pieceOf(const std::string& passage) {
+    Json document = documentOf({"kick"});
+    addPassage(document, passage, {"kick"});
+    addEntry(document, passage, 16, "kick");
+    return document;
+}
+
+} // namespace
+
+TEST(LoadingADocument, APieceIsChosenAndTouchesNoScene) {
+    for (const auto select : {poly::SceneSelect::A, poly::SceneSelect::B, poly::SceneSelect::Morph}) {
+        Used host;
+        host.scenes.select = select;
+        const Seen before(host);
+        const auto outcome = host.load(pieceOf("verse"));
+        ASSERT_TRUE(outcome.refusals.empty());
+        EXPECT_TRUE(outcome.isPiece);
+        const Seen after(host);
+        EXPECT_EQ(after.scenes, before.scenes);
+        EXPECT_TRUE(after.chosen);
+        EXPECT_EQ(after.passageNames, std::vector<std::string>{"verse"});
+        EXPECT_EQ(after.startBar, 5) << "the start stays where it was put";
+        EXPECT_EQ(after.barPpq, 3.5);
+        EXPECT_TRUE(after.repeat);
+        EXPECT_EQ(outcome.laneNames[0], "kick");
+    }
+}
+
+TEST(LoadingADocument, AGrooveChoosesTheScenesAndLeavesThePiece) {
+    Used host;
+    ASSERT_TRUE(host.load(pieceOf("verse")).refusals.empty());
+    const auto* piece = host.held.piece.get();
+    const auto outcome = host.load(grooveOf("hat"));
+    ASSERT_TRUE(outcome.refusals.empty());
+    EXPECT_FALSE(outcome.isPiece);
+    EXPECT_FALSE(host.scenes.piece.chosen);
+    EXPECT_EQ(host.held.piece.get(), piece);
+    EXPECT_EQ(host.held.passageNames, std::vector<std::string>{"verse"});
+    EXPECT_EQ(host.scenes.sceneA.activeLaneCount, 1);
+}
+
+// GV16. Whatever was there, one step back restores it, and there is one step only.
+TEST(LoadingADocument, GoesBackOverEveryPairing) {
+    const std::vector<std::pair<std::string, Json>> documents = {{"groove", grooveOf("hat")},
+                                                                 {"piece", pieceOf("new")}};
+    for (const std::string first : {"nothing", "groove", "piece", "piece, then the scenes"}) {
+        for (const auto& [second, document] : documents) {
+            SCOPED_TRACE(second + " over " + first);
+            Used host;
+            if (first == "groove")
+                ASSERT_TRUE(host.load(grooveOf("clap")).refusals.empty());
+            if (first.starts_with("piece"))
+                ASSERT_TRUE(host.load(pieceOf("old")).refusals.empty());
+            if (first == "piece, then the scenes")
+                host.scenes.piece.chosen = false;
+            const Seen before(host);
+            ASSERT_TRUE(host.load(document).refusals.empty());
+            EXPECT_FALSE(Seen(host) == before);
+            EXPECT_TRUE(host.goBack());
+            EXPECT_TRUE(Seen(host) == before);
+            EXPECT_FALSE(host.goBack());
+            EXPECT_TRUE(Seen(host) == before);
+        }
+    }
+}
+
+TEST(LoadingADocument, ARefusalChangesNothingAndKeepsTheWayBack) {
+    Used host;
+    const Seen first(host);
+    ASSERT_TRUE(host.load(pieceOf("verse")).refusals.empty());
+    const Seen before(host);
+    Json noSuchLane = pieceOf("verse");
+    noSuchLane["passages"]["verse"]["statements"][0]["play"]["lane"] = "nobody";
+    for (const Json& document : {sized(9, 1, 16), noSuchLane, Json("not a document")}) {
+        EXPECT_FALSE(host.load(document).refusals.empty());
+        EXPECT_TRUE(Seen(host) == before);
+    }
+    host.scenes.select = poly::SceneSelect::Morph;
+    const auto outcome = host.load(grooveOf("hat"));
+    EXPECT_EQ(kinds(outcome.refusals), std::vector<std::string>{"no-single-scene"});
+    host.scenes.select = poly::SceneSelect::A;
+    EXPECT_TRUE(Seen(host) == before);
+    EXPECT_TRUE(host.goBack());
+    EXPECT_TRUE(Seen(host) == first);
 }

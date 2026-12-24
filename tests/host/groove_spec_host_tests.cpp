@@ -90,6 +90,14 @@ Json described(const SpecResult& result, PolyControllerBase& controller) {
     json["ok"] = result.ok;
     if (result.ok) {
         json["notices"] = result.outcome.notices;
+        if (result.isPiece) {
+            const auto& held = controller.heldPiece();
+            json["piece"] = {{"laneNames", Json::array()}, {"passageNames", held.passageNames}};
+            for (const auto& name : held.laneNames)
+                if (!name.empty())
+                    json["piece"]["laneNames"].push_back(name);
+            return json;
+        }
         json["state"] = shown(controller);
         return json;
     }
@@ -189,6 +197,8 @@ TEST(GrooveSpecInPlugin, PlaysWhatTheEnginePlays) {
         host->replaceActiveScene(poly::makeFactoryPreset(0));
         const auto before = playFourBars(host.plugin);
         const auto result = host->loadSpec(document.text, "x.json");
+        if (result.isPiece)
+            continue; // piece_host_tests.cpp
         const auto heard = playFourBars(host.plugin);
         ASSERT_EQ(result.ok, std::holds_alternative<poly::LoadedSpec>(alone));
         if (!result.ok) {

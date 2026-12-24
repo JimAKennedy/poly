@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "poly/piece.h"
 #include "poly/types.h"
 
 namespace poly {
@@ -166,6 +167,7 @@ struct SceneState {
     float morphAmount = 0.0f;
     NoteMap noteMap{};
     SceneChainConfig chain{};
+    PieceSettings piece{}; // never the piece itself, which is far larger than all the rest
 };
 
 GrooveState interpolateGrooveState(const GrooveState& a, const GrooveState& b, float t);

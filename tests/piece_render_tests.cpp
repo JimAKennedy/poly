@@ -30,7 +30,7 @@ namespace {
 std::unique_ptr<poly::Piece> pieceOf(const std::string& rest) {
     auto result = poly::loadGroovePiece(R"({"schemaVersion":2,)" + rest + "}");
     if (auto* loaded = std::get_if<poly::LoadedPiece>(&result))
-        return std::move(loaded->piece);
+        return std::make_unique<poly::Piece>(*loaded->piece);
     ADD_FAILURE() << std::get<std::vector<poly::SpecRefusal>>(result).front().reason;
     return std::make_unique<poly::Piece>();
 }

@@ -2,7 +2,7 @@
 // Copyright 2024-2026 Jim Kennedy
 
 // groove-spec M002/S01. Loading a spec replaces one scene and keeps a way back. The
-// rules live in loadGrooveSpecIntoScene and undoGrooveSpec, where whole scenes can be
+// rules live in loadSpecDocument and undoSpecDocument, where whole scenes can be
 // compared by the bytes they save; the WebAssembly entry points are checked through
 // what the page can read from them.
 #include <algorithm>
@@ -138,26 +138,28 @@ std::vector<double> played(PolyContext source, int quarters = 16) {
 TEST(WasmSpec, GoesBackToAnEditedGroove) {
     auto scenes = busyScenes();
     const auto before = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+    ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
     EXPECT_NE(saved(scenes), before);
     EXPECT_EQ(undo.scene, 0);
 
     scenes.sceneA.lanes[0].fixedPattern[3] = true; // an edit after loading is discarded
-    EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+    EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
     EXPECT_EQ(saved(scenes), before);
 
-    EXPECT_FALSE(poly::undoGrooveSpec(scenes, undo)) << "there is one step back, not two";
+    EXPECT_FALSE(poly::undoSpecDocument(scenes, held, undo)) << "there is one step back, not two";
     EXPECT_EQ(saved(scenes), before);
 }
 
 TEST(WasmSpec, GoesBackInTheSceneItLoaded) {
     auto scenes = busyScenes();
     const auto before = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+    ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
     scenes.select = poly::SceneSelect::B;
-    EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+    EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
     scenes.select = poly::SceneSelect::A;
     EXPECT_EQ(saved(scenes), before);
 }
@@ -171,11 +173,12 @@ TEST(WasmSpec, LoadingTouchesOneScene) {
         const auto before = saved(scenes);
         auto expected = scenes;
         (intoB ? expected.sceneB : expected.sceneA) = std::get<poly::LoadedSpec>(poly::loadGrooveSpec(kReadme)).groove;
+        poly::LoadedPiece held;
         poly::SpecUndo undo;
-        ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+        ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
         EXPECT_EQ(undo.scene, intoB ? 1 : 0);
         EXPECT_EQ(saved(scenes), saved(expected));
-        EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+        EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
         EXPECT_EQ(saved(scenes), before);
     }
 }
@@ -184,13 +187,14 @@ TEST(WasmSpec, LoadingTouchesOneScene) {
 TEST(WasmSpec, EachRefusalKindChangesNothing) {
     auto scenes = busyScenes();
     const auto original = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+    ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
     const auto before = saved(scenes);
     const auto wayBack = saved(undo.groove);
     for (const auto& [kind, document] : refusedDocuments()) {
         SCOPED_TRACE(kind);
-        const auto outcome = poly::loadGrooveSpecIntoScene(scenes, undo, document);
+        const auto outcome = poly::loadSpecDocument(scenes, held, undo, document);
         ASSERT_FALSE(outcome.refusals.empty());
         EXPECT_EQ(outcome.refusals[0].kind, kind);
         EXPECT_FALSE(outcome.refusals[0].reason.empty());
@@ -198,7 +202,7 @@ TEST(WasmSpec, EachRefusalKindChangesNothing) {
         EXPECT_EQ(undo.scene, 0);
         EXPECT_EQ(saved(undo.groove), wayBack);
     }
-    EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+    EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
     EXPECT_EQ(saved(scenes), original);
 }
 
@@ -206,8 +210,9 @@ TEST(WasmSpec, RefusesWhileMorphIsSelected) {
     auto scenes = busyScenes();
     scenes.select = poly::SceneSelect::Morph;
     const auto before = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    const auto outcome = poly::loadGrooveSpecIntoScene(scenes, undo, kReadme);
+    const auto outcome = poly::loadSpecDocument(scenes, held, undo, kReadme);
     ASSERT_EQ(outcome.refusals.size(), 1u);
     EXPECT_EQ(outcome.refusals[0].kind, "no-single-scene");
     EXPECT_NE(outcome.refusals[0].reason.find("Choose scene A or B"), std::string::npos);
@@ -353,11 +358,8 @@ TEST(WasmSpec, CopiesOneScene) {
 // the same functions as a groove.
 TEST(WasmSpec, LoadsAPieceAndLeavesTheScenes) {
     PolyContext ctx = poly_create();
-    const auto load = [ctx](const std::string& text) {
-        return poly_load_piece(ctx, reinterpret_cast<const uint8_t*>(text.data()), static_cast<int>(text.size()));
-    };
     const auto lanes = poly_active_lane_count(ctx);
-    EXPECT_EQ(load(R"({"schemaVersion":2,"ensemble":{"lanes":{"bell":{"pulse":"1/8"}}},
+    EXPECT_EQ(load(ctx, R"({"schemaVersion":2,"ensemble":{"lanes":{"bell":{"pulse":"1/8"}}},
         "passages":{"A":{"statements":[{"play":{"lane":"bell","pattern":{"euclid":[3,8]}}}]}},
         "arrangement":[{"passage":"A","pulses":16,"of":"bell"}]})"),
               1);
@@ -366,9 +368,5 @@ TEST(WasmSpec, LoadsAPieceAndLeavesTheScenes) {
     EXPECT_EQ(poly_active_lane_count(ctx), lanes);
     EXPECT_EQ(poly_spec_undo_scene(ctx), -1);
 
-    EXPECT_EQ(load(kReadme), 0);
-    ASSERT_EQ(poly_spec_refusal_count(ctx), 1);
-    EXPECT_STREQ(poly_spec_refusal_kind(ctx, 0), "no-arrangement");
-    EXPECT_EQ(poly_load_piece(ctx, nullptr, 0), 0);
     poly_destroy(ctx);
 }
