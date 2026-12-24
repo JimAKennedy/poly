@@ -9,18 +9,18 @@
 ## Task status
 
 - [x] 1. Every performing case is rendered and compared
-- [ ] 2. CI proves it, and groove-spec hears what was learned
+- [x] 2. CI proves it, and groove-spec hears what was learned
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] Every groove-spec case that expects a performance either renders with the case's
+- [x] Every groove-spec case that expects a performance either renders with the case's
       hits and accents or is refused for a pulse Poly does not declare; the test counts
       both, 33 and 4 at `v1.0.0`, so a case cannot be skipped unseen
-- [ ] The test reads rendered notes, and fails when one hit, one accent or one lane's
+- [x] The test reads rendered notes, and fails when one hit, one accent or one lane's
       pulse is altered
-- [ ] groove-spec has an issue for anything awkward found, or the evidence says there
+- [x] groove-spec has an issue for anything awkward found, or the evidence says there
       was nothing
 
 ## Validation

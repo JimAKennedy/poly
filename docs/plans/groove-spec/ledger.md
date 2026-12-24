@@ -116,22 +116,22 @@ the notes Poly renders.
 **Plan:** M001-S04-plan.md
 **Validation:** format, unit, engine-isolation, doc-discipline
 **Evidence:** evidence/M001-S04.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every groove-spec case that expects a performance either renders with the case's
+- [x] Every groove-spec case that expects a performance either renders with the case's
       hits and accents or is refused for a pulse Poly does not declare; the test counts
       both, 33 and 4 at `v1.0.0`, so a case cannot be skipped unseen
-- [ ] The test reads rendered notes, and fails when one hit, one accent or one lane's
+- [x] The test reads rendered notes, and fails when one hit, one accent or one lane's
       pulse is altered
-- [ ] groove-spec has an issue for anything awkward found, or the evidence says there
+- [x] groove-spec has an issue for anything awkward found, or the evidence says there
       was nothing
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS15 | Nothing proves that what Poly plays is what the spec says. The cases come from the pinned groove-spec source, not from a copy | groove-spec-performance: Exact performance | `coverage` | `tests/` | The conformance test passes on macOS, Linux and Windows in CI, and each of the three alterations above is recorded red in the evidence | `open` |
-| PS16 | groove-spec's next milestone waits for this one, and nothing here would tell it | Vision: Sequencing | `docs` | `evidence/M001-S04.md`, groove-spec's ledger | The evidence says whether version 1 needs changing. The owner lifts the hold in groove-spec's own repository | `open` |
+| PS15 | Nothing proves that what Poly plays is what the spec says. The cases come from the pinned groove-spec source, not from a copy | groove-spec-performance: Exact performance | `coverage` | `tests/` | The conformance test passes on macOS, Linux and Windows in CI, and each of the three alterations above is recorded red in the evidence | `done` |
+| PS16 | groove-spec's next milestone waits for this one, and nothing here would tell it | Vision: Sequencing | `docs` | `evidence/M001-S04.md`, groove-spec's ledger | The evidence says whether version 1 needs changing. The owner lifts the hold in groove-spec's own repository | `done` |
 
 ## Milestone M002 — The web preview loads a spec
 
