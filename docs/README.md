@@ -4,7 +4,7 @@ class: gated
 
 # What is in `docs/`
 
-Status: current (2026-09-29). Kept complete by `scripts/check-docs-index.mjs`,
+Status: current (2026-12-23). Kept complete by `scripts/check-docs-index.mjs`,
 which fails when a top-level document or directory here is missing from this
 page or when this page names one that is gone.
 
@@ -27,6 +27,8 @@ Read these before changing the engine, the plugin, the tests or the site:
   Euclidean patterns, envelopes, macros, scenes, state serialization.
 - `euclidean-rhythm-guide.md` — the Euclidean algorithm as Poly implements it,
   with worked examples.
+- `groove-spec-parameters.md` — which Poly parameter performs each groove-spec
+  idea, and what Poly declares it can play.
 - `midi-note-mapping.md` — note numbers, channels, the Note Map, and the MIDI
   capture and export path.
 - `preset-taxonomy.md` — how the factory presets are classified and what each

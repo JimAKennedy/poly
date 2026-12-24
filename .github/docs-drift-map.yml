@@ -48,6 +48,13 @@
 version: 1
 
 mappings:
+  # What Poly plays from a groove-spec document
+  - sources:
+      - "engine/include/poly/groove_spec.h"
+      - "engine/src/groove_spec.cpp"
+    doc: "docs/groove-spec-parameters.md"
+    reason: "groove-spec-parameters.md states the capability declaration and which parameter the loader fills from each part of a document. Changing either without the page leaves contributors with the wrong limits."
+
   # Engine public API and type definitions
   - sources:
       - "engine/include/poly/types.h"

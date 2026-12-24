@@ -10,7 +10,7 @@
 
 - [x] 1. The engine links groove-spec at a pinned commit
 - [x] 2. The declaration is one definition, held to the engine and the plugin
-- [ ] 3. The parameter table lives in Poly's docs
+- [x] 3. The parameter table lives in Poly's docs
 - [ ] 4. The bundle carries groove-spec's licence, and the package tests look for it
 - [ ] 5. CI proves it on every platform
 
