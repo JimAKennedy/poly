@@ -148,7 +148,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 and finds it there when they reopen the project.
 
 **Branch:** milestone/M003-load-and-follow-pieces
-**Status:** planned
+**Status:** in-progress
 **Demo:** Load the README's piece in Cubase, watch it move from A to B, save, reopen, and hear
 the same piece.
 
@@ -157,7 +157,8 @@ the same piece.
 **Depends:** M002/S02
 **Validation:** format, unit, rt-safety, webui-e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S01.md
-**Status:** open
+**Plan:** M003-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
