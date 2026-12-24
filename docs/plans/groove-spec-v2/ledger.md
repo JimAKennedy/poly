@@ -89,7 +89,7 @@ both in the plugin.
 limits, wherever playback starts and whatever the size of the audio blocks.
 
 **Branch:** milestone/M002-engine-plays-pieces
-**Status:** planned
+**Status:** in-progress
 **Demo:** A test renders the README's three entries and finds each passage starting on its own
 pulse 0, at sixteenths 0, 128 and 320.
 
@@ -97,8 +97,9 @@ pulse 0, at sixteenths 0, 128 and 320.
 
 **Depends:** M001/S01
 **Validation:** format, unit, engine-isolation, rt-safety, webui-e2e, doc-discipline
+**Plan:** M002-S01-plan.md
 **Evidence:** evidence/M002-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -120,8 +121,9 @@ pulse 0, at sixteenths 0, 128 and 320.
 
 **Depends:** M002/S01
 **Validation:** format, unit, engine-isolation, rt-safety, doc-discipline
+**Plan:** M002-S02-plan.md
 **Evidence:** evidence/M002-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
