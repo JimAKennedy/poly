@@ -56,6 +56,9 @@ PATTERNS=(
     '\bstd::string\b'
     '\ballocateMessage\b'
     '\bsendMessage\b'
+    # Loading a groove-spec document allocates in proportion to its period.
+    '\bloadGrooveSpec\b'
+    '\bgroovespec\b'
 )
 # endregion:rt-scope
 

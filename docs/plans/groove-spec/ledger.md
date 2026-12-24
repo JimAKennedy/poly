@@ -89,15 +89,15 @@ the notes Poly renders.
 **Plan:** M001-S03-plan.md
 **Validation:** format, unit, engine-isolation, rt-safety, doc-discipline
 **Evidence:** evidence/M001-S03.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] One function takes a document and returns a complete groove with lane names and
+- [x] One function takes a document and returns a complete groove with lane names and
       notices, or every refusal
-- [ ] A groove loaded over a busy one equals the same groove loaded over an empty one
-- [ ] A refused document returns no groove
-- [ ] Nothing on the audio thread can reach the loader
+- [x] A groove loaded over a busy one equals the same groove loaded over an empty one
+- [x] A refused document returns no groove
+- [x] Nothing on the audio thread can reach the loader
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
@@ -108,7 +108,7 @@ the notes Poly renders.
 | PS11 | The plugin refuses names over 15 characters, and the language has no limit | groove-spec-performance: Long lane names | `capability` | the loader | A test loads a 20-character name and finds the shortened name and a notice | `done` |
 | PS12 | A spec with no lanes is legal, and the plugin's lane count starts at 1 | groove-spec-performance: A spec with no lanes | `capability` | the loader | A test loads groove-spec's `readme-1` document and renders no events | `done` |
 | PS13 | `period-too-long` and `too-much-work` come from the library's limits, not Poly's declaration | groove-spec-performance: Untrusted documents are bounded | `capability` | the loader | Tests load a document that meets each limit and find that refusal. The WebAssembly half is PS17 | `done` |
-| PS14 | The loader allocates, and the real-time safety check does not know it exists | groove-spec-performance: Loading stays off the audio thread | `tooling` | `scripts/check-realtime-safety.sh` | The check is seen red with a loader call planted in the render path, and passes on the tree | `open` |
+| PS14 | The loader allocates, and the real-time safety check does not know it exists | groove-spec-performance: Loading stays off the audio thread | `tooling` | `scripts/check-realtime-safety.sh` | The check is seen red with a loader call planted in the render path, and passes on the tree | `done` |
 
 ### Slice M001/S04 — The rendered output is proven
 

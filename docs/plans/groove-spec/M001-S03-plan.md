@@ -14,17 +14,17 @@ documents are bounded*; *Loading stays off the audio thread*
 - [x] 2. Lanes get their sounds
 - [x] 3. Names fit, and say when they were shortened
 - [x] 4. The empty spec and the evaluator's limits
-- [ ] 5. The real-time safety check knows the loader
+- [x] 5. The real-time safety check knows the loader
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] One function takes a document and returns a complete groove with lane names and
+- [x] One function takes a document and returns a complete groove with lane names and
       notices, or every refusal
-- [ ] A groove loaded over a busy one equals the same groove loaded over an empty one
-- [ ] A refused document returns no groove
-- [ ] Nothing on the audio thread can reach the loader
+- [x] A groove loaded over a busy one equals the same groove loaded over an empty one
+- [x] A refused document returns no groove
+- [x] Nothing on the audio thread can reach the loader
 
 ## Validation
 
