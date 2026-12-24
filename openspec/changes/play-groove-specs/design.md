@@ -26,7 +26,7 @@ traps in the code are in `docs/plans/groove-spec/vision.md`.
 These six follow the vision's proposals. The owner has not ruled on them one by one, so
 each is confirmed or changed when the milestone that needs it is planned:
 
-- Lane sounds: `kick`, `snare` and `hat` by name, the rest unused notes in a fixed order.
+- Lane sounds: any of Poly's own drum names by name, the rest unused notes in a fixed order.
 - A loaded spec becomes an ordinary groove; its formulas are not kept.
 - Loading replaces the active scene only, with one step back.
 - Declared pulses are 1/1, 1/2, 1/4, 1/8 and 1/16.

@@ -11,7 +11,7 @@ documents are bounded*; *Loading stays off the audio thread*
 ## Task status
 
 - [x] 1. A document becomes a groove or its refusals
-- [ ] 2. Lanes get their sounds
+- [x] 2. Lanes get their sounds
 - [ ] 3. Names fit, and say when they were shortened
 - [ ] 4. The empty spec and the evaluator's limits
 - [ ] 5. The real-time safety check knows the loader

@@ -21,6 +21,7 @@
 
 #include "poly/engine.h"
 #include "poly/groove_spec.h"
+#include "poly/lane_name.h"
 #include "poly/params_def.h"
 #include "poly/presets.h"
 #include "poly/state_io.h"
@@ -81,6 +82,22 @@ std::vector<poly::NoteEvent> render(const poly::GrooveState& state, double quart
         notes.insert(notes.end(), buffer.events.begin(),
                      buffer.events.begin() + static_cast<std::ptrdiff_t>(buffer.count));
     }
+    return notes;
+}
+
+// The notes given to lanes with these names, in this order.
+std::vector<int> notesFor(const std::vector<std::string>& names) {
+    std::string lanes;
+    std::string plays;
+    for (const auto& name : names) {
+        const std::string comma = lanes.empty() ? "" : ",";
+        lanes += comma + "\"" + name + R"(":{"pulse":"1/16"})";
+        plays += comma + R"({"play":{"lane":")" + name + R"(","pattern":{"euclid":[1,4]}}})";
+    }
+    const auto groove = loaded(spec(lanes, plays)).groove;
+    std::vector<int> notes;
+    for (int lane = 0; lane < groove.activeLaneCount; ++lane)
+        notes.push_back(groove.lanes[static_cast<size_t>(lane)].midiNote);
     return notes;
 }
 
@@ -279,4 +296,47 @@ TEST(GrooveSpec, LoadsTheSameWhateverCameBefore) {
 TEST(GrooveSpec, ARefusedDocumentGivesNoGroove) {
     const auto result = poly::loadGrooveSpec("{");
     EXPECT_FALSE(std::holds_alternative<poly::LoadedSpec>(result));
+}
+
+// PS10. Every drum name Poly itself uses is a name a document can use.
+TEST(GrooveSpec, KnownNamesGetTheirNote) {
+    const std::vector<std::pair<std::string, int>> expected = {
+        {"kick", 36},  {"rim", 37},       {"snare", 38},  {"clap", 39},    {"hat", 42},
+        {"tom", 45},   {"openhat", 46},   {"cymbal", 49}, {"cowbell", 56}, {"bongo", 60},
+        {"conga", 63}, {"timbale", 65},   {"agogo", 67},  {"shaker", 70},  {"guiro", 73},
+        {"clave", 75}, {"woodblock", 76}, {"cuica", 78},  {"triangle", 81}};
+    for (const auto& [name, note] : expected) {
+        EXPECT_EQ(notesFor({name}), std::vector<int>{note}) << name;
+        EXPECT_EQ(poly::noteLabel(note), name) << "the table in lane_name.cpp calls note " << note << " something else";
+    }
+    for (const char* spelling : {"Hi-Hat", "hihat", "HAT", "hi_hat"})
+        EXPECT_EQ(notesFor({spelling}), std::vector<int>{42}) << spelling;
+    EXPECT_EQ(notesFor({"Open-Hat"}), std::vector<int>{46});
+}
+
+// A drum name added to Poly's table and not here would silently load as an unknown one.
+TEST(GrooveSpec, EveryDrumNamePolyUsesIsKnown) {
+    for (int note = 0; note < 128; ++note) {
+        const std::string label = poly::noteLabel(note);
+        if (label == "perc")
+            continue; // the table's word for a note it has no name for
+        const auto given = notesFor({label});
+        ASSERT_EQ(given.size(), 1u);
+        EXPECT_EQ(poly::noteLabel(given[0]), label);
+    }
+}
+
+TEST(GrooveSpec, UnknownNamesGetUnusedNotes) {
+    EXPECT_EQ(notesFor({"kick", "b1", "b2"}), (std::vector<int>{36, 38, 42}));
+}
+
+TEST(GrooveSpec, KnownNamesKeepTheirNoteWhateverTheOrder) {
+    EXPECT_EQ(notesFor({"b1", "kick"}), (std::vector<int>{38, 36}));
+}
+
+TEST(GrooveSpec, NoTwoLanesShareANote) {
+    const auto notes = notesFor({"hat", "hihat", "u1", "u2", "u3", "u4", "u5", "u6"});
+    EXPECT_EQ(notes.size(), 8u);
+    EXPECT_EQ(std::set<int>(notes.begin(), notes.end()).size(), 8u);
+    EXPECT_EQ(notes[0], 42);
 }
