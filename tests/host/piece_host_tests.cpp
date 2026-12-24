@@ -388,54 +388,48 @@ TEST(PieceInPlugin, AWrongMessageChangesNothing) {
     EXPECT_FALSE(host.plugin.savedScenes().piece.chosen);
 }
 
-// GV18. A new piece arrives as often as it can while blocks play. Each is a drone on its own
-// note, so a block that held parts of two would sound both or neither.
+// GV18. A new piece arrives as often as it can while blocks play. All of a piece is on one
+// note, and a block reads all eight of its passages, so a block that held parts of two
+// would sound both.
 TEST(PieceInPlugin, APieceIsReplacedWhole) {
-    constexpr int kRounds = 2000;
+    constexpr int kRounds = 4000;
+    const PieceSettings on{true, {1, 4.0, true}};
     std::vector<std::shared_ptr<const Piece>> pieces;
     for (int note = 40; note < 56; ++note) {
-        auto piece = std::make_shared<Piece>(*drone(note, 400.0));
-        for (auto& passage : piece->passages) // all of it differs, to its last byte
-            for (auto& lane : passage.lanes)
-                lane.midiNote = static_cast<int16_t>(note);
+        auto piece = std::make_shared<Piece>(*drone(note, 0.25));
+        piece->passages.fill(piece->passages[0]);
         piece->passageCount = poly::kMaxPassages;
         piece->entryCount = poly::kMaxPieceEntries;
         for (int i = 0; i < poly::kMaxPieceEntries; ++i)
             piece->entries[static_cast<std::size_t>(i)] = {i % poly::kMaxPassages, i * 0.25, 0.25};
         piece->lengthPpq = poly::kMaxPieceEntries * 0.25;
-        for (auto& passage : piece->passages)
-            passage = piece->passages[0];
         pieces.push_back(piece);
     }
-    Host host;
-    host.give(pieces[0], {true, {1, 4.0, true}});
-    host.play(1);
+    PolyTestHost plugin;
+    ASSERT_TRUE(plugin.setup(44100.0, 44100)); // a second, which is two quarter notes
+    plugin.injectPiece(pieces[0].get(), sizeof(Piece), on);
+    plugin.processBlock(0.0, kTempo, true);
     std::atomic<bool> done{false};
     std::thread editor([&] {
-        for (int round = 0; round < kRounds; ++round) {
-            host.plugin.injectPiece(pieces[static_cast<std::size_t>(round) % pieces.size()].get(), sizeof(Piece),
-                                    {true, {1, 4.0, true}});
-            if (round % 3 == 0)
-                std::this_thread::yield();
-        }
+        for (int round = 0; round < kRounds; ++round)
+            plugin.injectPiece(pieces[static_cast<std::size_t>(round) % pieces.size()].get(), sizeof(Piece), on);
         done.store(true);
     });
     int mixed = 0;
-    int silent = 0;
-    // A block of 512 samples is shorter than a sixteenth note here, so each block begins on one.
+    int wrong = 0;
     for (int block = 0; !done.load() || block < 100; ++block) {
-        host.plugin.clearEvents();
-        host.plugin.processBlock(0.25 * (block % 64), kTempo, true);
-        const auto notes = host.plugin.noteOnEvents();
-        silent += notes.empty() ? 1 : 0;
+        plugin.clearEvents();
+        plugin.processBlock(2.0 * block, kTempo, true);
+        const auto notes = plugin.noteOnEvents();
+        wrong += notes.size() == 8 ? 0 : 1;
         for (const auto& note : notes)
             mixed += note.pitch != notes.front().pitch ? 1 : 0;
     }
     editor.join();
-    host.plugin.processBlock(0.0, kTempo, true);
+    plugin.processBlock(0.0, kTempo, true);
     EXPECT_EQ(mixed, 0);
-    EXPECT_EQ(silent, 0);
-    EXPECT_EQ(host.plugin.handshakeApplied().piece + host.plugin.handshakeDrops().piece, kRounds + 1u);
+    EXPECT_EQ(wrong, 0);
+    EXPECT_EQ(plugin.handshakeApplied().piece + plugin.handshakeDrops().piece, kRounds + 1u);
 }
 
 // The scenes are copied in every block, for saving and for the page. A piece is about

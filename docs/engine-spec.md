@@ -458,6 +458,7 @@ struct SceneState {
     float morphAmount;          // 0.0–1.0 (A↔B blend when Morph)
     NoteMap noteMap;            // 128-entry post-render pitch remap
     SceneChainConfig chain;     // ordered scene playback
+    PieceSettings piece;        // is a piece chosen, where it starts, does it repeat
 };
 ```
 
@@ -531,8 +532,13 @@ struct SceneChainConfig {
 ### Piece
 
 A groove-spec arrangement in memory: up to 8 `GrooveState` passages and up to 64 entries, each with
-a start and a length in quarter notes. It is separate from `SceneState` and is not serialized. No
-host plays one yet.
+a start and a length in quarter notes. It is separate from `SceneState`, which the plug-in copies in
+every block and which holds only the piece's settings. From version 23, `writeSceneState()` and
+`readSceneState()` take a piece as well and keep it after the scenes. The starts are not saved: they
+follow from the lengths. A damaged piece is dropped, and the scenes still load.
+
+When a piece is loaded and chosen, both hosts call `renderPiece()` in place of the scenes. The scene
+chain, morph, macros, seed and Fill Now have no effect on it. The note map and MIDI capture do.
 
 `renderPiece(tc, piece, playback, out)` is a pure function of its arguments. For each entry that the
 block touches it calls `Engine::renderRange()` in the entry's own time, then keeps the notes whose
@@ -593,8 +599,9 @@ supporting modules — refer to those sources for evaluation semantics:
   `SceneChainState::update`; the plugin's `PolyProcessor::process` chooses A,
   B, or a morph blend per block based on `SceneSelect` and optional chain state.
 - **State I/O** — `engine/include/poly/state_io.h` versions preset serialization
-  at `kCurrentStateVersion=23` (v23 adds the piece and its settings; v16 migrates pre-Bjorklund lane rotations — see
-  `euclideanMigrationDelta`); `sanitizeGrooveState` enforces engine-safe
+  at `kCurrentStateVersion=23` (v23 adds the piece and its settings; v16
+  migrates pre-Bjorklund lane rotations — see `euclideanMigrationDelta`);
+  `sanitizeGrooveState` enforces engine-safe
   ranges on every deserialize so a corrupted preset can never index past a
   fixed-size array or produce a zero-length cycle. Every serialised float is
   clamped to a finite range, not only its count: one non-finite

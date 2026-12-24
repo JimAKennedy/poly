@@ -28,9 +28,10 @@ Every pattern becomes a fixed pattern, whichever operator wrote it. A timeline l
 left alone by the macros, so nothing but the document decides when it sounds.
 
 `loadGrooveSpec()` in `engine/include/poly/groove_spec.h` does this. It gives a whole new
-groove, or every reason the document was refused. `loadGrooveSpecIntoScene()` puts that groove
-in the selected scene and keeps the one it replaced, which `undoGrooveSpec()` puts back. All of
-them allocate, so they must never run on the audio thread.
+groove, or every reason the document was refused. `loadSpecDocument()` takes any document. It puts
+a groove in the selected scene and chooses the scenes, or puts a [piece](#pieces) beside them and
+chooses that. It keeps what it replaced, and which was chosen, for `undoSpecDocument()` to put back.
+All of them allocate, so they must never run on the audio thread.
 
 ### How loud each accent is
 
@@ -66,8 +67,8 @@ document that needs more is refused, never approximated.
 
 An arrangement becomes a `Piece` (`engine/include/poly/piece.h`): its passages, each an ordinary
 groove, and its entries, each with a start and a length in quarter notes. `loadGroovePiece()` makes
-one, or gives every reason it cannot. **No person can load a piece yet**, so the declaration still
-says that Poly plays no arrangement.
+one, or gives every reason it cannot. The plug-in and the preview load and play one. **The page does
+not show it yet**, so the declaration still says that Poly plays no arrangement.
 
 A lane has one place, note and name in every passage, and is switched off in a passage that does not
 play it. The limit of 8 lanes counts every lane of the document. A piece has three more limits. A
@@ -86,6 +87,9 @@ on nothing before it. `PiecePlayback` says where the piece starts and whether it
 - **The start** is a bar, with the length of a bar when it was chosen. It does not move when the
   time signature changes later.
 - **At its end** a piece stops, or starts again exactly there.
+
+Both stay as they are when another piece is loaded, so that a person can change a file and load it
+again. A project keeps the piece, these settings, and whether the piece or the scenes were chosen.
 
 Of the 31 groove-spec cases with an arrangement, 23 render exactly. Three are longer than Poly
 plays, and five use a pulse it does not have.

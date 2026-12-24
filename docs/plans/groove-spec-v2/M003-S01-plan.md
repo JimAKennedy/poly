@@ -15,7 +15,7 @@ active scene only*
 - [x] 3. The plugin's audio thread plays a piece
 - [x] 4. The plugin's controller loads, saves and undoes a piece
 - [x] 5. The browser's engine and host do the same
-- [ ] 6. The cost is measured, and the documents agree
+- [x] 6. The cost is measured, and the documents agree
 
 ## Definition of Done
 

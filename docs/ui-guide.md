@@ -225,6 +225,7 @@ Scene and chain parameters are now accessible from the **Scene Bar** in the plug
 |-------------------|----------|---------------------------|-------------------------------------------|
 | Scene Select      | 500      | A / B / Morph             | Scene bar A/B/Morph buttons               |
 | Scene Morph       | 501      | 0-100%                    | Scene bar morph slider                    |
+| Plays             | 502      | Scenes / Piece            | None yet. Loading a [piece](groove-spec-parameters.md#pieces) chooses it, and loading a groove chooses the scenes |
 | Chain Enable      | 510      | Off / On                  | Chain popover enable toggle               |
 | Chain Mode        | 511      | OneShot / Loop / PingPong | Chain popover mode buttons                |
 | Chain Length       | 512      | 1-16                      | Chain popover add/remove buttons          |

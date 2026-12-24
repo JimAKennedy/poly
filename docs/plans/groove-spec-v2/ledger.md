@@ -158,26 +158,26 @@ the same piece.
 **Validation:** format, unit, rt-safety, webui-e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S01.md
 **Plan:** M003-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The plugin and the browser's engine play a piece with the notes M002 proved, and a separate
+- [x] The plugin and the browser's engine play a piece with the notes M002 proved, and a separate
       switch chooses it or the scenes
-- [ ] Saving and restoring keeps the piece, its start, its repeat and the choice
-- [ ] State saved by earlier versions loads and renders as before, and so does automation of the
+- [x] Saving and restoring keeps the piece, its start, its repeat and the choice
+- [x] State saved by earlier versions loads and renders as before, and so does automation of the
       scene selector
-- [ ] Going back restores what a load replaced, for every pairing of groove and piece
-- [ ] No piece is copied on the audio thread in every block
+- [x] Going back restores what a load replaced, for every pairing of groove and piece
+- [x] No piece is copied on the audio thread in every block
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV14 | Nothing chooses between scenes and a piece, and a fourth value of the scene selector would break saved automation | groove-spec-arrangements: A piece stands beside the scenes | `capability` | `plugin/source/`, `engine/src/wasm_api.cpp`, `webui/wasm-host.js` | Host and browser tests play each in turn; a test replays all three saved values of the scene selector | `open` |
-| GV15 | State has room for two grooves | groove-spec-arrangements: A piece is saved with the project | `capability` | `engine/include/poly/state_io*.h`, `tests/` | A round trip of a piece at the limits; stored states of earlier versions load unchanged; damaged state is refused or made safe | `open` |
-| GV16 | Going back restores one scene | groove-spec-loading: One step back | `capability` | `engine/src/groove_spec.cpp`, `plugin/source/`, `webui/wasm-host.js` | Tests load groove over groove, piece over none, piece over piece, and each over the other, and go back | `open` |
-| GV17 | Loading a groove says nothing about a chosen piece | groove-spec-loading: Loading replaces the active scene only | `capability` | `engine/src/groove_spec.cpp`, `tests/` | A test loads a groove while a piece is chosen, and finds the scenes chosen and the piece unchanged | `open` |
-| GV18 | The audio thread copies all the scenes in every block, and receives a groove whole | groove-spec-arrangements: A piece is safe on the audio thread | `capability` | `plugin/source/processor.cpp`, `tests/host/` | `rt-safety` passes, a host test replaces a piece during playback, and the evidence gives the time of a block with and without one | `open` |
-| GV19 | The plugin sends note-offs itself, and a passage can end while its notes sound | groove-spec-arrangements: No note is left sounding | `coverage` | `plugin/source/processor.cpp`, `webui/wasm-host.js`, `tests/host/` | Host and browser tests pair every note-on with a note-off across entries, at the end, and when the choice changes | `open` |
+| GV14 | Nothing chooses between scenes and a piece, and a fourth value of the scene selector would break saved automation | groove-spec-arrangements: A piece stands beside the scenes | `capability` | `plugin/source/`, `engine/src/wasm_api.cpp`, `webui/wasm-host.js` | Host and browser tests play each in turn; a test replays all three saved values of the scene selector | `done` |
+| GV15 | State has room for two grooves | groove-spec-arrangements: A piece is saved with the project | `capability` | `engine/include/poly/state_io*.h`, `tests/` | A round trip of a piece at the limits; stored states of earlier versions load unchanged; damaged state is refused or made safe | `done` |
+| GV16 | Going back restores one scene | groove-spec-loading: One step back | `capability` | `engine/src/groove_spec.cpp`, `plugin/source/`, `webui/wasm-host.js` | Tests load groove over groove, piece over none, piece over piece, and each over the other, and go back | `done` |
+| GV17 | Loading a groove says nothing about a chosen piece | groove-spec-loading: Loading replaces the active scene only | `capability` | `engine/src/groove_spec.cpp`, `tests/` | A test loads a groove while a piece is chosen, and finds the scenes chosen and the piece unchanged | `done` |
+| GV18 | The audio thread copies all the scenes in every block, and receives a groove whole | groove-spec-arrangements: A piece is safe on the audio thread | `capability` | `plugin/source/processor.cpp`, `tests/host/` | `rt-safety` passes, a host test replaces a piece during playback, and the evidence gives the time of a block with and without one | `done` |
+| GV19 | The plugin sends note-offs itself, and a passage can end while its notes sound | groove-spec-arrangements: No note is left sounding | `coverage` | `plugin/source/processor.cpp`, `webui/wasm-host.js`, `tests/host/` | Host and browser tests pair every note-on with a note-off across entries, at the end, and when the choice changes | `done` |
 
 ### Slice M003/S02 — A person loads a piece and follows it
 
