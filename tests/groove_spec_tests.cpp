@@ -85,8 +85,8 @@ std::vector<poly::NoteEvent> render(const poly::GrooveState& state, double quart
     return notes;
 }
 
-// The notes given to lanes with these names, in this order.
-std::vector<int> notesFor(const std::vector<std::string>& names) {
+// A document with a lane of each name, in this order.
+std::string lanesNamed(const std::vector<std::string>& names) {
     std::string lanes;
     std::string plays;
     for (const auto& name : names) {
@@ -94,7 +94,12 @@ std::vector<int> notesFor(const std::vector<std::string>& names) {
         lanes += comma + "\"" + name + R"(":{"pulse":"1/16"})";
         plays += comma + R"({"play":{"lane":")" + name + R"(","pattern":{"euclid":[1,4]}}})";
     }
-    const auto groove = loaded(spec(lanes, plays)).groove;
+    return spec(lanes, plays);
+}
+
+// The notes given to lanes with these names.
+std::vector<int> notesFor(const std::vector<std::string>& names) {
+    const auto groove = loaded(lanesNamed(names)).groove;
     std::vector<int> notes;
     for (int lane = 0; lane < groove.activeLaneCount; ++lane)
         notes.push_back(groove.lanes[static_cast<size_t>(lane)].midiNote);
@@ -339,4 +344,34 @@ TEST(GrooveSpec, NoTwoLanesShareANote) {
     EXPECT_EQ(notes.size(), 8u);
     EXPECT_EQ(std::set<int>(notes.begin(), notes.end()).size(), 8u);
     EXPECT_EQ(notes[0], 42);
+}
+
+// PS11. The plug-in shows 15 characters of a lane's name.
+TEST(GrooveSpec, ShortensALongName) {
+    const auto result = loaded(lanesNamed({"abcdefghijklmnopqrst"}));
+    EXPECT_EQ(result.laneNames[0], "abcdefghijklmno");
+    ASSERT_EQ(result.notices.size(), 1u);
+    EXPECT_TRUE(contains(result.notices[0], "\"abcdefghijklmnopqrst\"")) << result.notices[0];
+    EXPECT_TRUE(contains(result.notices[0], "\"abcdefghijklmno\"")) << result.notices[0];
+    EXPECT_EQ(result.groove.lanes[0].hitCount, 1) << "the rhythm is unchanged";
+}
+
+TEST(GrooveSpec, KeepsShortenedNamesApart) {
+    const auto result = loaded(lanesNamed({"conga_left_hand_open", "conga_left_hand_slap", "conga_left_hand_tone"}));
+    EXPECT_EQ(result.laneNames[0], "conga_left_hand");
+    EXPECT_EQ(result.laneNames[1], "conga_left_ha~2");
+    EXPECT_EQ(result.laneNames[2], "conga_left_ha~3");
+    EXPECT_EQ(result.notices.size(), 3u);
+}
+
+// A name that fits is kept, even when a longer one written earlier would be cut to it.
+TEST(GrooveSpec, ShortNamesAreUntouched) {
+    const auto one = loaded(lanesNamed({"abcdefghijklmno"}));
+    EXPECT_EQ(one.laneNames[0], "abcdefghijklmno");
+    EXPECT_TRUE(one.notices.empty());
+
+    const auto two = loaded(lanesNamed({"abcdefghijklmnopqrst", "abcdefghijklmno"}));
+    EXPECT_EQ(two.laneNames[0], "abcdefghijklm~2");
+    EXPECT_EQ(two.laneNames[1], "abcdefghijklmno");
+    EXPECT_EQ(two.notices.size(), 1u);
 }

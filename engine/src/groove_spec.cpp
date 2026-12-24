@@ -2,9 +2,14 @@
 // Copyright 2024-2026 Jim Kennedy
 #include "poly/groove_spec.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
 
 #include <groovespec/capabilities.h>
 #include <groovespec/evaluate.h>
@@ -86,6 +91,33 @@ void assignNotes(GrooveState& groove, const std::vector<groovespec::PerformedLan
     }
 }
 
+// What the plug-in shows of a lane's name.
+constexpr size_t kLaneNameLength = 15;
+
+// Copies the lanes' names, shortening those too long to show. Names that fit are
+// placed first, so a shortened one can never take the name another lane really has.
+// groove-spec allows only ASCII in a name, so a cut cannot split a character, and no
+// '~', so a numbered name cannot repeat a written one.
+void assignNames(LoadedSpec& loaded, const std::vector<groovespec::PerformedLane>& lanes) {
+    auto& names = loaded.laneNames;
+    for (size_t i = 0; i < lanes.size(); ++i)
+        if (lanes[i].name.size() <= kLaneNameLength)
+            names[i] = lanes[i].name;
+    for (size_t i = 0; i < lanes.size(); ++i) {
+        const std::string& written = lanes[i].name;
+        if (written.size() <= kLaneNameLength)
+            continue;
+        std::string shown = written.substr(0, kLaneNameLength);
+        for (int n = 2; std::find(names.begin(), names.end(), shown) != names.end(); ++n) {
+            const std::string mark = "~" + std::to_string(n);
+            shown = written.substr(0, kLaneNameLength - mark.size()) + mark;
+        }
+        names[i] = shown;
+        loaded.notices.push_back("Lane \"" + written + "\" is shown as \"" + shown + "\", because names are cut to " +
+                                 std::to_string(kLaneNameLength) + " characters.");
+    }
+}
+
 // Fills a lane that holds its defaults. The two values set to 0 are the only
 // defaults that vary a timeline lane's hits.
 void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed) {
@@ -141,10 +173,9 @@ std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_vi
     for (size_t i = 0; i < loaded.groove.lanes.size(); ++i)
         loaded.groove.lanes[i].id = static_cast<int>(i);
     loaded.groove.activeLaneCount = static_cast<int>(lanes.size());
-    for (size_t i = 0; i < lanes.size(); ++i) {
+    for (size_t i = 0; i < lanes.size(); ++i)
         fillLane(loaded.groove.lanes[i], lanes[i]);
-        loaded.laneNames[i] = lanes[i].name;
-    }
+    assignNames(loaded, lanes);
     assignNotes(loaded.groove, lanes);
     return loaded;
 }

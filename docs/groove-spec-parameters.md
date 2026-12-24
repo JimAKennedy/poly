@@ -15,6 +15,7 @@ people changing the engine or the loader.
 | In the document | In Poly |
 |---|---|
 | A lane | One lane, in the order written |
+| Its name | The lane's name, cut to the 15 characters the plug-in shows and numbered (`~2`) where two would match. It also [chooses the note](midi-note-mapping.md) |
 | Its `pulse` | `cycle.subdivision`: `"1/16"` is 16 |
 | Its period, reduced | `cycle.steps` and `fixedPatternLength` |
 | Its hits | `fixedPattern`, on a lane with `timeline` on |
