@@ -5,8 +5,8 @@ work. A box is ticked only when a milestone ships.
 
 ## 1. Accents have levels
 
-- [ ] 1.1 M001/S01 A spec's accent levels are heard
-- [ ] 1.2 M001/S02 The editor shows and sets four strengths
+- [x] 1.1 M001/S01 A spec's accent levels are heard
+- [x] 1.2 M001/S02 The editor shows and sets four strengths
 
 ## 2. The engine plays an arrangement exactly
 

@@ -37,7 +37,7 @@ them are still proposals.
 it in the editor.
 
 **Branch:** milestone/M001-accent-levels
-**Status:** in-progress
+**Status:** done
 **Demo:** Load a hat with a major accent on beat 1 and a minor one on beat 3, and hear and see
 both in the plugin.
 
