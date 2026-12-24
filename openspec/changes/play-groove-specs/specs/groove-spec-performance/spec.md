@@ -1,0 +1,94 @@
+# Spec Delta
+
+## Purpose
+
+What Poly plays when it is given a groove spec, and what it refuses to play.
+
+## ADDED Requirements
+
+### Requirement: Exact performance
+A loaded spec SHALL play exactly the hits of each lane at that lane's pulse, with pulse
+0 at the start of the timeline, and SHALL stress exactly its accented hits.
+
+#### Scenario: Psappha
+- **WHEN** groove-spec's `psappha` case is loaded and rendered
+- **THEN** each lane's rendered onsets are the case's onsets, repeated every 40 sixteenths
+
+#### Scenario: Lanes with different pulses
+- **WHEN** a spec has one lane at 1/8 and one at 1/16
+- **THEN** each lane's hits fall on its own pulse
+
+### Requirement: Declared capabilities
+Poly SHALL declare what it performs in groove-spec's own form: every version 1 operator,
+accents, 8 lanes, a period of 64, and the pulses 1/1, 1/2, 1/4, 1/8 and 1/16.
+
+#### Scenario: Declaration and engine limits agree
+- **WHEN** the declaration is compared with the engine's lane and step limits and the plugin's subdivision parameter
+- **THEN** every declared value is one that both play exactly
+
+### Requirement: Refusal instead of approximation
+Poly SHALL refuse a spec it cannot play exactly, giving every reason groove-spec
+reports, and SHALL NOT play an approximation.
+
+#### Scenario: A pulse Poly does not have
+- **WHEN** a spec has a lane at 1/12
+- **THEN** it is refused, and the reason names the lane and the pulse
+
+#### Scenario: A period beyond 64
+- **WHEN** a spec has a lane that needs 77 pulses
+- **THEN** it is refused, and the reason names the lane, 77 and 64
+
+### Requirement: Periods are reduced before a lane is filled
+Poly SHALL fill a lane from the shortest period after which its hits and accents repeat
+together.
+
+#### Scenario: A period written longer than the rhythm
+- **WHEN** a lane is written as hits at 0 and 40 of 80
+- **THEN** it plays as one hit every 40 pulses
+
+### Requirement: Nothing else changes a hit
+A loaded groove SHALL carry no setting that adds, drops, moves or restresses a hit at
+random or over time, whatever groove was loaded before it.
+
+#### Scenario: Loaded over a busy groove
+- **WHEN** a spec is loaded over a groove with envelopes, humanize, swing and raised macros
+- **THEN** it renders as it does over an empty groove, with equal velocities for equal stress
+
+### Requirement: Lane sounds
+Poly SHALL give lanes named `kick`, `snare` and `hat` the notes 36, 38 and 42, and SHALL
+give every other lane an unused note in a fixed order, so no two lanes share a note.
+
+#### Scenario: Known and unknown names
+- **WHEN** a spec has lanes `kick`, `b1` and `b2`
+- **THEN** `kick` plays note 36 and the others play two different notes, the same on every load
+
+### Requirement: Long lane names
+Poly SHALL load a spec whose lane name exceeds 15 characters, showing a shortened name
+and reporting that it was shortened.
+
+#### Scenario: A long name
+- **WHEN** a lane's name has 20 characters
+- **THEN** the rhythm loads unchanged and the load reports the shortened name
+
+### Requirement: A spec with no lanes
+Poly SHALL load a spec with no lanes as silence.
+
+#### Scenario: The empty spec
+- **WHEN** a spec with no lanes is loaded
+- **THEN** the groove has one lane, switched off, and renders no events
+
+### Requirement: Untrusted documents are bounded
+Loading SHALL finish or refuse within groove-spec's default limits, reporting
+`period-too-long` and `too-much-work` like any other refusal, and SHALL NOT exhaust the
+WebAssembly engine's fixed memory.
+
+#### Scenario: A document at the work limit
+- **WHEN** a document that needs as much work as the limit allows is loaded in the WebAssembly engine
+- **THEN** it loads or is refused, and the engine still renders afterwards
+
+### Requirement: Loading stays off the audio thread
+Reading, evaluating and converting a spec SHALL NOT run on the audio thread.
+
+#### Scenario: Real-time safety check
+- **WHEN** the real-time safety check scans the render path
+- **THEN** it finds no call into groove-spec or the loader
