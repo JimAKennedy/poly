@@ -88,15 +88,15 @@ Each token's last run.
 
 ## Traceability
 
-| Commit | Subject | Slice | Rows |
-|---|---|---|---|
-| `9c849f7` | docs(plans): design and plan groove-spec-v2 M002 | M002/S01, M002/S02 | — |
-| `87b7829` | fix(engine): refuse a groove spec that would exhaust the browser's memory | M002/S01 | — |
-| `4e6f874` | feat(engine): load a groove-spec arrangement as a piece | M002/S01 | GV05, GV06, GV07 |
-| `152f8c6` | feat(webui): the browser's engine can hold a piece | M002/S01 | GV08 |
-| `d929401` | feat(engine): render a piece exactly | M002/S02 | GV09 |
-| `31d4e61` | feat(engine): play a piece from any position, start and repeat | M002/S02 | GV10, GV11, GV12 |
-| `d4c5305` | docs: describe pieces and report their limits to groove-spec | M002/S02 | GV13 |
+The commits are named by subject, because the squash merge replaces their SHAs.
+
+- docs(plans): design and plan groove-spec-v2 M002 — M002/S01, M002/S02
+- fix(engine): refuse a groove spec that would exhaust the browser's memory — M002/S01
+- feat(engine): load a groove-spec arrangement as a piece — M002/S01 — GV05, GV06, GV07
+- feat(webui): the browser's engine can hold a piece — M002/S01 — GV08
+- feat(engine): render a piece exactly — M002/S02 — GV09
+- feat(engine): play a piece from any position, start and repeat — M002/S02 — GV10, GV11, GV12
+- docs: describe pieces and report their limits to groove-spec — M002/S02 — GV13
 
 **Untraced commits:** none. The commit that adds this report is not listed.
 
