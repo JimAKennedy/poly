@@ -35,15 +35,16 @@ needs them is planned.
 accents, or as the reasons it cannot be played.
 
 **Branch:** milestone/M001-engine-plays-specs
-**Status:** planned
+**Status:** in-progress
 **Demo:** A test loads groove-spec's own *Psappha* case and finds its published onsets in
 the notes Poly renders.
 
 ### Slice M001/S01 — Complement lanes follow what the source plays
 
+**Plan:** M001-S01-plan.md
 **Validation:** format, unit, engine-isolation, rt-safety, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M001-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -61,9 +62,10 @@ the notes Poly renders.
 
 ### Slice M001/S02 — Poly links groove-spec and states what it can play
 
+**Plan:** M001-S02-plan.md
 **Validation:** format, unit, engine-isolation, guards, doc-discipline
 **Evidence:** evidence/M001-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -78,15 +80,16 @@ the notes Poly renders.
 |---|---|---|---|---|---|---|
 | PS03 | Poly does not link groove-spec. Pin commit `3ed9872b5f49bbe7db969b08963bf6f922fa4f2a`, which `v1.0.0` names, and not the tag object's own SHA | Proposal: What Changes | `tooling` | `CMakeLists.txt`, `engine/CMakeLists.txt` | Every CI build job passes, the WebAssembly one included, and `engine-isolation` passes with no VST3 SDK | `open` |
 | PS04 | Poly has no declaration of what it performs | groove-spec-performance: Declared capabilities | `capability` | `engine/include/poly/`, `engine/src/` | A test compares the declaration with `kMaxLanes`, `kMaxSteps` and the values the subdivision parameter keeps unchanged | `open` |
-| PS05 | groove-spec removed its Poly parameter table and left it to Poly: §8 of its language design at commit `dec44962b38c7c42a67920f4418b22356ebbecd1` | Vision: PS1 | `docs` | `docs/`, `.github/docs-drift-map.yml` | `doc-discipline` passes with the new page mapped; its complement warning reflects PS01 | `open` |
+| PS05 | groove-spec removed its Poly parameter table and left it to Poly: §8 of its language design at commit `dec44962b38c7c42a67920f4418b22356ebbecd1` | Vision: PS1 | `docs` | `docs/groove-spec-parameters.md`, `.github/docs-drift-map.yml` | `doc-discipline` passes with the new page mapped; its complement warning reflects PS01 | `open` |
 | PS06 | groove-spec is Apache-2.0, and nothing Poly ships carries a third-party notice for it | Proposal: Impact | `packaging` | `CMakeLists.txt`, `scripts/packaging/` | The built packages contain groove-spec's licence text | `open` |
 
 ### Slice M001/S03 — A spec becomes a groove, or a list of refusals
 
 **Depends:** M001/S02
+**Plan:** M001-S03-plan.md
 **Validation:** format, unit, engine-isolation, rt-safety, doc-discipline
 **Evidence:** evidence/M001-S03.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -110,9 +113,10 @@ the notes Poly renders.
 ### Slice M001/S04 — The rendered output is proven
 
 **Depends:** M001/S01, M001/S03
+**Plan:** M001-S04-plan.md
 **Validation:** format, unit, engine-isolation, doc-discipline
 **Evidence:** evidence/M001-S04.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
