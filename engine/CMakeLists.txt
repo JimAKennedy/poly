@@ -5,6 +5,7 @@ add_library(poly_engine STATIC
     src/envelope.cpp
     src/euclidean.cpp
     src/fitter.cpp
+    src/groove_spec.cpp
     src/lane_name.cpp
     src/macro.cpp
     src/midi_capture.cpp
