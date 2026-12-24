@@ -33,6 +33,23 @@ function differences(wanted, found, path = '') {
   return Object.keys(wanted).flatMap((key) => differences(wanted[key], found[key], `${path}/${key}`));
 }
 
+// What the piece plays in its first 48 quarter notes, as the plugin's test writes it.
+const firstNotes = (page) => page.evaluate(() => {
+  const M = window.__polyModule;
+  return Array.from({ length: 12 }, (_, bar) => {
+    const notes = [];
+    for (let at = bar * 4; at < bar * 4 + 4; at++) {
+      const count = M._poly_render(window.__polyEngineCtx, at, at + 1, 120, 44100, 512, 1, 0, 0, 0, 0);
+      const first = M._poly_event_buffer(window.__polyEngineCtx) >> 3;
+      for (let i = 0; i < count; i++) {
+        const [start, pitch, velocity] = M.HEAPF64.subarray(first + i * 6, first + i * 6 + 3);
+        notes.push([Math.round(start * 1e4) / 1e4, pitch, Math.round(velocity * 127)]);
+      }
+    }
+    return notes.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((note) => note.join(':')).join(' ');
+  });
+});
+
 test('the comparison notices one changed step', () => {
   const { state } = expected.readme;
   const changed = structuredClone(state);
@@ -63,6 +80,8 @@ test('the preview gives every document of the shared set the expected result', a
     expect(result.notices, name).toEqual(wanted.notices);
     if (wanted.piece) {
       expect(result.laneNames, name).toEqual(wanted.piece.laneNames);
+      expect(JSON.parse(JSON.stringify(state.piece)), name).toEqual(wanted.piece);
+      expect(await firstNotes(page), name).toEqual(wanted.notes);
       continue;
     }
     expect(differences(wanted.state, state), name).toEqual([]);

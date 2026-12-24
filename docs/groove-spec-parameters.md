@@ -33,6 +33,8 @@ a groove in the selected scene and chooses the scenes, or puts a [piece](#pieces
 chooses that. It keeps what it replaced, and which was chosen, for `undoSpecDocument()` to put back.
 All of them allocate, so they must never run on the audio thread.
 
+A document with an arrangement is a [piece](#pieces) and no groove, so `loadGrooveSpec()` refuses it.
+
 ### How loud each accent is
 
 The language orders accents and leaves their loudness to the engine. In Poly each level has one
@@ -61,14 +63,15 @@ document that needs more is refused, never approximated.
 | Pulses | 1/1, 1/2, 1/4, 1/8, 1/16 | The values the plug-in's Subdivision parameter keeps. The engine alone could play others, but they would change when a project was saved and loaded |
 | Operators | All nine | Poly plays the result, not the operator |
 | Accent levels | 4 | A lane's accent may be a list, strongest first, from version 2. With more than four, neighbouring levels would be too close to tell apart |
-| Arrangements | None | From version 2, a document may order passages of given lengths. Poly plays one groove that repeats |
+| Arrangements | Yes | From version 2, a document may order passages of given lengths. Poly plays it as a [piece](#pieces), which has limits of its own |
 
 ### Pieces
 
 An arrangement becomes a `Piece` (`engine/include/poly/piece.h`): its passages, each an ordinary
 groove, and its entries, each with a start and a length in quarter notes. `loadGroovePiece()` makes
-one, or gives every reason it cannot. The plug-in and the preview load and play one. **The page does
-not show it yet**, so the declaration still says that Poly plays no arrangement.
+one, or gives every reason it cannot. The plug-in and the preview load, play and
+[show](ui-guide.md#a-piece) one alike: `tests/fixtures/groove-spec-set.json` holds documents that both
+load, and one file says what each must give.
 
 A lane has one place, note and name in every passage, and is switched off in a passage that does not
 play it. The limit of 8 lanes counts every lane of the document. A piece has three more limits. A

@@ -13,7 +13,7 @@
 - [x] 2. The plugin tells the page, and takes its choices
 - [x] 3. The browser's host does the same
 - [x] 4. The page shows a piece
-- [ ] 5. Poly declares arrangements, and both hosts give the same results
+- [x] 5. Poly declares arrangements, and both hosts give the same results
 - [ ] 6. The view is looked at, broken on purpose and documented
 
 ## Definition of Done

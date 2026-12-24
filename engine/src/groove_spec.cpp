@@ -294,7 +294,7 @@ std::string_view grooveSpecCapabilities() {
   "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref"],
   "accent": true,
   "accentLevels": 4,
-  "arrangement": false,
+  "arrangement": true,
   "maxLanes": 8,
   "maxPeriod": 64,
   "pulses": ["1/1", "1/2", "1/4", "1/8", "1/16"]
@@ -304,7 +304,9 @@ std::string_view grooveSpecCapabilities() {
 std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document) {
     if (document.size() > kMaxSpecBytes)
         return tooLarge();
-    const auto performed = groovespec::perform(document, declaredCapabilities(), workLimits(document));
+    auto capabilities = declaredCapabilities();
+    capabilities.arrangement = false; // a groove has no room for one; loadGroovePiece() does
+    const auto performed = groovespec::perform(document, capabilities, workLimits(document));
     if (const auto* refused = std::get_if<std::vector<groovespec::Refusal>>(&performed))
         return copyRefusals(*refused);
 
@@ -343,9 +345,7 @@ std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_
         }
     }
 
-    auto capabilities = declaredCapabilities();
-    capabilities.arrangement = true;
-    auto performed = groovespec::perform(text, capabilities, limits);
+    auto performed = groovespec::perform(text, declaredCapabilities(), limits);
     std::vector<SpecRefusal> refusals;
     if (const auto* refused = std::get_if<std::vector<groovespec::Refusal>>(&performed)) {
         refusals = copyRefusals(*refused);

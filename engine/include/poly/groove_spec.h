@@ -51,7 +51,8 @@ struct LoadedSpec {
 inline constexpr std::size_t kMaxSpecBytes = 64 * 1024;
 
 // Loads the text of a groove-spec document. The result is either the whole groove or
-// every reason it cannot be played; a refused document gives no groove at all.
+// every reason it cannot be played; a refused document gives no groove at all. One with an
+// arrangement is a piece and no groove, and is refused here.
 std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document);
 
 // A document with an arrangement, as a piece, or the piece a host holds.
@@ -67,9 +68,6 @@ struct LoadedPiece {
 // the whole piece or every reason it cannot be played, Poly's own limits on passages,
 // entries and length included: groove-spec's declaration cannot state those. A document
 // with no arrangement is refused as "no-arrangement" and nothing else.
-//
-// grooveSpecCapabilities() still says that Poly performs no arrangement, and
-// loadGrooveSpec() refuses one, until a person can follow a piece.
 std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_view document);
 
 // What the last document loaded replaced, so that a person can go back to it.

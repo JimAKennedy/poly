@@ -9,10 +9,12 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <tuple>
 #include <variant>
 #include <vector>
 
@@ -93,11 +95,7 @@ Json described(const SpecResult& result, PolyControllerBase& controller) {
     if (result.ok) {
         json["notices"] = result.outcome.notices;
         if (result.isPiece) {
-            const auto& held = controller.heldPiece();
-            json["piece"] = {{"laneNames", Json::array()}, {"passageNames", held.passageNames}};
-            for (const auto& name : held.laneNames)
-                if (!name.empty())
-                    json["piece"]["laneNames"].push_back(name);
+            json["piece"] = Json::parse(controller.pieceJson());
             return json;
         }
         json["state"] = shown(controller);
@@ -119,6 +117,30 @@ std::vector<poly::test::MidiEvent> playFourBars(PolyTestHost& host) {
     return host.noteOnEvents();
 }
 
+// What a piece plays in its first 48 quarter notes, a line for each four: the place of each
+// note, its pitch and its MIDI velocity.
+Json firstNotes(PolyTestHost& host) {
+    host.clearEvents();
+    host.playBars(12.0, 120.0);
+    std::array<std::vector<std::tuple<double, int, int>>, 12> bars;
+    for (const auto& note : host.noteOnEvents())
+        if (const auto bar = static_cast<std::size_t>(note.ppqPosition / 4.0 + 1e-9); bar < bars.size())
+            bars[bar].emplace_back(std::round(note.ppqPosition * 1e4) / 1e4, note.pitch,
+                                   static_cast<int>(std::lround(note.velocity * 127.0f)));
+    Json lines = Json::array();
+    for (auto& bar : bars) {
+        std::sort(bar.begin(), bar.end());
+        std::string line;
+        for (const auto& [at, pitch, velocity] : bar) {
+            char text[64];
+            std::snprintf(text, sizeof(text), "%s%.12g:%d:%d", line.empty() ? "" : " ", at, pitch, velocity);
+            line += text;
+        }
+        lines.push_back(line);
+    }
+    return lines;
+}
+
 struct Host {
     PolyTestHost plugin;
     Host() { EXPECT_TRUE(plugin.setup()); }
@@ -136,6 +158,8 @@ TEST(GrooveSpecInPlugin, EveryDocumentGivesTheExpectedResult) {
         Host host;
         const auto result = host->loadSpec(document.text, "my-groove.json");
         found[document.name] = described(result, host.controller());
+        if (result.isPiece)
+            found[document.name]["notes"] = firstNotes(host.plugin);
     }
     if (std::getenv("POLY_WRITE_SPEC_RESULTS")) {
         std::ofstream(kExpected, std::ios::binary) << found.dump(1) << "\n";
