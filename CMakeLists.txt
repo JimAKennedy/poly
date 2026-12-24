@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.14.0)
+cmake_minimum_required(VERSION 3.16.0)
 
 # The vendored VST3 SDK (fetched below) still ships sub-project CMakeLists with
 # `cmake_minimum_required(VERSION 3.x)` where x < 3.10 (e.g. base/CMakeLists.txt),
@@ -8,7 +8,7 @@ cmake_minimum_required(VERSION 3.14.0)
 # is allowed to request. 3.10 is the lowest value that clears the deprecation
 # without silently upgrading policies we haven't audited. This propagates into
 # the FetchContent sub-builds, so no per-configure -D flag is needed in the build
-# script or CI workflows. Our own policies stay governed by the 3.14 line above.
+# script or CI workflows. Our own policies stay governed by the 3.16 line above.
 if(NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
     set(CMAKE_POLICY_VERSION_MINIMUM 3.10 CACHE STRING
         "Minimum policy version for stale third-party cmake_minimum_required calls")
@@ -200,6 +200,22 @@ if(NOT POLY_ENGINE_ONLY)
         endif()
     endforeach()
 endif()
+
+# --- groove-spec via FetchContent ---
+# The language a groove document is written in, and the reader and evaluator for
+# it (groove-spec M001/S02, PS03). It is outside the POLY_ENGINE_ONLY block
+# because poly_engine links it in every build, the WASM one included. The pin is
+# the commit the tag names, not the tag, so it cannot move. Its tests are off
+# when it is not the top-level project.
+include(FetchContent)
+FetchContent_Declare(groovespec
+    GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
+    GIT_TAG        3ed9872b5f49bbe7db969b08963bf6f922fa4f2a # v1.0.0
+)
+FetchContent_MakeAvailable(groovespec)
+foreach(_groovespec_target groovespec groovespec_json)
+    jk_suppress_sdk_warnings(${_groovespec_target})
+endforeach()
 
 # --- Subdirectories ---
 add_subdirectory(engine)

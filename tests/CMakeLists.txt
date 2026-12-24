@@ -18,6 +18,7 @@ add_executable(poly_tests
     fill_tests.cpp
     fitter_tests.cpp
     golden_tests.cpp
+    groove_spec_tests.cpp
     kotekan_mode_tests.cpp
     lane_name_tests.cpp
     dynamic_shaping_tests.cpp
@@ -52,7 +53,7 @@ add_executable(poly_tests
 )
 
 target_link_libraries(poly_tests
-    PRIVATE poly_engine GTest::gtest_main
+    PRIVATE poly_engine groovespec::groovespec_json GTest::gtest_main
 )
 
 jk_target_warnings(poly_tests)

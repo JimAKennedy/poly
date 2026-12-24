@@ -42,3 +42,8 @@ every choice made on the owner's behalf.
 
 - **Decision:** the test reads the cases from the fetched groove-spec source — **Why:** a copy
   could fall behind the pin.
+
+## 2026-12-23 — executing M001/S02
+
+- **Decision:** Poly's stated CMake minimum goes from 3.14 to 3.16 — **Why:** groove-spec
+  requires 3.16, so 3.14 would no longer configure.

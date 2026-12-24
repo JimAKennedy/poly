@@ -22,6 +22,12 @@ target_include_directories(poly_engine
     PUBLIC include
 )
 
+# PRIVATE: no public engine header names a groove-spec type, so nothing that
+# links the engine needs its headers.
+target_link_libraries(poly_engine
+    PRIVATE groovespec::groovespec_json
+)
+
 jk_target_warnings(poly_engine)
 
 # Determinism: forbid floating-point contraction (a*b+c fused into one FMA).
