@@ -48,6 +48,9 @@ public:
     // blocks, so nothing plays half of it. Use it to replace a groove: the functions above
     // are for one edit, and each has room for one waiting message only.
     void sendScene(int scene);
+    // Puts a whole groove in the selected scene (A while Morph is selected), and tells the
+    // audio thread and the host.
+    void replaceActiveScene(const GrooveState& groove);
 
     bool hasPendingSmf() const { return !pendingSmfData_.empty(); }
     std::vector<uint8_t> consumeSmfData() { return std::move(pendingSmfData_); }
@@ -98,6 +101,8 @@ public:
 
 protected:
     void registerOutputParameters();
+    // Gives every lane, macro and groove parameter its value in the selected scene.
+    void publishActiveScene();
     // v1: version + lane names.
     // v2: v1 + writable-param snapshot (pluginval save/restore round-trip). Bumped in M046 S01a.
     // v3: v2 + per-scene preset label strings (header label survives reload). Bumped in M051 S06.

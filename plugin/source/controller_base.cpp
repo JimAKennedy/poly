@@ -224,18 +224,7 @@ void PolyControllerBase::registerOutputParameters() {
     }
 }
 
-Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::IBStream* state) {
-    if (!state)
-        return Steinberg::kInvalidArgument;
-
-    auto read = [state](void* data, size_t size) -> bool {
-        Steinberg::int32 bytesRead;
-        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk;
-    };
-
-    if (!readSceneState(read, cachedState_))
-        return Steinberg::kResultFalse;
-
+void PolyControllerBase::publishActiveScene() {
     // P7 fix (M046 S05 T02): publish the SELECTED scene, not always sceneA.
     // activeScene() branches on cachedState_.select — matches the rest of the
     // controller/UI which reads through this accessor for scene-aware fields.
@@ -293,6 +282,21 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::I
     setParamNormalized(ParamIDs::kMacroHumanize, gs.macros.humanize);
     setParamNormalized(ParamIDs::kActiveLaneCount, (gs.activeLaneCount - 1) / 7.0);
     setParamNormalized(ParamIDs::kSeed, gs.seed / 999999.0);
+}
+
+Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::IBStream* state) {
+    if (!state)
+        return Steinberg::kInvalidArgument;
+
+    auto read = [state](void* data, size_t size) -> bool {
+        Steinberg::int32 bytesRead;
+        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk;
+    };
+
+    if (!readSceneState(read, cachedState_))
+        return Steinberg::kResultFalse;
+
+    publishActiveScene();
     setParamNormalized(ParamIDs::kSceneSelect, static_cast<double>(static_cast<uint8_t>(cachedState_.select)) / 2.0);
     setParamNormalized(ParamIDs::kSceneMorph, static_cast<double>(cachedState_.morphAmount));
 
@@ -579,6 +583,17 @@ void PolyControllerBase::sendAccentMask(int laneIndex) {
         sendMessage(msg);
         msg->release();
     }
+}
+
+void PolyControllerBase::replaceActiveScene(const GrooveState& groove) {
+    mutableActiveScene() = groove;
+    sendScene(cachedState_.select == SceneSelect::B ? 1 : 0);
+    publishActiveScene();
+    // Values that changed, not edits: an edit would reach the audio thread again in a later
+    // block, and could be recorded as automation.
+    if (componentHandler)
+        componentHandler->restartComponent(Steinberg::Vst::kParamValuesChanged);
+    setDirty(true);
 }
 
 void PolyControllerBase::sendScene(int scene) {

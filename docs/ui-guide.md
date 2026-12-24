@@ -69,7 +69,7 @@ Displays the plugin name **POLY** (blue), a **preset selector dropdown**, and th
 - **Init (All Lanes)** — resets all parameters to defaults with all 8 lanes active. Use this to return to a clean state after loading a preset.
 - **Factory presets** — each loads lane configurations, macro settings, active lane count, and seed in one shot. The full list is grouped by category in [`docs/preset-taxonomy.md`](preset-taxonomy.md); the site guide's appendix documents a curated subset.
 
-After loading, the preset name displays in the header. All knobs, bars, and visualizations update immediately.
+After loading, the preset name displays in the header. All knobs, bars, and visualizations update immediately. The whole scene changes at once, between two audio blocks, so no part of the old groove is heard with the new one.
 
 **Per-scene labels:** The header label tracks the *currently selected scene*, because a preset applies to the active scene rather than the plugin as a whole. Loading a preset while Scene A is selected labels Scene A; selecting Scene B shows Scene B's own preset label. During **Morph** the label is blank — a live interpolation of A and B is not itself a named preset. Both scenes default to "Init" until a preset is loaded into each.
 

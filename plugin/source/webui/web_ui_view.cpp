@@ -599,7 +599,7 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
                 init.lanes[lane].baseVelocity = 100;
                 init.lanes[lane].probability = 1.0f;
             }
-            controller_->mutableActiveScene() = init;
+            controller_->replaceActiveScene(init);
             controller_->resetLaneNames();
             for (int lane = 0; lane < kMaxLanes; ++lane) {
                 pushParam(ParamIDs::laneParam(lane, ParamIDs::kActive), 1.0);
@@ -616,7 +616,7 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
             auto state = makeFactoryPreset(index);
             currentPresetName_ = getFactoryPresetInfo(index).name;
             controller_->setPresetLabel(currentPresetName_);
-            controller_->mutableActiveScene() = state;
+            controller_->replaceActiveScene(state);
             // kWebPresetLaneNames only carries explicit rows for the first
             // batch of factory presets; later presets (index >= the number of
             // initialised rows) have all-null entries. Reset to sane defaults
@@ -677,15 +677,6 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
 
             pushParam(ParamIDs::kActiveLaneCount, (state.activeLaneCount - 1) / 7.0);
             pushParam(ParamIDs::kSeed, state.seed / 999999.0);
-        }
-        for (int lane = 0; lane < kMaxLanes; ++lane) {
-            controller_->sendCellSizes(lane);
-            controller_->sendTimelinePattern(lane);
-            controller_->sendMicroTiming(lane);
-            controller_->sendAccentMask(lane);
-            const auto& cfg = controller_->activeScene().lanes[lane];
-            for (int ei = 0; ei < cfg.envelopeCount && ei < kMaxEnvelopesPerLane; ++ei)
-                controller_->sendEnvelopeUpdate(lane, ei);
         }
         return;
     }

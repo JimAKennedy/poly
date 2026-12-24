@@ -24,3 +24,11 @@ every choice made on the owner's behalf.
   failing run will post on the "Cubase nightly failure" issue.
 - **Decision:** M003/S02 is planned when M003/S01 is done — **Why:** its Cubase test uses names
   that slice creates. Its design is approved, so no question waits there.
+
+## 2026-12-24 — executing M003/S01
+
+- **Judgment call:** a scene and a project also win over single-lane edits sent before them that are
+  still waiting — **Why:** otherwise a step clicked just before a load lands in the loaded groove,
+  which is the mixing the definition of done forbids.
+- **Judgment call:** Init now resets the macros in the plugin — **Why:** it follows from sending the
+  whole scene, and the UI guide already says that Init resets all parameters.

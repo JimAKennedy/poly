@@ -281,6 +281,31 @@ TEST(SceneUpdate, AWrongMessageChangesNothing) {
     EXPECT_EQ(player.host.handshakeApplied().scene, 0u);
 }
 
+// As the editor does it when a person chooses one.
+TEST(SceneUpdate, EveryPresetArrivesWhole) {
+    for (int index = 0; index < poly::kFactoryPresetCount; ++index) {
+        SCOPED_TRACE(poly::getFactoryPresetInfo(index).name);
+        const GrooveState preset = poly::makeFactoryPreset(index);
+        Player player(only(newGroove()));
+        player.host.controller().replaceActiveScene(preset);
+        player.play(1);
+        const auto saved = savedBy(player.host);
+        EXPECT_TRUE(kept(saved.sceneA) == kept(preset));
+        EXPECT_TRUE(kept(saved.sceneB) == kept(newGroove()));
+    }
+}
+
+TEST(SceneUpdate, APresetGoesToTheSelectedScene) {
+    SceneState scenes = only(newGroove());
+    scenes.select = poly::SceneSelect::B;
+    Player player(scenes);
+    player.host.controller().replaceActiveScene(poly::makeFactoryPreset(0));
+    player.play(1);
+    const auto saved = savedBy(player.host);
+    EXPECT_TRUE(kept(saved.sceneA) == kept(newGroove()));
+    EXPECT_TRUE(kept(saved.sceneB) == kept(poly::makeFactoryPreset(0)));
+}
+
 // The order holds while blocks are being played, too. Each round opens a project, sends a
 // scene and makes one edit, as fast as it can.
 TEST(SceneUpdate, KeepsTheOrderWhileBlocksPlay) {
