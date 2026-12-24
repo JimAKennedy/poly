@@ -19,8 +19,8 @@ A loaded spec SHALL play exactly the hits of each lane at that lane's pulse, wit
 - **THEN** each lane's hits fall on its own pulse
 
 ### Requirement: Declared capabilities
-Poly SHALL declare what it performs in groove-spec's own form: every version 1 operator,
-accents, 8 lanes, a period of 64, and the pulses 1/1, 1/2, 1/4, 1/8 and 1/16.
+Poly SHALL declare what it performs in groove-spec's own form: every operator,
+one accent level, no arrangement, 8 lanes, a period of 64, and the pulses 1/1, 1/2, 1/4, 1/8 and 1/16.
 
 #### Scenario: Declaration and engine limits agree
 - **WHEN** the declaration is compared with the engine's lane and step limits and the plugin's subdivision parameter
@@ -33,6 +33,18 @@ reports, and SHALL NOT play an approximation.
 #### Scenario: A pulse Poly does not have
 - **WHEN** a spec has a lane at 1/12
 - **THEN** it is refused, and the reason names the lane and the pulse
+
+#### Scenario: Several accent levels
+- **WHEN** a lane's accent is a list of two patterns
+- **THEN** it is refused, and the reason names the lane, 2 and 1
+
+#### Scenario: An arrangement
+- **WHEN** a spec orders passages in an arrangement
+- **THEN** it is refused, and the reason says that Poly does not support one
+
+#### Scenario: A meter
+- **WHEN** a spec has a meter, and each lane's accent is one pattern or one level of the meter
+- **THEN** it loads, and plays the hits and accents groove-spec gives it
 
 #### Scenario: A period beyond 64
 - **WHEN** a spec has a lane that needs 77 pulses

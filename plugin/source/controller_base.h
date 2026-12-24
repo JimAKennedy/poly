@@ -3,15 +3,25 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "public.sdk/source/vst/vsteditcontroller.h"
 
+#include "poly/groove_spec.h"
 #include "poly/scene.h"
 #include "ui_snapshot.h"
 
 namespace poly {
+
+// What loading a groove spec, or going back, came to.
+struct SpecResult {
+    bool ok = false;
+    int scene = -1; // 0 is A, 1 is B; the scene that changed, when `ok`
+    SpecOutcome outcome;
+};
 
 // VSTGUI-free portion of the plugin controller.
 //
@@ -44,6 +54,21 @@ public:
     void sendMicroTiming(int laneIndex);
     void sendEnvelopeUpdate(int laneIndex, int envelopeIndex);
     void sendAccentMask(int laneIndex);
+    // Sends all of a scene, 0 for A and 1 for B. The audio thread swaps it in between two
+    // blocks, so nothing plays half of it. Use it to replace a groove: the functions above
+    // are for one edit, and each has room for one waiting message only.
+    void sendScene(int scene);
+    // Puts a whole groove in the selected scene (A while Morph is selected), and tells the
+    // audio thread and the host.
+    void replaceActiveScene(const GrooveState& groove);
+
+    // Loads a groove-spec document into the selected scene, as the web preview does. A
+    // refused one changes nothing. `fileName` becomes the preset label, without its ending.
+    // All of this allocates: message thread only.
+    SpecResult loadSpec(std::string_view document, const std::string& fileName);
+    // Puts back the groove, label and lane names the last load replaced. The scenes share
+    // their lane names, so names a preset has set since are left alone.
+    SpecResult undoSpec();
 
     bool hasPendingSmf() const { return !pendingSmfData_.empty(); }
     std::vector<uint8_t> consumeSmfData() { return std::move(pendingSmfData_); }
@@ -94,6 +119,9 @@ public:
 
 protected:
     void registerOutputParameters();
+    // Gives every lane, macro and groove parameter its value in the selected scene.
+    void publishActiveScene();
+    void sceneReplaced(int scene);
     // v1: version + lane names.
     // v2: v1 + writable-param snapshot (pluginval save/restore round-trip). Bumped in M046 S01a.
     // v3: v2 + per-scene preset label strings (header label survives reload). Bumped in M051 S06.
@@ -102,6 +130,10 @@ protected:
     std::array<std::string, kMaxLanes> laneNames_;
     std::string sceneALabel_ = "Init";
     std::string sceneBLabel_ = "Init";
+    SpecUndo specUndo_{};
+    std::array<std::string, kMaxLanes> specUndoNames_;
+    std::string specUndoLabel_;
+    bool specNamesShown_ = false; // the names now shown came from the last spec loaded
     uint32_t stateGeneration_ = 0;
     std::vector<uint8_t> pendingSmfData_;
     std::vector<uint8_t> dragSmfCache_;

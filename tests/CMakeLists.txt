@@ -151,9 +151,12 @@ endif()
 if(NOT POLY_ENGINE_ONLY)
     add_executable(poly_host_tests
         host/host_tests.cpp
+        host/groove_spec_host_tests.cpp
+        host/scene_update_tests.cpp
         host/poly_test_host.cpp
         ${CMAKE_SOURCE_DIR}/plugin/source/processor.cpp
         ${CMAKE_SOURCE_DIR}/plugin/source/controller_base.cpp
+        ${CMAKE_SOURCE_DIR}/plugin/source/webui/bridge_serialization.cpp
         ${vst3sdk_SOURCE_DIR}/public.sdk/source/common/memorystream.cpp
     )
 
@@ -162,6 +165,7 @@ if(NOT POLY_ENGINE_ONLY)
         GTest::gtest_main
         sdk
         sdk_hosting
+        nlohmann_json::nlohmann_json
     )
 
     if(APPLE)
@@ -176,6 +180,7 @@ if(NOT POLY_ENGINE_ONLY)
 
     target_compile_definitions(poly_host_tests PRIVATE
         GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/golden"
+        FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures"
     )
 
     target_compile_features(poly_host_tests PRIVATE cxx_std_20)

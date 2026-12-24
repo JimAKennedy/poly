@@ -349,7 +349,11 @@ jobs:
       - name: Build host tests (compiles plugin/source/processor.cpp + controller_base.cpp)
         run: cmake --build build --parallel --target poly_host_tests
       - name: Run host tests
-        run: ctest --test-dir build --output-on-failure -R "^HostTests\.|^GoldenProcessor\."
+        # The whole program, not a list of suites: a new suite left off a list leaves
+        # its code unrun here, and lcov then stops on a line that ran holding a
+        # lambda that did not.
+        working-directory: build/tests
+        run: ./poly_host_tests
       - name: Generate plugin-scoped coverage
         run: |
           lcov --capture --directory build --output-file coverage-plugin.info \

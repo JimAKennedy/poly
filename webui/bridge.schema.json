@@ -195,6 +195,46 @@
       "required": ["type", "frame"]
     },
 
+    "msgSpecResult": {
+      "type": "object",
+      "properties": {
+        "type":   { "const": "specResult" },
+        "result": { "$ref": "#/definitions/specResult" }
+      },
+      "required": ["type", "result"],
+      "additionalProperties": false
+    },
+
+    "specResult": {
+      "description": "groove-spec M003: what `loadSpec` or `undoSpec` came to; the detail of the `polySpecResult` window event. `scene` is empty when nothing changed. `line` and `column` count from 1, and are 0 when a refusal has no place in the file.",
+      "type": "object",
+      "properties": {
+        "ok":        { "type": "boolean" },
+        "action":    { "enum": ["load", "undo"] },
+        "name":      { "type": "string" },
+        "scene":     { "enum": ["A", "B", ""] },
+        "laneNames": { "type": "array", "maxItems": 8, "items": { "type": "string" } },
+        "notices":   { "type": "array", "items": { "type": "string" } },
+        "refusals":  {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind":   { "type": "string" },
+              "reason": { "type": "string" },
+              "lane":   { "type": "string" },
+              "line":   { "type": "integer", "minimum": 0 },
+              "column": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["kind", "reason", "lane", "line", "column"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["ok", "action", "name", "scene", "laneNames", "notices", "refusals"],
+      "additionalProperties": false
+    },
+
     "payloadToggleStep": {
       "type": "object",
       "properties": {
@@ -358,7 +398,7 @@
     },
 
     "payloadLoadSpec": {
-      "description": "groove-spec M002: load a groove-spec document into the selected scene. `bytes` is the file's content as 0-255 values, at most one past the 65536 that Poly reads, which is enough to refuse a larger file; `name` is the file's name, for messages and the preset label. The host answers with a `polySpecResult` window event. Web only until M003, behind the `canLoadSpec` capability.",
+      "description": "groove-spec M002: load a groove-spec document into the selected scene. `bytes` is the file's content as 0-255 values, at most one past the 65536 that Poly reads, which is enough to refuse a larger file; `name` is the file's name, for messages and the preset label. The host answers with a `polySpecResult` window event. Behind the `canLoadSpec` capability. In the plugin the answer crosses the bridge as `msgSpecResult`.",
       "type": "object",
       "properties": {
         "bytes": { "type": "array", "maxItems": 65537, "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
@@ -380,6 +420,7 @@
     { "$ref": "#/definitions/msgEdit" },
     { "$ref": "#/definitions/msgAction" },
     { "$ref": "#/definitions/msgState" },
-    { "$ref": "#/definitions/msgFrame" }
+    { "$ref": "#/definitions/msgFrame" },
+    { "$ref": "#/definitions/msgSpecResult" }
   ]
 }

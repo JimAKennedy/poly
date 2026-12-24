@@ -34,7 +34,13 @@ std::string escapeJsonString(const std::string& s) {
             out += "\\t";
             break;
         default:
-            out += c;
+            if (static_cast<unsigned char>(c) < 0x20) {
+                char code[8];
+                std::snprintf(code, sizeof(code), "\\u%04x", static_cast<unsigned>(static_cast<unsigned char>(c)));
+                out += code;
+            } else {
+                out += c;
+            }
         }
     }
     out += '"';
@@ -307,6 +313,34 @@ std::string grooveStateToJson(const GrooveState& gs, const SceneState& ss, LaneN
     js += ']';
 
     js += "}}";
+    return js;
+}
+
+std::string specResultToJson(const std::string& action, bool ok, int scene, const SpecOutcome& outcome,
+                             const std::string& fileName) {
+    const char* letter = scene == 0 ? "A" : scene == 1 ? "B" : "";
+    std::string js = "{\"type\":\"specResult\",\"result\":{\"ok\":";
+    js += ok ? "true" : "false";
+    js += ",\"action\":" + escapeJsonString(action);
+    js += ",\"name\":" + escapeJsonString(fileName);
+    js += ",\"scene\":\"" + std::string(letter) + '"';
+    js += ",\"laneNames\":[";
+    for (std::size_t i = 0; i < outcome.laneNames.size() && !outcome.laneNames[i].empty(); ++i)
+        js += (i > 0 ? "," : "") + escapeJsonString(outcome.laneNames[i]);
+    js += "],\"notices\":[";
+    for (std::size_t i = 0; i < outcome.notices.size(); ++i)
+        js += (i > 0 ? "," : "") + escapeJsonString(outcome.notices[i]);
+    js += "],\"refusals\":[";
+    for (std::size_t i = 0; i < outcome.refusals.size(); ++i) {
+        const auto& refusal = outcome.refusals[i];
+        js += i > 0 ? ",{" : "{";
+        js += "\"kind\":" + escapeJsonString(refusal.kind);
+        js += ",\"reason\":" + escapeJsonString(refusal.reason);
+        js += ",\"lane\":" + escapeJsonString(refusal.lane);
+        js += ",\"line\":" + std::to_string(refusal.line);
+        js += ",\"column\":" + std::to_string(refusal.column) + "}";
+    }
+    js += "]}}";
     return js;
 }
 

@@ -826,9 +826,7 @@
 
   const loadBtn = document.getElementById('loadBtn');
   const specFile = document.getElementById('specFile');
-  if (embedded) {
-    loadBtn.hidden = true;
-  } else if (!LOADS_SPECS) {
+  if (!LOADS_SPECS) {
     disableFor(loadBtn, REASONS.canLoadSpec);
   } else {
     loadBtn.addEventListener('click', () => specFile.click());

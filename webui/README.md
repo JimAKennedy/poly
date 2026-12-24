@@ -27,8 +27,8 @@ strip · ⤢ on a strip opens the deep editors (Pattern / Timing / Envelopes).
 
 ## Load a groove spec
 
-With Poly's own engine (`index.html?host=wasm`, served over HTTP, as the site does), the `Load`
-button or a file dropped anywhere on the page loads a
+In the plugin, and in a browser with Poly's own engine (`index.html?host=wasm`, served over HTTP, as
+the site does), the `Load` button or a file dropped anywhere on the page loads a
 [groove-spec](https://github.com/JimAKennedy/groove-spec) document into the selected scene. A panel
 says what happened: every reason for a refusal, with its lane or its line and column, or what was
 changed to fit. `Go back` restores the groove that was there, until the panel is closed, another spec

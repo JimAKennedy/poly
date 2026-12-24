@@ -2,8 +2,10 @@
 // Copyright 2024-2026 Jim Kennedy
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstdint>
+#include <type_traits>
 #include <utility>
 
 #include "pluginterfaces/vst/ivstevents.h"
@@ -131,6 +133,7 @@ public:
         std::atomic<uint64_t> microTiming{0};
         std::atomic<uint64_t> envelope{0};
         std::atomic<uint64_t> accentMask{0};
+        std::atomic<uint64_t> scene{0};
     };
     const HandshakeDropCounters& handshakeDrops() const { return handshakeDrops_; }
 
@@ -145,6 +148,7 @@ public:
         std::atomic<uint64_t> microTiming{0};
         std::atomic<uint64_t> envelope{0};
         std::atomic<uint64_t> accentMask{0};
+        std::atomic<uint64_t> scene{0};
     };
     const HandshakeAppliedCounters& handshakeApplied() const { return handshakeApplied_; }
 
@@ -248,16 +252,45 @@ private:
     SceneChainState chainState_{};
 
     // M046 S03 P4: all seven host→RT handshakes migrated to HostToRTSlot 2-slot exchange.
-    HostToRTSlot<SceneState> stateSlot_{};
+    //
+    // groove-spec M003/S01: messages wait in separate slots, so the slots alone do not say
+    // which came first. Each project or scene sent takes the next number of `wholesSent_`,
+    // and an edit of one lane carries the last number taken. What was sent before the scene
+    // now playing is left out, so an old edit never lands in the groove that replaced its own.
+    struct PendingState {
+        SceneState scenes{};
+        uint32_t number = 0;
+    };
+    HostToRTSlot<PendingState> stateSlot_{};
+
+    struct PendingScene {
+        GrooveState groove{};
+        uint32_t number = 0;
+    };
+    // The message carries a GrooveState as bytes.
+    static_assert(std::is_trivially_copyable_v<GrooveState>);
+    std::array<HostToRTSlot<PendingScene>, 2> sceneSlots_{}; // A and B
+
+    uint32_t wholesSent_ = 0;                // the host's thread only
+    std::array<uint32_t, 2> sceneNumbers_{}; // the audio thread only: what each scene holds
+
+    // Audio thread. Each puts in place what has arrived.
+    void takeState();
+    void takeScenes();
+    // The scene an edit sent after `number` belongs to, or null when it has been replaced.
+    GrooveState* sceneForEdit(uint32_t number);
+
     HostToRTSlot<NoteMap> noteMapSlot_{};
 
     struct PendingCellSizes {
+        uint32_t after = 0; // the number of the last project or scene sent before it
         int laneIndex = 0;
         std::array<int, kMaxSteps> sizes{};
     };
     HostToRTSlot<PendingCellSizes> cellSizesSlot_{};
 
     struct PendingTimelinePattern {
+        uint32_t after = 0; // the number of the last project or scene sent before it
         int laneIndex = 0;
         std::array<bool, kMaxSteps> pattern{};
         int patternLength = 0;
@@ -265,12 +298,14 @@ private:
     HostToRTSlot<PendingTimelinePattern> timelineSlot_{};
 
     struct PendingMicroTiming {
+        uint32_t after = 0; // the number of the last project or scene sent before it
         int laneIndex = 0;
         std::array<float, kMaxSteps> timingMs{};
     };
     HostToRTSlot<PendingMicroTiming> microTimingSlot_{};
 
     struct PendingEnvelope {
+        uint32_t after = 0; // the number of the last project or scene sent before it
         int laneIndex = 0;
         int envelopeIndex = 0;
         Envelope envelope{};
@@ -279,6 +314,7 @@ private:
     HostToRTSlot<PendingEnvelope> envelopeSlot_{};
 
     struct PendingAccentMask {
+        uint32_t after = 0; // the number of the last project or scene sent before it
         int laneIndex = 0;
         std::array<float, kMaxSteps> steps{};
     };

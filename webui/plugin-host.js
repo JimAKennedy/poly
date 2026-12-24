@@ -79,12 +79,14 @@
       if (_fc % 30 === 0) _updateDbg(`SC:${_sc} FC:${_fc} t8:${msg.frame?.t8?.toFixed(1) ?? '?'} P:${msg.frame?.playing ? 'Y' : 'N'}`);
     } else if (msg.type === 'exportResult') {
       window.dispatchEvent(new CustomEvent('polyExportResult', { detail: { savedPath: msg.savedPath || '' } }));
+    } else if (msg.type === 'specResult') {
+      window.dispatchEvent(new CustomEvent('polySpecResult', { detail: msg.result }));
     }
   };
 
   window.PolyPluginHost = {
     schemaVersion: window.POLY_SCHEMA_VERSION,
-    capabilities: { canExport: true, canMapNotes: true, canCapture: true, canRouteChannels: true, canSetDuration: true, canLoadSpec: false },
+    capabilities: { canExport: true, canMapNotes: true, canCapture: true, canRouteChannels: true, canSetDuration: true, canLoadSpec: true },
     getState: () => lastState, // null until the first native push arrives
     onState: (cb) => {
       stateSubs.push(cb);

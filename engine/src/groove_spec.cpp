@@ -134,7 +134,7 @@ void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed) {
     for (size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
         const auto step = static_cast<size_t>(hits.onsets.pulses[i]);
         lane.fixedPattern[step] = true;
-        lane.accents.steps[step] = hits.accented[i] ? 1.0f : 0.0f;
+        lane.accents.steps[step] = hits.levels[i] != 0 ? 1.0f : 0.0f;
     }
 }
 
@@ -145,9 +145,11 @@ void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed) {
 // any of them disagree.
 std::string_view grooveSpecCapabilities() {
     return R"({
-  "capabilitiesVersion": 1,
+  "capabilitiesVersion": 2,
   "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref"],
   "accent": true,
+  "accentLevels": 1,
+  "arrangement": false,
   "maxLanes": 8,
   "maxPeriod": 64,
   "pulses": ["1/1", "1/2", "1/4", "1/8", "1/16"]

@@ -1,0 +1,13 @@
+{"schemaVersion": 1,
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/16"},
+   "snare": {"pulse": "1/16"},
+   "hat": {"pulse": "1/16"}}},
+ "patterns": {
+   "four": {"euclid": [4, 16]},
+   "backbeat": {"fixed": [4, 12], "steps": 16}},
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"ref": "four"}, "accent": {"residue": [16, [0]]}}},
+   {"play": {"lane": "snare", "pattern": {"ref": "backbeat"}}},
+   {"play": {"lane": "hat", "pattern": {"complement": {"union": [{"ref": "four"}, {"ref": "backbeat"}]}},
+             "accent": {"residue": [4, [2]]}}}]}

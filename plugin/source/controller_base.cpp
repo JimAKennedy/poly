@@ -77,6 +77,22 @@ static constexpr CoreParamDef kCoreParamDefs[] = {
     {ParamIDs::kCoreKotekanOverlap, "Kotekan Overlap", "steps", 64, 0.0},
 };
 
+// A file's name without its ending, as the preview shows it. A project keeps labels of up
+// to 255 bytes, so a longer one is cut, never inside a character.
+std::string specLabel(const std::string& fileName) {
+    constexpr std::size_t kMaxLabelBytes = 255;
+    std::string label = fileName.substr(0, fileName.rfind('.'));
+    if (label.empty())
+        return "Groove spec";
+    if (label.size() > kMaxLabelBytes) {
+        std::size_t end = kMaxLabelBytes;
+        while (end > 0 && (static_cast<unsigned char>(label[end]) & 0xC0) == 0x80)
+            --end;
+        label.resize(end);
+    }
+    return label;
+}
+
 } // namespace
 
 void PolyControllerBase::setLaneName(int lane, const std::string& name) {
@@ -87,6 +103,7 @@ void PolyControllerBase::setLaneName(int lane, const std::string& name) {
 void PolyControllerBase::resetLaneNames() {
     for (int i = 0; i < kMaxLanes; ++i)
         laneNames_[i] = kDefaultLaneNames[i];
+    specNamesShown_ = false;
 }
 
 Steinberg::tresult PLUGIN_API PolyControllerBase::initialize(Steinberg::FUnknown* context) {
@@ -224,18 +241,7 @@ void PolyControllerBase::registerOutputParameters() {
     }
 }
 
-Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::IBStream* state) {
-    if (!state)
-        return Steinberg::kInvalidArgument;
-
-    auto read = [state](void* data, size_t size) -> bool {
-        Steinberg::int32 bytesRead;
-        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk;
-    };
-
-    if (!readSceneState(read, cachedState_))
-        return Steinberg::kResultFalse;
-
+void PolyControllerBase::publishActiveScene() {
     // P7 fix (M046 S05 T02): publish the SELECTED scene, not always sceneA.
     // activeScene() branches on cachedState_.select — matches the rest of the
     // controller/UI which reads through this accessor for scene-aware fields.
@@ -293,6 +299,22 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::I
     setParamNormalized(ParamIDs::kMacroHumanize, gs.macros.humanize);
     setParamNormalized(ParamIDs::kActiveLaneCount, (gs.activeLaneCount - 1) / 7.0);
     setParamNormalized(ParamIDs::kSeed, gs.seed / 999999.0);
+}
+
+Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::IBStream* state) {
+    if (!state)
+        return Steinberg::kInvalidArgument;
+
+    auto read = [state](void* data, size_t size) -> bool {
+        Steinberg::int32 bytesRead;
+        return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk;
+    };
+
+    if (!readSceneState(read, cachedState_))
+        return Steinberg::kResultFalse;
+    specUndo_ = {}; // the groove it held belongs to the project that has gone
+
+    publishActiveScene();
     setParamNormalized(ParamIDs::kSceneSelect, static_cast<double>(static_cast<uint8_t>(cachedState_.select)) / 2.0);
     setParamNormalized(ParamIDs::kSceneMorph, static_cast<double>(cachedState_.morphAmount));
 
@@ -575,6 +597,76 @@ void PolyControllerBase::sendAccentMask(int laneIndex) {
             const auto& scene = activeScene();
             attrs->setBinary("accents", scene.lanes[laneIndex].accents.steps.data(),
                              static_cast<Steinberg::uint32>(sizeof(scene.lanes[laneIndex].accents.steps)));
+        }
+        sendMessage(msg);
+        msg->release();
+    }
+}
+
+void PolyControllerBase::replaceActiveScene(const GrooveState& groove) {
+    mutableActiveScene() = groove;
+    sceneReplaced(cachedState_.select == SceneSelect::B ? 1 : 0);
+}
+
+void PolyControllerBase::sceneReplaced(int scene) {
+    sendScene(scene);
+    publishActiveScene();
+    // Values that changed, not edits: an edit would reach the audio thread again in a later
+    // block, and could be recorded as automation.
+    if (componentHandler)
+        componentHandler->restartComponent(Steinberg::Vst::kParamValuesChanged);
+    setDirty(true);
+}
+
+SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::string& fileName) {
+    SpecResult result;
+    result.outcome = loadGrooveSpecIntoScene(cachedState_, specUndo_, document);
+    if (!result.outcome.refusals.empty())
+        return result;
+    result.ok = true;
+    result.scene = specUndo_.scene;
+
+    specUndoNames_ = laneNames_;
+    resetLaneNames();
+    const auto lanes = static_cast<std::size_t>(activeScene().activeLaneCount);
+    for (std::size_t i = 0; i < lanes; ++i) {
+        auto& name = result.outcome.laneNames[i];
+        if (name.empty())
+            name = "Lane " + std::to_string(i + 1);
+        laneNames_[i] = name;
+    }
+    specNamesShown_ = true;
+
+    specUndoLabel_ = presetLabel();
+    setPresetLabel(specLabel(fileName));
+    sceneReplaced(result.scene);
+    return result;
+}
+
+SpecResult PolyControllerBase::undoSpec() {
+    SpecResult result;
+    const int scene = specUndo_.scene;
+    if (!undoGrooveSpec(cachedState_, specUndo_))
+        return result;
+    result.ok = true;
+    result.scene = scene;
+    if (specNamesShown_)
+        laneNames_ = specUndoNames_;
+    specNamesShown_ = false;
+    (scene == 1 ? sceneBLabel_ : sceneALabel_) = specUndoLabel_;
+    sceneReplaced(scene);
+    return result;
+}
+
+void PolyControllerBase::sendScene(int scene) {
+    if (scene < 0 || scene > 1)
+        return;
+    if (auto* msg = allocateMessage()) {
+        msg->setMessageID("SceneUpdate");
+        if (auto* attrs = msg->getAttributes()) {
+            const GrooveState& groove = scene == 1 ? cachedState_.sceneB : cachedState_.sceneA;
+            attrs->setInt("scene", scene);
+            attrs->setBinary("groove", &groove, static_cast<Steinberg::uint32>(sizeof(groove)));
         }
         sendMessage(msg);
         msg->release();

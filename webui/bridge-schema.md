@@ -51,7 +51,7 @@ param IDs.
 | `beginMidiDrag` | `payloadEmpty` | — | Empty payload for: togglePlay, exportRequest, chainAddEntry, resetNoteMap, beginMidiDrag, undoSpec |
 | `fitMidi` | `payloadFitMidi` | `lane`, `bytes` | M035 S02: drop a .mid onto a lane -> reverse-Euclid import. `bytes` is the raw file content as an array of 0-255 byte values (JSON-serializable so it crosses the plugin bridge; the wasm/native host copies it into the engine's parse+fit+apply path). A non-MIDI / unparseable / degenerate-fit drop leaves the lane untouched (unknown-message-drop contract). |
 | `revertImport` | `payloadRevertImport` | `lane` | M035 S03: back out of a fitMidi import on a lane. The host restores the lane to its exact pre-import parameters from an engine-side snapshot armed by the matching fitMidi (mock JS deep-copy / wasm poly_revert_import / native scene snapshot). Payload is `{lane}` only — no LaneConfig crosses the bridge. A revert with no armed snapshot (rejected drop, or a second consecutive revert) logs a warning and no-ops. |
-| `loadSpec` | `payloadLoadSpec` | `bytes`, `name` | groove-spec M002: load a groove-spec document into the selected scene. `bytes` is the file's content as 0-255 values, at most one past the 65536 that Poly reads, which is enough to refuse a larger file; `name` is the file's name, for messages and the preset label. The host answers with a `polySpecResult` window event. Web only until M003, behind the `canLoadSpec` capability. |
+| `loadSpec` | `payloadLoadSpec` | `bytes`, `name` | groove-spec M002: load a groove-spec document into the selected scene. `bytes` is the file's content as 0-255 values, at most one past the 65536 that Poly reads, which is enough to refuse a larger file; `name` is the file's name, for messages and the preset label. The host answers with a `polySpecResult` window event. Behind the `canLoadSpec` capability. In the plugin the answer crosses the bridge as `msgSpecResult`. |
 | `undoSpec` | `payloadEmpty` | — | Empty payload for: togglePlay, exportRequest, chainAddEntry, resetNoteMap, beginMidiDrag, undoSpec |
 <!-- END GENERATED: actions -->
 
@@ -61,6 +61,7 @@ param IDs.
 |---|---|---|
 | `state` | `state: State` (full snapshot — see host-iface.js) | on `ready`, preset load, scene switch, `setComponentState`, and after every `action` |
 | `frame` | `frame: {t8, playing, convLeft, lanes:[{ph, step}]}` | ~30 Hz message-thread timer while the editor is open; sourced from the same values the read-only feedback params carry today |
+| `specResult` | `result: specResult` (what a load or a going back came to) | once for each `loadSpec` or `undoSpec`, after the `state` it changed |
 
 ### Message reference
 
@@ -74,6 +75,7 @@ param IDs.
 | `msgAction` | JS → C++ | `type`: `"action"`<br>`v`: integer<br>`name`: `toggleStep`\|`setEuclid`\|`setCells`\|`setLaneName`\|`setFixedStep`\|`setMicroTiming`\|`setEnvelope`\|`selectScene`\|`applyPreset`\|`togglePlay`\|`exportRequest`\|`chainAddEntry`\|`chainRemoveEntry`\|`resetNoteMap`\|`setNoteMap`\|`setAccent`\|`setCaptureBars`\|`beginMidiDrag`\|`fitMidi`\|`revertImport`\|`loadSpec`\|`undoSpec`<br>`payload`: object | `type`, `v`, `name`, `payload` |
 | `msgState` | C++ → JS | `type`: `"state"`<br>`state`: `state` | `type`, `state` |
 | `msgFrame` | C++ → JS | `type`: `"frame"`<br>`frame`: `frame` | `type`, `frame` |
+| `msgSpecResult` | C++ → JS | `type`: `"specResult"`<br>`result`: `specResult` | `type`, `result` |
 <!-- END GENERATED: messages -->
 
 ## State mapping (C++ side)

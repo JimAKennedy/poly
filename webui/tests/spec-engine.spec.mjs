@@ -12,7 +12,7 @@ import {
   laneConfig,
   renderSignature,
 } from './wasm-playback-helpers.mjs';
-import { README, README_HITS, SIEVE_77, chainOf, zeros } from './spec-documents.mjs';
+import { README, README_HITS, SIEVE_77, chainOf, longName, zeros } from './spec-documents.mjs';
 
 let server;
 let baseUrl;
@@ -72,6 +72,26 @@ test.describe('groove-spec M002/S01 — the engine survives any document', () =>
       expect(result.refusals[0].kind).toBe('too-large');
       expect(result.refusals[0].reason).toContain('64 KB');
     }
+    expect(await renderSignature(page, 'engine')).toBe(before);
+    expect((await load(page, README)).ok).toBe(true);
+  });
+});
+
+test.describe('groove-spec M003/S03 — long names', () => {
+  // groove-spec allows 128 characters. Before it had a limit, 32 KB of this stopped
+  // the engine for good.
+  test('a longer name is one refusal, and the engine plays on', async ({ page }) => {
+    await open(page);
+    const before = await renderSignature(page, 'engine');
+    for (const document of [longName(16000, 1000), longName(30000, 2000)]) {
+      const { ok, refusals } = await load(page, document);
+      expect(ok).toBe(false);
+      expect(refusals.map((r) => r.kind)).toEqual(['malformed']);
+      expect(refusals[0].line).toBe(1);
+      expect(refusals[0].column).toBeGreaterThan(0);
+    }
+    // The longest name allowed, as often as 64 KB holds it.
+    expect((await load(page, longName(128, 3900))).refusals).toHaveLength(3900);
     expect(await renderSignature(page, 'engine')).toBe(before);
     expect((await load(page, README)).ok).toBe(true);
   });

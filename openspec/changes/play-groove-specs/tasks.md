@@ -17,5 +17,6 @@ work. A box is ticked only when a milestone ships.
 
 ## 3. The plugin loads a spec
 
-- [ ] 3.1 M003/S01 The plugin loads the same file with the same result
-- [ ] 3.2 M003/S02 Cubase keeps it, and the guide explains it
+- [x] 3.1 M003/S01 The plugin loads the same file with the same result
+- [x] 3.2 M003/S02 Cubase keeps it, and the guide explains it
+- [x] 3.3 M003/S03 Poly reads version 2 of the language

@@ -71,6 +71,9 @@ public:
                       double loopEnd = 0.0);
     void stopAndFlush(double ppqPos, double tempo);
 
+    // The real controller, for tests that act as the editor does.
+    poly::PolyControllerBase& controller() { return *controller_; }
+
     // --- M034 S02: host time-signature injection (non-4-4 meter boundary proof) ---
     // Sets a host time signature that every subsequent processBlock() publishes on
     // ProcessContext with the kTimeSigValid flag — modelling a DAW project in a
@@ -105,6 +108,9 @@ public:
     // reproduce controller-side param round-trip.
     std::vector<uint8_t> saveFullPluginState();
     bool loadFullPluginState(const std::vector<uint8_t>& bytes);
+
+    // Dispatches a SceneUpdate message holding any bytes, so tests can send a wrong one.
+    void injectScene(int scene, const void* groove, size_t size);
 
     // Dispatches a NoteMapUpdate message through processor->notify(). The edit is parked in
     // pendingNoteMap_ and drained into sceneState_ on the next process() block. Used to model
@@ -147,6 +153,7 @@ public:
         uint64_t microTiming = 0;
         uint64_t envelope = 0;
         uint64_t accentMask = 0;
+        uint64_t scene = 0;
     };
     HandshakeDropSnapshot handshakeDrops() const;
 
@@ -216,6 +223,7 @@ public:
         uint64_t microTiming = 0;
         uint64_t envelope = 0;
         uint64_t accentMask = 0;
+        uint64_t scene = 0;
     };
     HandshakeAppliedSnapshot handshakeApplied() const;
 

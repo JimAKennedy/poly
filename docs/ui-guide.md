@@ -69,9 +69,11 @@ Displays the plugin name **POLY** (blue), a **preset selector dropdown**, and th
 - **Init (All Lanes)** — resets all parameters to defaults with all 8 lanes active. Use this to return to a clean state after loading a preset.
 - **Factory presets** — each loads lane configurations, macro settings, active lane count, and seed in one shot. The full list is grouped by category in [`docs/preset-taxonomy.md`](preset-taxonomy.md); the site guide's appendix documents a curated subset.
 
-After loading, the preset name displays in the header. All knobs, bars, and visualizations update immediately.
+After loading, the preset name displays in the header. All knobs, bars, and visualizations update immediately. The whole scene changes at once, between two audio blocks, so no part of the old groove is heard with the new one.
 
 **Per-scene labels:** The header label tracks the *currently selected scene*, because a preset applies to the active scene rather than the plugin as a whole. Loading a preset while Scene A is selected labels Scene A; selecting Scene B shows Scene B's own preset label. During **Morph** the label is blank — a live interpolation of A and B is not itself a named preset. Both scenes default to "Init" until a preset is loaded into each.
+
+**Load:** Reads a [groove spec](https://github.com/JimAKennedy/groove-spec), a rhythm written down as a `.json` file, into the selected scene. Press the button and choose the file, or drop it anywhere on the window. A panel says what happened. When Poly cannot play the file exactly, it gives every reason and changes nothing. **Go back** in the panel restores the scene as it was, until you close the panel, load another file, or choose a preset for that scene. While **Morph** is selected there is no one scene to load into, so choose A or B first. [groove-spec-parameters.md](groove-spec-parameters.md) says what Poly can play.
 
 ### Lanes
 

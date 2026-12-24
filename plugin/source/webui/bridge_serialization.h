@@ -5,6 +5,7 @@
 #include <array>
 #include <string>
 
+#include "poly/groove_spec.h"
 #include "poly/scene.h"
 
 namespace poly {
@@ -21,5 +22,10 @@ using LaneNameFn = const std::string& (*)(int lane, void* ctx);
 std::string grooveStateToJson(const GrooveState& gs, const SceneState& ss, LaneNameFn nameFunc, void* nameCtx,
                               const std::string& presetName);
 // endregion:groove-state-to-json
+
+// The `specResult` message: what loading a groove spec (`action` "load") or going back
+// ("undo") came to. `scene` is 0 for A and 1 for B, `fileName` the file's name.
+std::string specResultToJson(const std::string& action, bool ok, int scene, const SpecOutcome& outcome,
+                             const std::string& fileName);
 
 } // namespace poly

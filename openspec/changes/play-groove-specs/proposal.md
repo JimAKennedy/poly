@@ -2,7 +2,7 @@
 
 ## Why
 
-[Groove spec](https://github.com/JimAKennedy/groove-spec) `v1.0.0` writes a rhythm
+[Groove spec](https://github.com/JimAKennedy/groove-spec) writes a rhythm
 down as a JSON document that any engine can perform, and no engine performs it yet.
 A person with a spec file has to rebuild it in Poly lane by lane. A flaw in the
 language also costs less to fix before meter and arrangement are built on it.
@@ -10,7 +10,7 @@ The full case is in `docs/plans/groove-spec/vision.md`.
 
 ## What Changes
 
-- Poly links the groove-spec library, pinned to the commit `v1.0.0` names, and
+- Poly links the groove-spec library, pinned to the commit `v2.1.0` names, and
   declares what it can perform.
 - A spec document becomes a groove that plays exactly its hits and accents, or a list
   of reasons it cannot.

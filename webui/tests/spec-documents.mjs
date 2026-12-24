@@ -48,6 +48,13 @@ export function zeros(bytes) {
   return head + list + ' '.repeat(room - list.length) + tail;
 }
 
+// Every `archetype` is a refusal of its own, and each is located by a path that holds the
+// pattern's name, so a long name used often takes a great deal of memory to refuse.
+export const longName = (characters, uses) =>
+  oneLane({ euclid: [4, 16] }, {
+    patterns: { ['n'.repeat(characters)]: { union: Array.from({ length: uses }, () => ({ archetype: 1 })) } },
+  });
+
 // Drop a file on the first element matching `target`, as a person would.
 export const drop = (page, target, content, name) =>
   page.evaluate(
