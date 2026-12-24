@@ -89,7 +89,7 @@ both in the plugin.
 limits, wherever playback starts and whatever the size of the audio blocks.
 
 **Branch:** milestone/M002-engine-plays-pieces
-**Status:** in-progress
+**Status:** done
 **Demo:** A test renders the README's three entries and finds each passage starting on its own
 pulse 0, at sixteenths 0, 128 and 320.
 
