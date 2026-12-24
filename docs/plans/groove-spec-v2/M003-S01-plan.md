@@ -13,7 +13,7 @@ active scene only*
 - [x] 1. One function loads any document, and one goes back
 - [x] 2. Saved state holds a piece
 - [x] 3. The plugin's audio thread plays a piece
-- [ ] 4. The plugin's controller loads, saves and undoes a piece
+- [x] 4. The plugin's controller loads, saves and undoes a piece
 - [ ] 5. The browser's engine and host do the same
 - [ ] 6. The cost is measured, and the documents agree
 

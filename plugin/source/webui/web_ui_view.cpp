@@ -582,7 +582,7 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
             document.push_back(static_cast<char>(bytes[i].get<int32_t>() & 0xFF));
         const std::string fileName(payload["name"].toString());
         const auto result = controller_->loadSpec(document, fileName);
-        if (result.ok)
+        if (result.ok && !result.isPiece)
             importSnapshots_ = {}; // the lanes they would restore are gone
         pushSpecResult("load", result, fileName);
         return;
@@ -590,7 +590,7 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
 
     if (name == "undoSpec") {
         const auto result = controller_->undoSpec();
-        if (result.ok)
+        if (result.ok && !result.isPiece)
             importSnapshots_ = {};
         pushSpecResult("undo", result, "");
         return;

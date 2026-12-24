@@ -2,8 +2,12 @@
 // Copyright 2024-2026 Jim Kennedy
 #include "controller_base.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <memory>
+#include <utility>
 
 #include "pluginterfaces/base/ibstream.h"
 #include "pluginterfaces/base/ustring.h"
@@ -77,10 +81,48 @@ static constexpr CoreParamDef kCoreParamDefs[] = {
     {ParamIDs::kCoreKotekanOverlap, "Kotekan Overlap", "steps", 64, 0.0},
 };
 
+constexpr std::size_t kMaxLabelBytes = 255; // the most a project keeps of one
+
+bool writeText(Steinberg::IBStream* state, const std::string& text) {
+    const auto length = static_cast<Steinberg::int32>(std::min(text.size(), kMaxLabelBytes));
+    return state->write(const_cast<Steinberg::int32*>(&length), sizeof(length), nullptr) == Steinberg::kResultOk &&
+           (length == 0 || state->write(const_cast<char*>(text.data()), length, nullptr) == Steinberg::kResultOk);
+}
+
+bool readBytes(Steinberg::IBStream* state, void* data, std::size_t size) {
+    Steinberg::int32 bytesRead = 0;
+    return state->read(data, static_cast<Steinberg::int32>(size), &bytesRead) == Steinberg::kResultOk &&
+           static_cast<std::size_t>(bytesRead) == size;
+}
+
+bool readText(Steinberg::IBStream* state, std::string& text) {
+    Steinberg::int32 length = 0;
+    if (!readBytes(state, &length, sizeof(length)) || length < 0 || static_cast<std::size_t>(length) > kMaxLabelBytes)
+        return false;
+    text.resize(static_cast<std::size_t>(length));
+    return length == 0 || readBytes(state, text.data(), text.size());
+}
+
+// Names for a piece whose own have not been read. Every lane in use needs one.
+void nameByNumber(LoadedPiece& held) {
+    held.laneNames = {};
+    held.passageNames.clear();
+    held.passageBarPpq.clear();
+    if (!held.piece)
+        return;
+    int lanes = 0;
+    for (int p = 0; p < held.piece->passageCount; ++p) {
+        lanes = std::max(lanes, held.piece->passages[static_cast<std::size_t>(p)].activeLaneCount);
+        held.passageNames.push_back("Passage " + std::to_string(p + 1));
+        held.passageBarPpq.push_back(0.0);
+    }
+    for (int i = 0; i < std::min(lanes, kMaxLanes); ++i)
+        held.laneNames[static_cast<std::size_t>(i)] = "Lane " + std::to_string(i + 1);
+}
+
 // A file's name without its ending, as the preview shows it. A project keeps labels of up
 // to 255 bytes, so a longer one is cut, never inside a character.
 std::string specLabel(const std::string& fileName) {
-    constexpr std::size_t kMaxLabelBytes = 255;
     std::string label = fileName.substr(0, fileName.rfind('.'));
     if (label.empty())
         return "Groove spec";
@@ -316,11 +358,18 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::I
                static_cast<size_t>(bytesRead) == size;
     };
 
-    if (!readSceneState(read, cachedState_))
+    const auto piece = std::make_shared<Piece>();
+    if (!readSceneState(read, cachedState_, piece.get()))
         return Steinberg::kResultFalse;
-    specUndo_ = {}; // the groove it held belongs to the project that has gone
+    specUndo_ = {}; // what it held belongs to the project that has gone
+    heldPiece_ = {};
+    if (piece->entryCount > 0)
+        heldPiece_.piece = piece;
+    nameByNumber(heldPiece_); // until setState() reads the names it was saved with
+    pieceLabel_ = heldPiece_.piece ? "Piece" : "";
 
     publishActiveScene();
+    setParamNormalized(ParamIDs::kPlaysPiece, cachedState_.piece.chosen ? 1.0 : 0.0);
     setParamNormalized(ParamIDs::kSceneSelect, static_cast<double>(static_cast<uint8_t>(cachedState_.select)) / 2.0);
     setParamNormalized(ParamIDs::kSceneMorph, static_cast<double>(cachedState_.morphAmount));
 
@@ -401,7 +450,49 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::getState(Steinberg::IBStream* 
         }
     }
 
+    // v4: what a person calls the piece and its parts. The processor saves the piece itself.
+    if (!writeText(state, pieceLabel_))
+        return Steinberg::kResultFalse;
+    for (const auto& name : heldPiece_.laneNames)
+        if (!writeText(state, name))
+            return Steinberg::kResultFalse;
+    auto passages = static_cast<Steinberg::int32>(heldPiece_.passageNames.size());
+    if (state->write(&passages, sizeof(passages), nullptr) != Steinberg::kResultOk)
+        return Steinberg::kResultFalse;
+    for (std::size_t i = 0; i < heldPiece_.passageNames.size(); ++i) {
+        double bar = heldPiece_.passageBarPpq[i];
+        if (!writeText(state, heldPiece_.passageNames[i]) ||
+            state->write(&bar, sizeof(bar), nullptr) != Steinberg::kResultOk)
+            return Steinberg::kResultFalse;
+    }
+
     return Steinberg::kResultOk;
+}
+
+bool PolyControllerBase::readPieceNames(Steinberg::IBStream* state) {
+    std::string label;
+    LoadedPiece names;
+    if (!readText(state, label))
+        return false;
+    for (auto& name : names.laneNames)
+        if (!readText(state, name))
+            return false;
+    Steinberg::int32 passages = 0;
+    const int expected = heldPiece_.piece ? heldPiece_.piece->passageCount : 0;
+    if (!readBytes(state, &passages, sizeof(passages)) || passages != expected)
+        return false;
+    for (Steinberg::int32 i = 0; i < passages; ++i) {
+        std::string name;
+        double bar = 0.0;
+        if (!readText(state, name) || !readBytes(state, &bar, sizeof(bar)) || !(bar >= 0.0 && bar <= 1e6))
+            return false;
+        names.passageNames.push_back(std::move(name));
+        names.passageBarPpq.push_back(bar);
+    }
+    pieceLabel_ = std::move(label);
+    names.piece = heldPiece_.piece;
+    heldPiece_ = std::move(names);
+    return true;
 }
 
 Steinberg::tresult PLUGIN_API PolyControllerBase::setState(Steinberg::IBStream* state) {
@@ -468,6 +559,10 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::setState(Steinberg::IBStream* 
             }
         }
     }
+
+    // Damaged ones leave the numbered names setComponentState() gave.
+    if (version >= 4)
+        (void)readPieceNames(state);
 
     ++stateGeneration_;
 
@@ -610,6 +705,7 @@ void PolyControllerBase::sendAccentMask(int laneIndex) {
 }
 
 void PolyControllerBase::replaceActiveScene(const GrooveState& groove) {
+    followPlaysParameter();
     mutableActiveScene() = groove;
     sceneReplaced(cachedState_.select == SceneSelect::B ? 1 : 0);
 }
@@ -617,6 +713,7 @@ void PolyControllerBase::replaceActiveScene(const GrooveState& groove) {
 void PolyControllerBase::sceneReplaced(int scene) {
     sendScene(scene);
     publishActiveScene();
+    setParamNormalized(ParamIDs::kPlaysPiece, cachedState_.piece.chosen ? 1.0 : 0.0);
     // Values that changed, not edits: an edit would reach the audio thread again in a later
     // block, and could be recorded as automation.
     if (componentHandler)
@@ -626,12 +723,16 @@ void PolyControllerBase::sceneReplaced(int scene) {
 
 SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::string& fileName) {
     SpecResult result;
+    followPlaysParameter();
+    const bool wasChosen = cachedState_.piece.chosen;
     result.outcome = loadSpecDocument(cachedState_, heldPiece_, specUndo_, document);
     if (!result.outcome.refusals.empty())
         return result;
     result.ok = true;
     if (result.outcome.isPiece) {
         result.isPiece = true;
+        specUndoLabel_ = std::exchange(pieceLabel_, specLabel(fileName));
+        pieceReplaced();
         return result;
     }
     result.scene = specUndo_.scene;
@@ -649,6 +750,8 @@ SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::st
 
     specUndoLabel_ = presetLabel();
     setPresetLabel(specLabel(fileName));
+    if (wasChosen)
+        sendPieceSettings();
     sceneReplaced(result.scene);
     return result;
 }
@@ -660,15 +763,57 @@ SpecResult PolyControllerBase::undoSpec() {
     if (!undoSpecDocument(cachedState_, heldPiece_, specUndo_))
         return result;
     result.ok = true;
-    if (result.isPiece)
+    if (result.isPiece) {
+        pieceLabel_ = specUndoLabel_;
+        pieceReplaced();
         return result;
+    }
     result.scene = scene;
     if (specNamesShown_)
         laneNames_ = specUndoNames_;
     specNamesShown_ = false;
     (scene == 1 ? sceneBLabel_ : sceneALabel_) = specUndoLabel_;
+    sendPieceSettings();
     sceneReplaced(scene);
     return result;
+}
+
+void PolyControllerBase::followPlaysParameter() {
+    cachedState_.piece.chosen = getParamNormalized(ParamIDs::kPlaysPiece) > 0.5;
+}
+
+void PolyControllerBase::pieceReplaced() {
+    sendPiece();
+    setParamNormalized(ParamIDs::kPlaysPiece, cachedState_.piece.chosen ? 1.0 : 0.0);
+    // As in sceneReplaced(): a value that changed, and no edit.
+    if (componentHandler)
+        componentHandler->restartComponent(Steinberg::Vst::kParamValuesChanged);
+    setDirty(true);
+}
+
+void PolyControllerBase::sendPiece() {
+    if (auto* msg = allocateMessage()) {
+        msg->setMessageID("PieceUpdate");
+        if (auto* attrs = msg->getAttributes()) {
+            if (heldPiece_.piece)
+                attrs->setBinary("piece", heldPiece_.piece.get(), static_cast<Steinberg::uint32>(sizeof(Piece)));
+            attrs->setBinary("settings", &cachedState_.piece,
+                             static_cast<Steinberg::uint32>(sizeof(cachedState_.piece)));
+        }
+        sendMessage(msg);
+        msg->release();
+    }
+}
+
+void PolyControllerBase::sendPieceSettings() {
+    if (auto* msg = allocateMessage()) {
+        msg->setMessageID("PieceSettingsUpdate");
+        if (auto* attrs = msg->getAttributes())
+            attrs->setBinary("settings", &cachedState_.piece,
+                             static_cast<Steinberg::uint32>(sizeof(cachedState_.piece)));
+        sendMessage(msg);
+        msg->release();
+    }
 }
 
 void PolyControllerBase::sendScene(int scene) {

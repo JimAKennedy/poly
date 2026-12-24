@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <random>
@@ -22,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include "controller_base.h"
+#include "host_ear.h"
 #include "plugids.h"
 #include "poly/groove_spec.h"
 #include "poly/piece.h"
@@ -36,6 +38,7 @@ using poly::Piece;
 using poly::PiecePlayback;
 using poly::PieceSettings;
 using poly::SceneState;
+using poly::test::HostEar;
 using poly::test::MidiEvent;
 using poly::test::PolyTestHost;
 
@@ -141,6 +144,12 @@ struct Host {
             play(1);
     }
 };
+
+// A plug-in saves once for each block it has played.
+std::vector<uint8_t> projectOf(Host& host) {
+    host.plugin.processBlock(host.at, kTempo, false);
+    return host.plugin.saveFullPluginState();
+}
 
 // Each note-on has one note-off, no earlier, and nothing is left at the end.
 void expectEveryNoteEnds(const std::vector<MidiEvent>& events) {
@@ -435,4 +444,189 @@ TEST(PieceInPlugin, ThePieceIsNoPartOfWhatEveryBlockCopies) {
     static_assert(sizeof(SceneState) < 40000);
     static_assert(sizeof(Piece) > 3 * sizeof(SceneState));
     SUCCEED();
+}
+
+// GV16 and GV17, through the controller a person's file goes through.
+namespace {
+
+// One lane, its hits this many sixteenths apart.
+std::string grooveOf(int apart) {
+    return R"({"schemaVersion":1,"ensemble":{"lanes":{"snare":{"pulse":"1/16"}}},"statements":[
+        {"play":{"lane":"snare","pattern":{"residue":[)" +
+           std::to_string(apart) + ",[0]]}}}]}";
+}
+
+std::string pieceOf(int apart) {
+    return R"({"schemaVersion":2,"ensemble":{"lanes":{"hat":{"pulse":"1/16"},"kick":{"pulse":"1/16"}}},
+        "passages":{"Verse":{"meter":{"groups":[2,2,3],"pulse":"1/8"},"statements":[
+            {"play":{"lane":"kick","pattern":{"residue":[)" +
+           std::to_string(apart) + R"(,[0]]}}}]}},"arrangement":[{"passage":"Verse","pulses":112,"of":"kick"}]})";
+}
+
+// What the plug-in plays from the start, and all a person sees of a load.
+struct Seen {
+    std::vector<Note> notes;
+    bool chosen = false;
+    std::string scenes;
+    std::string piece;
+    bool operator==(const Seen&) const = default;
+};
+
+Seen seenIn(Host& host) {
+    auto& controller = host.plugin.controller();
+    Seen seen;
+    host.plugin.clearEvents();
+    host.at = 0.0;
+    host.playTo(8.0);
+    seen.notes = heard(host.plugin);
+    seen.chosen = controller.getParamNormalized(poly::ParamIDs::kPlaysPiece) > 0.5;
+    EXPECT_EQ(host.plugin.savedScenes().piece.chosen, seen.chosen);
+    seen.scenes = controller.presetLabel();
+    for (int lane = 0; lane < poly::kMaxLanes; ++lane)
+        seen.scenes += "/" + controller.laneName(lane);
+    seen.piece = controller.pieceLabel();
+    for (const auto& name : controller.heldPiece().laneNames)
+        seen.piece += "/" + name;
+    for (const auto& name : controller.heldPiece().passageNames)
+        seen.piece += "/" + name;
+    return seen;
+}
+
+} // namespace
+
+TEST(PieceInController, EveryPairLoadsAndGoesBack) {
+    for (const bool firstIsPiece : {false, true}) {
+        for (const bool secondIsPiece : {false, true}) {
+            SCOPED_TRACE(std::string(firstIsPiece ? "piece" : "groove") + (secondIsPiece ? ", piece" : ", groove"));
+            Host host;
+            auto& controller = host.plugin.controller();
+            ASSERT_TRUE(controller.loadSpec(firstIsPiece ? pieceOf(3) : grooveOf(3), "first.json").ok);
+            const auto first = seenIn(host);
+            EXPECT_EQ(first.chosen, firstIsPiece);
+            ASSERT_GT(first.notes.size(), 5u);
+
+            const auto result = controller.loadSpec(secondIsPiece ? pieceOf(5) : grooveOf(5), "second.json");
+            ASSERT_TRUE(result.ok);
+            EXPECT_EQ(result.isPiece, secondIsPiece);
+            const auto second = seenIn(host);
+            EXPECT_EQ(second.chosen, secondIsPiece);
+            EXPECT_NE(second.notes, first.notes);
+            if (secondIsPiece) {
+                EXPECT_EQ(second.scenes, first.scenes) << "a piece has names of its own";
+                EXPECT_EQ(second.piece, "second/hat/kick///////Verse");
+            } else {
+                EXPECT_EQ(second.piece, first.piece) << "the piece is still there to go back to";
+            }
+
+            const auto back = controller.undoSpec();
+            ASSERT_TRUE(back.ok);
+            EXPECT_EQ(back.isPiece, secondIsPiece);
+            EXPECT_EQ(seenIn(host), first);
+            EXPECT_FALSE(controller.undoSpec().ok);
+        }
+    }
+}
+
+// Automation reaches the audio thread, and the parameter here. It is what a load replaces.
+TEST(PieceInController, GoingBackRestoresAChoiceMadeByAutomation) {
+    Host host;
+    auto& controller = host.plugin.controller();
+    ASSERT_TRUE(controller.loadSpec(pieceOf(3), "a.json").ok);
+    host.play(1); // the piece has arrived
+    controller.setParamNormalized(poly::ParamIDs::kPlaysPiece, 0.0);
+    host.choose(false);
+    const auto before = seenIn(host);
+    EXPECT_FALSE(before.chosen);
+    ASSERT_TRUE(controller.loadSpec(pieceOf(5), "b.json").ok);
+    EXPECT_TRUE(seenIn(host).chosen);
+    ASSERT_TRUE(controller.undoSpec().ok);
+    EXPECT_EQ(seenIn(host), before);
+}
+
+TEST(PieceInController, AnotherPieceKeepsStartAndRepeat) {
+    Host host;
+    auto& controller = host.plugin.controller();
+    ASSERT_TRUE(controller.loadSpec(pieceOf(3), "a.json").ok);
+    controller.mutableCachedState().piece.playback = {2, 4.0, true};
+    controller.sendPieceSettings();
+    ASSERT_TRUE(controller.loadSpec(pieceOf(5), "b.json").ok);
+    host.playTo(40.0);
+    expectSame(heard(host.plugin), wanted(*pieceFrom(pieceOf(5)), {2, 4.0, true}, 0.0, host.at));
+}
+
+TEST(PieceInController, ARefusedDocumentChangesNothing) {
+    Host host;
+    auto& controller = host.plugin.controller();
+    ASSERT_TRUE(controller.loadSpec(pieceOf(3), "a.json").ok);
+    const auto before = seenIn(host);
+    std::string wrong = pieceOf(3);
+    wrong.replace(wrong.find("\"passage\":\"Verse\""), 17, "\"passage\":\"Other\"");
+    EXPECT_FALSE(controller.loadSpec(wrong, "wrong.json").ok);
+    EXPECT_FALSE(controller.loadSpec("{", "cut.json").ok);
+    EXPECT_EQ(seenIn(host), before);
+}
+
+TEST(PieceInController, TheHostSeesTheChoiceAndRecordsNoEdits) {
+    HostEar ear;
+    Host host;
+    auto& controller = host.plugin.controller();
+    controller.setComponentHandler(&ear);
+    ASSERT_TRUE(controller.loadSpec(pieceOf(3), "a.json").ok);
+    EXPECT_EQ(ear.valuesChanged, 1);
+    ASSERT_TRUE(controller.loadSpec(grooveOf(3), "b.json").ok);
+    EXPECT_EQ(ear.valuesChanged, 2);
+    ASSERT_TRUE(controller.undoSpec().ok);
+    EXPECT_EQ(ear.valuesChanged, 3);
+    EXPECT_EQ(ear.dirty, 3);
+    EXPECT_EQ(ear.edits, 0) << "an edit would be recorded as automation";
+    controller.setComponentHandler(nullptr);
+}
+
+TEST(PieceInController, TheProjectKeepsAllOfIt) {
+    Host first;
+    first.open(SceneState{});
+    auto& saved = first.plugin.controller();
+    ASSERT_TRUE(saved.loadSpec(grooveOf(3), "groove.json").ok);
+    ASSERT_TRUE(saved.loadSpec(pieceOf(3), "piece.json").ok);
+    saved.mutableCachedState().piece.playback = {2, 3.5, true};
+    saved.sendPieceSettings();
+    const auto before = seenIn(first);
+    ASSERT_GT(before.notes.size(), 3u);
+    const auto project = projectOf(first);
+
+    Host second;
+    ASSERT_TRUE(second.plugin.controller().loadSpec(pieceOf(5), "gone.json").ok);
+    ASSERT_TRUE(second.plugin.loadFullPluginState(project));
+    EXPECT_EQ(seenIn(second), before);
+    const auto& opened = second.plugin.controller();
+    EXPECT_EQ(opened.heldPiece().passageBarPpq, std::vector<double>{3.5});
+    EXPECT_EQ(opened.cachedState().piece.playback.startBar, 2);
+    EXPECT_EQ(opened.cachedState().piece.playback.barPpq, 3.5);
+    EXPECT_TRUE(opened.cachedState().piece.playback.repeat);
+    EXPECT_FALSE(second.plugin.controller().undoSpec().ok) << "that belongs to the project before";
+    EXPECT_EQ(projectOf(second), project);
+}
+
+// The names of the piece are the last thing in the controller's state.
+TEST(PieceInController, WithoutItsNamesAPieceHasNumbersForNames) {
+    Host first;
+    ASSERT_TRUE(first.plugin.controller().loadSpec(pieceOf(3), "piece.json").ok);
+    const auto before = seenIn(first);
+    const auto whole = projectOf(first);
+    for (const std::size_t cut : {1u, 9u, 20u}) {
+        SCOPED_TRACE(cut);
+        auto project = whole;
+        project.resize(project.size() - cut);
+        uint32_t processorBytes = 0;
+        std::memcpy(&processorBytes, project.data(), sizeof(processorBytes));
+        const std::size_t at = sizeof(uint32_t) + processorBytes;
+        const auto controllerBytes = static_cast<uint32_t>(project.size() - at - sizeof(uint32_t));
+        std::memcpy(project.data() + at, &controllerBytes, sizeof(controllerBytes));
+        Host second;
+        ASSERT_TRUE(second.plugin.loadFullPluginState(project));
+        const auto after = seenIn(second);
+        EXPECT_EQ(after.notes, before.notes);
+        EXPECT_EQ(after.scenes, before.scenes);
+        EXPECT_EQ(after.piece, "Piece/Lane 1/Lane 2///////Passage 1");
+    }
 }
