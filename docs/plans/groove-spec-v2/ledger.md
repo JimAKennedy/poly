@@ -127,16 +127,16 @@ pulse 0, at sixteenths 0, 128 and 320.
 
 **Definition of Done**
 
-- [ ] Of the 26 cases that need an arrangement and use Poly's pulses, 23 render exactly and three
+- [x] Of the 26 cases that need an arrangement and use Poly's pulses, 23 render exactly and three
       are refused for their length; the test asserts both counts
 - [ ] Random block sizes and random starting points give the notes that one pass from the start
       gives, with repeat off and on
-- [ ] The test fails when an entry's start, a cut-off or one accent is altered
+- [x] The test fails when an entry's start, a cut-off or one accent is altered
 - [ ] groove-spec has an issue for anything awkward found, its undeclared limits included
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV09 | A lane's position comes from the song's. Nothing makes a pattern start afresh at an entry | groove-spec-arrangements: Exact arrangement | `capability` | `engine/include/poly/`, `engine/src/`, `tests/groove_spec_conformance_tests.cpp` | The conformance test over every case with an arrangement | `open` |
+| GV09 | A lane's position comes from the song's. Nothing makes a pattern start afresh at an entry | groove-spec-arrangements: Exact arrangement | `capability` | `engine/include/poly/`, `engine/src/`, `tests/groove_spec_conformance_tests.cpp` | The conformance test over every case with an arrangement | `done` |
 | GV10 | The scene chain starts from wherever playback began and changes only between blocks. A piece must do neither | groove-spec-arrangements: The song position decides | `capability` | `engine/src/`, `tests/` | A property test over random blocks and starts, seen red with the change of entry delayed to a block's edge | `open` |
 | GV11 | A piece needs a start other than the song's own | groove-spec-arrangements: A chosen start | `capability` | `engine/src/`, `tests/` | A test starts a piece at bar 3, in 4/4 and in 7/8, and finds silence and then the first entry | `open` |
 | GV12 | The language leaves the end to the engine | groove-spec-arrangements: The end of a piece | `capability` | `engine/src/`, `tests/` | Tests render past the end with repeat off and on, for a piece whose length is not whole bars | `open` |

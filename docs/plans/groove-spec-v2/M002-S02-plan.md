@@ -9,7 +9,7 @@
 
 ## Task status
 
-- [ ] 1. Every arrangement case renders exactly
+- [x] 1. Every arrangement case renders exactly
 - [ ] 2. The song position decides, with a start and a repeat
 - [ ] 3. The limits are reported to groove-spec, and the documents agree
 
@@ -17,11 +17,11 @@
 
 Copied verbatim from the slice:
 
-- [ ] Of the 26 cases that need an arrangement and use Poly's pulses, 23 render exactly and three
+- [x] Of the 26 cases that need an arrangement and use Poly's pulses, 23 render exactly and three
       are refused for their length; the test asserts both counts
 - [ ] Random block sizes and random starting points give the notes that one pass from the start
       gives, with repeat off and on
-- [ ] The test fails when an entry's start, a cut-off or one accent is altered
+- [x] The test fails when an entry's start, a cut-off or one accent is altered
 - [ ] groove-spec has an issue for anything awkward found, its undeclared limits included
 
 ## Validation

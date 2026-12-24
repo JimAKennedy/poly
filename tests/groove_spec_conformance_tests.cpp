@@ -13,8 +13,10 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -24,6 +26,7 @@
 
 #include "poly/engine.h"
 #include "poly/groove_spec.h"
+#include "poly/piece.h"
 #include "poly/types.h"
 
 namespace {
@@ -36,7 +39,8 @@ constexpr int kPeriodsRendered = 3;
 struct Case {
     std::string name;
     std::string document;
-    Json lanes; // what the case expects, or null when it has an arrangement
+    Json lanes;  // what the case expects, or null when it has an arrangement
+    Json expect; // all of it
 };
 
 std::string readFile(const std::filesystem::path& path) {
@@ -58,7 +62,7 @@ std::vector<Case> performingCases() {
         // A case written as raw text or bytes tests the reader; none of those perform.
         // If one ever does, at() throws here and the test fails rather than skips it.
         cases.push_back(
-            {file.at("case").get<std::string>(), file.at("document").dump(), expect.value("lanes", Json())});
+            {file.at("case").get<std::string>(), file.at("document").dump(), expect.value("lanes", Json()), expect});
     }
     std::sort(cases.begin(), cases.end(), [](const Case& a, const Case& b) { return a.name < b.name; });
     return cases;
@@ -86,8 +90,8 @@ std::vector<Case> readmeCases() {
             line.compare(line.size() - closing.size(), closing.size(), closing) != 0)
             continue;
         const std::string name = line.substr(opening.size(), line.size() - opening.size() - closing.size());
-        cases.push_back({name, blockAfter(line),
-                         Json::parse(blockAfter("<!-- case: " + name + " expect -->")).value("lanes", Json())});
+        const Json expect = Json::parse(blockAfter("<!-- case: " + name + " expect -->"));
+        cases.push_back({name, blockAfter(line), expect.value("lanes", Json()), expect});
     }
     return cases;
 }
@@ -108,12 +112,16 @@ struct ExpectedLane {
     }
 };
 
+// A fraction as a case writes it, "3/16".
+std::pair<int64_t, int64_t> fraction(const Json& written) {
+    const auto text = written.get<std::string>();
+    const auto slash = text.find('/');
+    return {std::stoll(text.substr(0, slash)), std::stoll(text.substr(slash + 1))};
+}
+
 ExpectedLane expectedLane(const Json& lane) {
     ExpectedLane expected;
-    const auto pulse = lane.at("pulse").get<std::string>();
-    const auto slash = pulse.find('/');
-    expected.numerator = std::stoll(pulse.substr(0, slash));
-    expected.denominator = std::stoll(pulse.substr(slash + 1));
+    std::tie(expected.numerator, expected.denominator) = fraction(lane.at("pulse"));
     expected.period = lane.at("period").get<int64_t>();
     expected.onsets = lane.at("onsets").get<std::vector<int64_t>>();
     // A case gives `levels`, one for each accented onset, only where they are not all 1.
@@ -265,6 +273,134 @@ Outcomes performAll(const std::vector<Case>& cases) {
     return outcomes;
 }
 
+// --- Arrangements ---
+
+double quarters(const Json& written) {
+    const auto [numerator, denominator] = fraction(written);
+    return 4.0 * static_cast<double>(numerator) / static_cast<double>(denominator);
+}
+
+struct ExpectedNote {
+    double at;
+    long velocity;
+};
+
+// Every note the case expects, by the name of its lane, worked out from the case alone.
+std::map<std::string, std::vector<ExpectedNote>> expectedPiece(const Json& expect) {
+    std::map<std::string, std::vector<ExpectedNote>> notes;
+    for (const auto& entry : expect.at("arrangement")) {
+        const double start = quarters(entry.at("start"));
+        const double length = quarters(entry.at("length"));
+        for (const auto& [name, written] :
+             expect.at("passages").at(entry.at("passage").get<std::string>()).at("lanes").items()) {
+            const auto lane = expectedLane(written);
+            auto& of = notes[name.substr(0, 15)];
+            const std::set<int64_t> onsets(lane.onsets.begin(), lane.onsets.end());
+            const auto pulses = std::llround(length / lane.pulseQuarters());
+            for (int64_t pulse = 0; pulse < pulses; ++pulse) {
+                const int64_t onset = pulse % lane.period;
+                if (onsets.count(onset) == 0)
+                    continue;
+                const auto level = lane.levels.find(onset);
+                of.push_back({start + static_cast<double>(pulse) * lane.pulseQuarters(),
+                              level == lane.levels.end() ? 64 : accentVelocity(level->second)});
+            }
+        }
+    }
+    return notes;
+}
+
+// Renders the piece past its end and returns the first way it differs from the case, or ""
+// when it does not. It reads notes only.
+std::string firstDifferenceInPiece(const poly::LoadedPiece& loaded, const Json& expect) {
+    poly::NoteEventBuffer buffer;
+    std::map<std::string, std::vector<poly::NoteEvent>> rendered;
+    for (int block = 0; block * 0.5 < loaded.piece->lengthPpq + 8.0; ++block) {
+        poly::TransportContext transport{};
+        transport.ppqStart = block * 0.5;
+        transport.ppqEnd = (block + 1) * 0.5;
+        transport.playing = true;
+        poly::renderPiece(transport, *loaded.piece, poly::PiecePlayback{}, buffer);
+        EXPECT_EQ(buffer.droppedCount, 0u);
+        for (size_t i = 0; i < buffer.count; ++i)
+            rendered[loaded.laneNames[static_cast<size_t>(buffer.events[i].laneIndex)]].push_back(buffer.events[i]);
+    }
+    auto expected = expectedPiece(expect);
+    for (auto& [name, notes] : rendered) {
+        std::sort(notes.begin(), notes.end(),
+                  [](const poly::NoteEvent& a, const poly::NoteEvent& b) { return a.ppqPosition < b.ppqPosition; });
+        expected.try_emplace(name);
+    }
+    for (const auto& [name, wanted] : expected) {
+        const auto& notes = rendered[name];
+        for (size_t i = 0; i < std::min(notes.size(), wanted.size()); ++i) {
+            if (std::abs(notes[i].ppqPosition - wanted[i].at) > 1e-9)
+                return "lane " + name + " sounds at " + std::to_string(notes[i].ppqPosition) + ", not at " +
+                       std::to_string(wanted[i].at);
+            const long velocity = std::lround(notes[i].velocity * 127.0f);
+            if (velocity != wanted[i].velocity)
+                return "lane " + name + " at " + std::to_string(wanted[i].at) + " has velocity " +
+                       std::to_string(velocity) + ", not " + std::to_string(wanted[i].velocity);
+        }
+        if (notes.size() != wanted.size())
+            return "lane " + name + " sounds " + std::to_string(notes.size()) + " times, not " +
+                   std::to_string(wanted.size());
+    }
+    return "";
+}
+
+// Why Poly must refuse a case with an arrangement, read from the case, or "" to play it.
+std::string wantedPieceRefusal(const Json& expect) {
+    for (const auto& passage : expect.at("passages"))
+        for (const auto& lane : passage.at("lanes"))
+            if (!expectedLane(lane).pulseIsDeclared())
+                return "missing-capability";
+    const Json& last = expect.at("arrangement").back();
+    return quarters(last.at("start")) + quarters(last.at("length")) > 4.0 * 4096 ? "too-long" : "";
+}
+
+// How many cases with an arrangement rendered (""), or were refused, by kind of refusal.
+std::map<std::string, int> performPieces(const std::vector<Case>& cases) {
+    std::map<std::string, int> outcomes;
+    for (const auto& item : cases) {
+        if (!item.lanes.is_null())
+            continue;
+        SCOPED_TRACE(item.name);
+        const auto result = poly::loadGroovePiece(item.document);
+        const auto wanted = wantedPieceRefusal(item.expect);
+        ++outcomes[wanted];
+        if (const auto* refusals = std::get_if<std::vector<poly::SpecRefusal>>(&result)) {
+            EXPECT_FALSE(refusals->empty());
+            for (const auto& refusal : *refusals)
+                EXPECT_EQ(refusal.kind, wanted) << refusal.reason;
+            continue;
+        }
+        EXPECT_EQ(wanted, "");
+        EXPECT_EQ(firstDifferenceInPiece(std::get<poly::LoadedPiece>(result), item.expect), "");
+    }
+    return outcomes;
+}
+
+// A piece that matches its case, for a test to alter.
+struct MatchingPiece {
+    poly::LoadedPiece loaded;
+    Json expect;
+};
+
+MatchingPiece matchingPiece(const std::string& name) {
+    for (const auto& item : performingCases()) {
+        if (item.name != name)
+            continue;
+        auto result = poly::loadGroovePiece(item.document);
+        if (auto* piece = std::get_if<poly::LoadedPiece>(&result)) {
+            EXPECT_EQ(firstDifferenceInPiece(*piece, item.expect), "");
+            return {std::move(*piece), item.expect};
+        }
+    }
+    ADD_FAILURE() << name << " did not load";
+    return {{std::make_unique<poly::Piece>(), {}, {}, {}}, {}};
+}
+
 poly::LoadedSpec loadedCase(const std::string& name) {
     for (const auto& item : performingCases()) {
         if (item.name != name)
@@ -302,6 +438,18 @@ TEST(GrooveSpecConformance, EveryReadmeDocumentRendersOrIsRefusedForWhatPolyLack
     const auto outcomes = performAll(readmeCases());
     EXPECT_EQ(outcomes.rendered.size(), 7u);
     EXPECT_EQ(outcomes.refused, 2);
+}
+
+// The cases with an arrangement, as pieces. The 26 whose pulses Poly has are all rendered
+// but the three that last longer than Poly plays.
+TEST(GrooveSpecConformance, EveryArrangementRendersOrIsRefusedForWhatPolyLacks) {
+    const std::map<std::string, int> expected = {{"", 23}, {"too-long", 3}, {"missing-capability", 5}};
+    EXPECT_EQ(performPieces(performingCases()), expected);
+}
+
+TEST(GrooveSpecConformance, EveryReadmeArrangementRenders) {
+    const std::map<std::string, int> expected = {{"", 2}};
+    EXPECT_EQ(performPieces(readmeCases()), expected);
 }
 
 // The comparison above is worth nothing if it cannot fail. Each of these changes one
@@ -344,4 +492,24 @@ TEST(GrooveSpecConformance, NoticesOneAlteredPulse) {
     ASSERT_EQ(firstDifference(spec, lanes), "");
     spec.groove.lanes[1].cycle.subdivision = 8;
     EXPECT_NE(firstDifference(spec, lanes), "");
+}
+
+TEST(GrooveSpecConformance, NoticesAMovedEntry) {
+    auto [loaded, expect] = matchingPiece("arrangement-a8-b12-a4");
+    loaded.piece->entries[1].startPpq += 0.25;
+    EXPECT_NE(firstDifferenceInPiece(loaded, expect), "");
+}
+
+TEST(GrooveSpecConformance, NoticesAMissingCutOff) {
+    auto [loaded, expect] = matchingPiece("arrangement-cuts-a-pattern-off");
+    loaded.piece->entries[0].lengthPpq *= 2.0;
+    EXPECT_NE(firstDifferenceInPiece(loaded, expect), "");
+}
+
+TEST(GrooveSpecConformance, NoticesAnAlteredAccentInAPiece) {
+    auto [loaded, expect] = matchingPiece("arrangement-a8-b12-a4");
+    auto& accents = loaded.piece->passages[0].lanes[1].accents.steps;
+    ASSERT_GT(accents[8], 0.0f);
+    accents[8] = accents[0];
+    EXPECT_NE(firstDifferenceInPiece(loaded, expect), "");
 }

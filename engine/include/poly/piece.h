@@ -2,12 +2,13 @@
 // Copyright 2024-2026 Jim Kennedy
 #pragma once
 
+#include <algorithm>
 #include <array>
 
 #include "poly/types.h"
 
 // A piece: grooves played one after another, each for an exact length. groove-spec calls
-// this an arrangement of passages. loadGroovePiece() in groove_spec.h makes one.
+// this an arrangement of passages, and groove_spec.h loads one.
 namespace poly {
 
 inline constexpr int kMaxPassages = 8;
@@ -33,5 +34,23 @@ struct Piece {
     int entryCount = 0;
     double lengthPpq = 0.0;
 };
+
+// How a piece is played.
+struct PiecePlayback {
+    int startBar = 1;    // the bar of the song it starts at, counted from 1
+    double barPpq = 4.0; // the length of a bar when that was chosen, in quarter notes
+    bool repeat = false; // start again at the end
+
+    // Where the piece starts. It is fixed when a person chooses the bar: a host tells a
+    // plugin the time signature of the moment and not those before it, so counting bars
+    // again during a song could move the piece while it plays.
+    double startPpq() const { return static_cast<double>(std::max(startBar, 1) - 1) * barPpq; }
+};
+
+// The notes of a piece in one audio block, at song positions. They follow from the
+// arguments alone, so it does not matter where playback started or how long blocks are.
+// Safe on the audio thread. Use this wherever a piece is heard, drawn from or exported,
+// so that its position is worked out in one place.
+void renderPiece(const TransportContext& tc, const Piece& piece, const PiecePlayback& playback, NoteEventBuffer& out);
 
 } // namespace poly
