@@ -102,5 +102,15 @@
     vel *= envVelFactor(l, tick);
     return Math.min(1, vel);
   }
-  window.PolyGrooveMath = { stepEighths, euclid, rotArr, cyc8, onsets, driftOffset, shade, envVelFactor, laneHitAt, hitVelocity };
+  // The strengths of a groove spec's four accent levels, strongest first: what raises a hit
+  // from velocity 64 to 110, 90, 80 and 72 (kSpecAccentVelocities in groove_spec.cpp).
+  const ACCENT_STRENGTHS = [110, 90, 80, 72].map((velocity) => (velocity - 64) / (0.6 * 63));
+  // Which of them an accent is nearest to, from 1, or 0 for none. Presets and older projects
+  // hold accents of 1, which are nearest to the strongest.
+  function accentLevel(accent) {
+    if (!(accent > 0)) return 0;
+    const away = ACCENT_STRENGTHS.map((strength) => Math.abs(strength - accent));
+    return away.indexOf(Math.min(...away)) + 1;
+  }
+  window.PolyGrooveMath = { ACCENT_STRENGTHS, accentLevel, stepEighths, euclid, rotArr, cyc8, onsets, driftOffset, shade, envVelFactor, laneHitAt, hitVelocity };
 })();

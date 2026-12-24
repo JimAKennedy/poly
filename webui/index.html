@@ -29,6 +29,7 @@
         <button class="chip on" id="scA">A</button>
         <button class="chip" id="scB">B</button>
         <button class="chip" id="scM">Morph</button>
+        <button class="chip" id="pieceBtn" disabled>Piece</button>
         <div id="morphSlider" class="morph-slider" style="display:none"><span class="ml">A</span><div class="morph-track"><i></i></div><span class="ml">B</span></div>
         <button class="chip" id="chainBtn">Chain</button>
         <button class="chip" id="noteMapBtn">Note Map</button>
@@ -54,10 +55,24 @@
     </section>
 
     <div class="mode on" id="desk"></div>
+
+    <!-- groove-spec-v2 M003/S02: a piece, in place of the lanes. piece-view.js fills it. -->
+    <section class="mode on" id="piece" aria-label="Piece" hidden>
+      <div class="pc-bar">
+        <label>Starts at bar <input type="number" class="pc-start" min="1" max="9999" step="1" value="1"></label>
+        <button type="button" class="chip pc-repeat" aria-pressed="false" title="Start the piece again at its end">Repeat</button>
+        <span class="pc-title"><b class="pc-label"></b> · <span class="pc-length"></span></span>
+      </div>
+      <div class="pc-entries"><div class="pc-row" role="group" aria-label="Passages in the order they play"></div></div>
+      <p class="pc-status"></p>
+      <h2><span class="pc-passage"></span> <span class="pc-about"></span></h2>
+      <div class="pc-lanes"></div>
+    </section>
   </div>
 
   <script src="host-iface.js"></script>
   <script src="groove-math.js"></script>
+  <script src="piece-view.js"></script>
   <script src="smf-writer.js"></script>
   <script src="dump-mode.js"></script>
   <script src="mock-host.js"></script>

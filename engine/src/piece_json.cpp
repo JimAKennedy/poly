@@ -101,6 +101,9 @@ std::string pieceToJson(const LoadedPiece& held, const std::string& label) {
         ++lanes;
     return "{\"label\":" + escapeJsonString(label) + ",\"lengthPpq\":" + number(piece.lengthPpq) +
            ",\"laneNames\":" + list(lanes, [&](size_t i) { return escapeJsonString(held.laneNames[i]); }) +
+           // A lane has the same note in every passage.
+           ",\"laneNotes\":" +
+           list(lanes, [&](size_t i) { return std::to_string(piece.passages[0].lanes[i].midiNote); }) +
            ",\"passages\":" +
            list(piece.passageCount,
                 [&](size_t i) {

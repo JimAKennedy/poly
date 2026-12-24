@@ -226,6 +226,7 @@
         "label": { "type": "string" },
         "lengthPpq": { "type": "number", "minimum": 0 },
         "laneNames": { "type": "array", "maxItems": 8, "items": { "type": "string" } },
+        "laneNotes": { "type": "array", "maxItems": 8, "items": { "type": "integer", "minimum": 0, "maximum": 127 } },
         "passages": {
           "type": "array",
           "minItems": 1,
@@ -275,7 +276,7 @@
           }
         }
       },
-      "required": ["label", "lengthPpq", "laneNames", "passages", "entries"],
+      "required": ["label", "lengthPpq", "laneNames", "laneNotes", "passages", "entries"],
       "additionalProperties": false
     },
     "piecePosition": {

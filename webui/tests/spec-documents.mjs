@@ -92,6 +92,20 @@ export function pieceAtTheLimits() {
   return document.padEnd(65536);
 }
 
+// The README's piece: A for 8 bars, B for 12 and A again for 4.
+export const README_PIECE = JSON.stringify({
+  schemaVersion: 2,
+  ensemble: { lanes: { kick: { pulse: '1/16' }, hat: { pulse: '1/16' } } },
+  meter: '4/4',
+  passages: {
+    A: { statements: [
+      { play: { lane: 'kick', pattern: { euclid: [4, 16] } } },
+      { play: { lane: 'hat', pattern: { residue: [2, [0]] }, accent: [{ meter: 'bar' }, { meter: 'half' }] } }] },
+    B: { statements: [{ play: { lane: 'hat', pattern: { residue: [4, [2]] } } }] },
+  },
+  arrangement: [{ passage: 'A', bars: 8 }, { passage: 'B', bars: 12 }, { passage: 'A', bars: 4 }],
+});
+
 // Drop a file on the first element matching `target`, as a person would.
 export const drop = (page, target, content, name) =>
   page.evaluate(

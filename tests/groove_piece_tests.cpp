@@ -396,6 +396,9 @@ TEST(PieceJson, DescribesEveryPassageAndEntry) {
     EXPECT_EQ(found.at("label"), "Tom & \"Jo\" <b>");
     EXPECT_EQ(found.at("lengthPpq"), 8.25);
     EXPECT_EQ(found.at("laneNames"), Json({spec.laneNames[0], spec.laneNames[1], spec.laneNames[2]}));
+    EXPECT_EQ(found.at("laneNotes"),
+              Json({spec.piece->passages[0].lanes[0].midiNote, spec.piece->passages[0].lanes[1].midiNote,
+                    spec.piece->passages[0].lanes[2].midiNote}));
     ASSERT_EQ(found.at("passages").size(), 3u);
     const Json& four = found.at("passages")[0];
     EXPECT_EQ(four.at("name"), "four");

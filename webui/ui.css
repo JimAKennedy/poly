@@ -121,6 +121,51 @@
     #win { grid-template-rows: auto 1fr; height: min(760px, 92vh); }
     #desk { grid-template-columns: repeat(5, minmax(140px, 1fr)) 148px; }
   }
+  /* ---- PIECE (groove-spec-v2 M003/S02) ---- */
+  #chrome .chip:disabled { opacity: .4; cursor: default; }
+  /* These change only scenes, and say how a scene's lanes line up. */
+  #win.plays-piece #chainBtn, #win.plays-piece #conv { display: none; }
+  #piece { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  #desk[hidden], #piece[hidden] { display: none; }
+  /* The top holds where the piece starts and its order, so the result of loading lies below. */
+  #win.plays-piece #specPanel { top: auto !important; bottom: 12px; }
+  #piece .pc-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; flex: none; font-size: 12px; color: #B7AE9D; }
+  #piece .pc-start { width: 68px; margin-left: 6px; padding: 4px 6px; font: inherit; color: var(--text); background: var(--surface2); border: 1px solid rgba(240,234,223,.22); border-radius: 5px; }
+  #piece .pc-start:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #piece .pc-bar .chip:not(.on) { color: var(--text); }
+  #piece .pc-title { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #piece .pc-title b { color: var(--text); font-weight: 600; }
+  #piece .pc-entries { flex: none; overflow-x: auto; overflow-y: hidden; padding: 3px; }
+  #piece .pc-row { display: flex; gap: 2px; }
+  #piece .pc-entry { flex: 1 1 0; min-width: 48px; height: 46px; padding: 5px 0; position: relative; overflow: hidden; text-align: left; background: var(--surface); border: 1px solid #3A332A; border-radius: 5px; }
+  #piece .pc-entry b, #piece .pc-entry span { display: block; margin: 0 7px; overflow: hidden; white-space: nowrap; line-height: 17px; }
+  #piece .pc-entry b { font-size: 13px; font-weight: 600; }
+  #piece .pc-entry span { font-size: 11px; color: #B7AE9D; }
+  #piece .pc-entry:hover { border-color: var(--dim); }
+  #piece .pc-entry[aria-pressed="true"] { border-color: var(--text); }
+  #piece .pc-entry.now { background: rgba(232,163,61,.22); border-color: var(--accent); }
+  #piece .pc-entry .pc-head { display: none; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+  #piece .pc-entry.now .pc-head { display: block; }
+  #piece .pc-status { margin: 0; min-height: 20px; flex: none; color: var(--accent); font-variant-numeric: tabular-nums; }
+  #piece h2 { margin: 0; flex: none; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  #piece .pc-about { font-size: 12px; font-weight: 400; color: #B7AE9D; }
+  #piece .pc-lanes { flex: 1; min-height: 0; padding: 2px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+  #piece .pc-lane { display: flex; align-items: center; gap: 12px; flex: none; }
+  #piece .pc-name { width: 116px; flex: none; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: sticky; left: 0; background: var(--ground); z-index: 1; }
+  /* Steps are as wide as they are long, so lanes of different lengths can be compared. */
+  #piece .pc-track { flex: 1; min-width: 0; }
+  #piece .pc-steps { display: flex; height: 30px; min-width: max-content; }
+  #piece .pc-step { flex: 1 0 7px; margin-right: 1px; border-radius: 2px; background: var(--surface2); position: relative; }
+  #piece .pc-step.bar { box-shadow: -2px 0 0 -1px var(--dim); }
+  /* A hit is as tall as it is loud. */
+  #piece .pc-step.hit::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; border-radius: 2px; background: var(--accent); }
+  #piece .pc-step[data-level="1"]::before { height: 100%; }
+  #piece .pc-step[data-level="2"]::before { height: 85%; }
+  #piece .pc-step[data-level="3"]::before { height: 70%; }
+  #piece .pc-step[data-level="4"]::before { height: 55%; }
+  #piece .pc-step.now { outline: 1.5px solid var(--text); outline-offset: 0; }
+  #piece .pc-silent { margin: 0; color: #B7AE9D; }
+
   .strip { background: linear-gradient(var(--surface), #191512); border: 1px solid #2B251E; border-radius: 8px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 9px; min-height: 0; min-width: 0; overflow: hidden; }
   /* M035 S02 T03: a .mid dragged over a lane strip marks it a hot drop target
      (reverse-Euclid import). The lane hue (--c) glows so the user sees which

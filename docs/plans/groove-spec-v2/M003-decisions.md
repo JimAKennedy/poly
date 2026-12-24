@@ -30,3 +30,17 @@ owner's behalf. Append only.
   2,000 lines, and the view needs nothing from it but the host.
 - **Decision:** the start and repeat are not parameters a host can automate — **Why:** the design makes
   them settings of the project. Choosing scenes or piece is a parameter.
+
+## 2026-12-24 — in flight, M003/S02
+
+- **Decision:** beside a piece, "bars to align" is hidden too — **Why:** it says how a scene's lanes
+  line up, and would be wrong of a piece.
+- **Decision:** a lane whose loop fits the bar is drawn as often as it fits; any other is drawn once,
+  and turns on its own — **Why:** the engine shortens a lane to its shortest loop, so a kick on every
+  beat arrives as four steps. Drawn once it would not stand under the hat.
+- **Decision:** beside a piece, the result of loading a file lies at the bottom — **Why:** at the top
+  it covered the start box and the entries.
+- **Decision:** the note map's list of lanes shows the piece's notes, and the "No sound?" banner
+  follows the piece — **Why:** both would have described the scenes.
+- **Decision:** a control that is switched off in the browser now lets Tab through — **Why:** it kept
+  the keyboard for good, at "8 bars" in the header, so Repeat could not be reached. This was so before.
