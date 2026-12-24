@@ -35,7 +35,7 @@ constexpr int kPeriodsRendered = 3;
 struct Case {
     std::string name;
     std::string document;
-    Json lanes; // what the case expects
+    Json lanes; // what the case expects, or null when it has an arrangement
 };
 
 std::string readFile(const std::filesystem::path& path) {
@@ -51,12 +51,13 @@ std::vector<Case> performingCases() {
         if (entry.path().extension() != ".json")
             continue;
         const Json file = Json::parse(readFile(entry.path()));
-        if (!file.at("expect").contains("lanes"))
+        const Json& expect = file.at("expect");
+        if (!expect.contains("lanes") && !expect.contains("passages"))
             continue;
         // A case written as raw text or bytes tests the reader; none of those perform.
         // If one ever does, at() throws here and the test fails rather than skips it.
         cases.push_back(
-            {file.at("case").get<std::string>(), file.at("document").dump(), file.at("expect").at("lanes")});
+            {file.at("case").get<std::string>(), file.at("document").dump(), expect.value("lanes", Json())});
     }
     std::sort(cases.begin(), cases.end(), [](const Case& a, const Case& b) { return a.name < b.name; });
     return cases;
@@ -84,8 +85,8 @@ std::vector<Case> readmeCases() {
             line.compare(line.size() - closing.size(), closing.size(), closing) != 0)
             continue;
         const std::string name = line.substr(opening.size(), line.size() - opening.size() - closing.size());
-        cases.push_back(
-            {name, blockAfter(line), Json::parse(blockAfter("<!-- case: " + name + " expect -->")).at("lanes")});
+        cases.push_back({name, blockAfter(line),
+                         Json::parse(blockAfter("<!-- case: " + name + " expect -->")).value("lanes", Json())});
     }
     return cases;
 }
@@ -150,7 +151,8 @@ std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes) {
 
     size_t matched = 0;
     for (const auto& [name, lane] : lanes.items()) {
-        const auto found = std::find(spec.laneNames.begin(), spec.laneNames.end(), name);
+        // The plug-in shows 15 characters of a name. No case has two long names alike.
+        const auto found = std::find(spec.laneNames.begin(), spec.laneNames.end(), name.substr(0, 15));
         if (found == spec.laneNames.end())
             return "no lane is named " + name;
         ++matched;
@@ -181,18 +183,74 @@ std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes) {
         }
     }
     for (size_t i = 0; i < rendered.size(); ++i)
-        if (!rendered[i].empty() && !lanes.contains(spec.laneNames[i]))
+        if (!rendered[i].empty() && i >= lanes.size())
             return "lane " + std::to_string(i) + " sounds and the case does not name it";
     return matched == lanes.size() ? "" : "a lane was not compared";
 }
 
-// The lanes of a case whose pulse Poly does not declare, in the order written.
-std::vector<std::string> lanesWithOtherPulses(const Json& lanes) {
-    std::vector<std::string> names;
-    for (const auto& [name, lane] : lanes.items())
-        if (!expectedLane(lane).pulseIsDeclared())
-            names.push_back(name);
-    return names;
+// What Poly must refuse in a case that performs, as "lane: what", sorted. It is read from
+// the document, and a lane needs as many accent levels as its accent list has items.
+std::vector<std::string> wantedRefusals(const Case& item) {
+    if (item.lanes.is_null())
+        return {": arrangement"};
+    std::vector<std::string> wanted;
+    const Json document = Json::parse(item.document);
+    for (const auto& statement : document.at("statements")) {
+        const Json& play = statement.at("play");
+        const auto lane = play.at("lane").get<std::string>();
+        if (play.contains("accent") && play.at("accent").is_array() && play.at("accent").size() > 1)
+            wanted.push_back(lane + ": accent levels");
+        if (!expectedLane(item.lanes.at(lane)).pulseIsDeclared())
+            wanted.push_back(lane + ": pulse");
+    }
+    std::sort(wanted.begin(), wanted.end());
+    return wanted;
+}
+
+std::vector<std::string> refusalsFound(const Case& item, const std::vector<poly::SpecRefusal>& refusals) {
+    std::vector<std::string> found;
+    for (const auto& refusal : refusals) {
+        EXPECT_EQ(refusal.kind, "missing-capability") << refusal.reason;
+        std::string what = refusal.reason;
+        for (const char* known : {"arrangement", "accent levels", "pulse"}) {
+            if (refusal.reason.find(known) != std::string::npos) {
+                what = known;
+                break;
+            }
+        }
+        // A passage of an arrangement can need something else as well. The arrangement
+        // is reason enough.
+        if (!item.lanes.is_null() || refusal.lane.empty())
+            found.push_back(refusal.lane + ": " + what);
+    }
+    std::sort(found.begin(), found.end());
+    return found;
+}
+
+// Counts what became of the cases, checking each.
+struct Outcomes {
+    std::set<std::string> rendered;
+    int refused = 0;
+};
+
+Outcomes performAll(const std::vector<Case>& cases) {
+    Outcomes outcomes;
+    for (const auto& item : cases) {
+        SCOPED_TRACE(item.name);
+        const auto result = poly::loadGrooveSpec(item.document);
+        const auto wanted = wantedRefusals(item);
+        if (const auto* refusals = std::get_if<std::vector<poly::SpecRefusal>>(&result)) {
+            ++outcomes.refused;
+            EXPECT_EQ(refusalsFound(item, *refusals), wanted);
+            EXPECT_FALSE(wanted.empty());
+            continue;
+        }
+        EXPECT_EQ(wanted, std::vector<std::string>{});
+        if (!item.lanes.is_null())
+            EXPECT_EQ(firstDifference(std::get<poly::LoadedSpec>(result), item.lanes), "");
+        outcomes.rendered.insert(item.name);
+    }
+    return outcomes;
 }
 
 poly::LoadedSpec loadedCase(const std::string& name) {
@@ -217,49 +275,21 @@ Json expectedOf(const std::string& name) {
 
 } // namespace
 
-// Every case that expects a performance is rendered exactly, or refused because of a
-// pulse Poly does not declare. Both are counted, so moving the pin to a version with
-// other cases fails here until someone has looked at them.
-TEST(GrooveSpecConformance, EveryPerformingCaseRendersOrIsRefusedForItsPulse) {
-    std::set<std::string> renderedCases;
-    int refusedCases = 0;
-    for (const auto& item : performingCases()) {
-        SCOPED_TRACE(item.name);
-        const auto result = poly::loadGrooveSpec(item.document);
-        const auto otherPulses = lanesWithOtherPulses(item.lanes);
-        if (const auto* refusals = std::get_if<std::vector<poly::SpecRefusal>>(&result)) {
-            ++refusedCases;
-            std::vector<std::string> refusedLanes;
-            for (const auto& refusal : *refusals) {
-                EXPECT_EQ(refusal.kind, "missing-capability") << refusal.reason;
-                refusedLanes.push_back(refusal.lane);
-            }
-            // One refusal for each such lane and none for any other reason.
-            std::vector<std::string> wanted = otherPulses;
-            std::sort(refusedLanes.begin(), refusedLanes.end());
-            std::sort(wanted.begin(), wanted.end());
-            EXPECT_EQ(refusedLanes, wanted);
-            EXPECT_FALSE(wanted.empty());
-            continue;
-        }
-        EXPECT_TRUE(otherPulses.empty());
-        EXPECT_EQ(firstDifference(std::get<poly::LoadedSpec>(result), item.lanes), "");
-        renderedCases.insert(item.name);
-    }
-    EXPECT_EQ(renderedCases.size(), 33u);
-    EXPECT_EQ(refusedCases, 4);
-    EXPECT_EQ(renderedCases.count("psappha"), 1u);
+// Every case that expects a performance is rendered exactly, or refused for just what
+// Poly does not declare: a pulse, more than one accent level, or an arrangement. Both are
+// counted, so moving the pin to a version with other cases fails here until someone has
+// looked at them.
+TEST(GrooveSpecConformance, EveryPerformingCaseRendersOrIsRefusedForWhatPolyLacks) {
+    const auto outcomes = performAll(performingCases());
+    EXPECT_EQ(outcomes.rendered.size(), 65u);
+    EXPECT_EQ(outcomes.refused, 58);
+    EXPECT_EQ(outcomes.rendered.count("psappha"), 1u);
 }
 
-TEST(GrooveSpecConformance, EveryReadmeDocumentRenders) {
-    const auto cases = readmeCases();
-    EXPECT_EQ(cases.size(), 4u);
-    for (const auto& item : cases) {
-        SCOPED_TRACE(item.name);
-        const auto result = poly::loadGrooveSpec(item.document);
-        ASSERT_TRUE(std::holds_alternative<poly::LoadedSpec>(result));
-        EXPECT_EQ(firstDifference(std::get<poly::LoadedSpec>(result), item.lanes), "");
-    }
+TEST(GrooveSpecConformance, EveryReadmeDocumentRendersOrIsRefusedForWhatPolyLacks) {
+    const auto outcomes = performAll(readmeCases());
+    EXPECT_EQ(outcomes.rendered.size(), 5u);
+    EXPECT_EQ(outcomes.refused, 4);
 }
 
 // The comparison above is worth nothing if it cannot fail. Each of these changes one

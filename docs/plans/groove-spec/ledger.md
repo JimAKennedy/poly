@@ -205,19 +205,19 @@ and finds it in the project when they come back.
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Plan:** M003-S03-plan.md
 **Evidence:** evidence/M003-S03.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The library is pinned at the commit `v2.1.0` names
-- [ ] In the browser, a small file with a very long name is refused with its place, and the
+- [x] The library is pinned at the commit `v2.1.0` names
+- [x] In the browser, a small file with a very long name is refused with its place, and the
       engine still plays
-- [ ] Every groove-spec case that performs either plays exactly in Poly, or is refused for a
+- [x] Every groove-spec case that performs either plays exactly in Poly, or is refused for a
       pulse, a number of accent levels or an arrangement that Poly does not declare
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS27 | A file of 32 KB with a pattern name of 16,000 characters runs the browser's engine out of memory, and it never plays again. groove-spec `v2.1.0` limits a name to 128 characters. It also reads version 2, so the declaration and the conformance test have to say what Poly does with it. Added on 2026-12-24 | groove-spec-performance: Declared capabilities, Refusal instead of approximation | `bug` | `CMakeLists.txt`, `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/tests/spec-engine.spec.mjs`, `docs/groove-spec-parameters.md` | A browser test loads such a file, reads the refusal and then plays; the conformance test covers every case that performs | `open` |
+| PS27 | A file of 32 KB with a pattern name of 16,000 characters runs the browser's engine out of memory, and it never plays again. groove-spec `v2.1.0` limits a name to 128 characters. It also reads version 2, so the declaration and the conformance test have to say what Poly does with it. Added on 2026-12-24 | groove-spec-performance: Declared capabilities, Refusal instead of approximation | `bug` | `CMakeLists.txt`, `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/tests/spec-engine.spec.mjs`, `docs/groove-spec-parameters.md` | A browser test loads such a file, reads the refusal and then plays; the conformance test covers every case that performs | `done` |
 
 ### Slice M003/S01 — The plugin loads the same file with the same result
 

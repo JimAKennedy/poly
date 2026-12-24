@@ -133,6 +133,8 @@ TEST(GrooveSpec, DeclaresTheEnginesLimits) {
     EXPECT_EQ(capabilities.maxLanes, std::int64_t{poly::kMaxLanes});
     EXPECT_EQ(capabilities.maxPeriod, std::int64_t{poly::kMaxSteps});
     EXPECT_TRUE(capabilities.accent);
+    EXPECT_EQ(capabilities.accentLevels, 1);
+    EXPECT_FALSE(capabilities.arrangement);
     const std::set<std::string> versionOne = {"euclid",    "residue",    "cells",  "fixed", "union",
                                               "intersect", "complement", "rotate", "ref"};
     EXPECT_EQ(capabilities.operators, versionOne);

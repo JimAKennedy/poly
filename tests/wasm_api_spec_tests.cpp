@@ -55,7 +55,7 @@ std::string chainOf(int names) {
 std::vector<std::pair<std::string, std::string>> refusedDocuments() {
     return {
         {"malformed", "{"},
-        {"unsupported", R"({"schemaVersion":2,"ensemble":{"lanes":{}},"statements":[]})"},
+        {"unsupported", R"({"schemaVersion":3,"ensemble":{"lanes":{}},"statements":[]})"},
         {"invalid-argument", plays(R"({"euclid":[9,8]})")},
         {"unknown-name", plays(R"({"ref":"nobody"})")},
         {"circular-name", plays(R"({"ref":"x"})", R"("x":{"ref":"y"},"y":{"ref":"x"})")},

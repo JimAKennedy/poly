@@ -4,13 +4,13 @@ class: gated
 
 # How Poly plays groove-spec
 
-Status: current (2026-12-23).
+Status: current (2026-12-24), with groove-spec `v2.1.0`.
 
 [groove-spec](https://github.com/JimAKennedy/groove-spec) is a language for writing down a
 groove's rhythm. This page says which Poly parameter performs each of its ideas. It is for
 people changing the engine or the loader.
 
-## What version 1 needs
+## What a document needs
 
 | In the document | In Poly |
 |---|---|
@@ -20,6 +20,7 @@ people changing the engine or the loader.
 | Its period, reduced | `cycle.steps` and `fixedPatternLength` |
 | Its hits | `fixedPattern`, on a lane with `timeline` on |
 | Its accents | `accents`, at full strength. Plain hits play at velocity 80, accented ones at about 108 |
+| A meter, from version 2 | Nothing. A meter changes no hit. An accent may name one of its levels, and then plays as any other accent |
 
 A document with no lanes loads as one lane, switched off.
 
@@ -41,10 +42,14 @@ document that needs more is refused, never approximated.
 | Lanes | 8 | `kMaxLanes` |
 | Period | 64 pulses, once reduced | `kMaxSteps` |
 | Pulses | 1/1, 1/2, 1/4, 1/8, 1/16 | The values the plug-in's Subdivision parameter keeps. The engine alone could play others, but they would change when a project was saved and loaded |
-| Operators | All nine of version 1 | Poly plays the result, not the operator |
+| Operators | All nine | Poly plays the result, not the operator |
+| Accent levels | 1 | A lane's accent may be a list, strongest first, from version 2. More than one item needs a loudness for each level, which Poly does not have |
+| Arrangements | None | From version 2, a document may order passages of given lengths. Poly plays one groove that repeats |
 
 A document over 64 KB is refused before it is read, whatever it holds. Reading takes memory in
-proportion to the text, and the browser's engine has 16 MB in all.
+proportion to the text, and the browser's engine has 16 MB in all. That holds only because
+groove-spec limits a name to 128 characters: until `v2.1.0` it did not, and 32 KB with one very
+long name was enough to run the engine out of memory.
 
 ## Every concept, including those later versions may add
 

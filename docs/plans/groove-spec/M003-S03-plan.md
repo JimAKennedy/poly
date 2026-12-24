@@ -8,16 +8,16 @@ capabilities*, *Refusal instead of approximation*
 
 ## Task status
 
-- [ ] 1. The pin moves to `v2.1.0`, and long names are refused
+- [x] 1. The pin moves to `v2.1.0`, and long names are refused
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] The library is pinned at the commit `v2.1.0` names
-- [ ] In the browser, a small file with a very long name is refused with its place, and the
+- [x] The library is pinned at the commit `v2.1.0` names
+- [x] In the browser, a small file with a very long name is refused with its place, and the
       engine still plays
-- [ ] Every groove-spec case that performs either plays exactly in Poly, or is refused for a
+- [x] Every groove-spec case that performs either plays exactly in Poly, or is refused for a
       pulse, a number of accent levels or an arrangement that Poly does not declare
 
 ## Validation

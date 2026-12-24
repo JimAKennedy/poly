@@ -210,7 +210,7 @@ endif()
 include(FetchContent)
 FetchContent_Declare(groovespec
     GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
-    GIT_TAG        3ed9872b5f49bbe7db969b08963bf6f922fa4f2a # v1.0.0
+    GIT_TAG        3998d39593f1bcba069e9cada3b5d83adc9b32cd # v2.1.0
 )
 FetchContent_MakeAvailable(groovespec)
 foreach(_groovespec_target groovespec groovespec_json)
