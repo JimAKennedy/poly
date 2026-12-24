@@ -72,7 +72,7 @@ const LANECONFIG_ROWS = [
   { field: 'rotation', type: 'int', default: 'Rotation default', description: 'Pattern rotation offset', fromRegistry: { family: 'core', offset: 3 } },
   { field: 'probability', type: 'float', default: 'Probability default', description: 'Per-step trigger probability', fromRegistry: { family: 'expr', offset: 0 } },
   { field: 'baseVelocity', type: 'uint8', default: 'Base Velocity default', description: 'Nominal velocity (0–127)', fromRegistry: { family: 'expr', offset: 1 } },
-  { field: 'accents', type: 'AccentMask', default: 'all false', description: 'Step positions with emphasis', fromRegistry: null },
+  { field: 'accents', type: 'AccentMask', default: 'all 0', description: 'Accent strength of each step, 0 to 1.25', fromRegistry: null },
   { field: 'emphasisProb', type: 'float', default: 'Emphasis default', description: 'Accent expression probability', fromRegistry: { family: 'expr', offset: 2 } },
   { field: 'ghostFloor', type: 'uint8', default: 'Ghost Floor default', description: 'Minimum ghost-note velocity', fromRegistry: { family: 'expr', offset: 3 } },
   { field: 'velocitySpread', type: 'float', default: 'Spread default', description: 'Velocity randomization range', fromRegistry: { family: 'expr', offset: 4 } },
