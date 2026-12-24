@@ -8,17 +8,17 @@
 
 ## Task status
 
-- [ ] 1. An accent button shows its strength and steps through four
+- [x] 1. An accent button shows its strength and steps through four
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] A major and a minor accent look different without relying on colour alone
-- [ ] Mouse and keyboard step an accent through four strengths and off, in the preview and the
+- [x] A major and a minor accent look different without relying on colour alone
+- [x] Mouse and keyboard step an accent through four strengths and off, in the preview and the
       plugin
-- [ ] A loaded strength changes only when a person changes it
-- [ ] The UI guide and the changelog describe the strengths
+- [x] A loaded strength changes only when a person changes it
+- [x] The UI guide and the changelog describe the strengths
 
 ## Validation
 

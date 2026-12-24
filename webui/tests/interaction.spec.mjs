@@ -738,40 +738,86 @@ test.describe('advanced tab — more controls', () => {
   });
 });
 
-test.describe('accent mask', () => {
-  test('accent toggle dispatches setAccent action', async ({ page }) => {
+// The strengths of a groove spec's four accent levels, 1 the strongest. S01's loader raises
+// a hit from velocity 64 to these; spec-load.spec.mjs holds the page to the engine's own.
+const STRENGTHS = [110, 90, 80, 72].map((v) => (v - 64) / (0.6 * 63));
+
+test.describe('accent strengths (groove-spec-v2 M001/S02)', () => {
+  const button = (page, step) => page.locator(`.strip[data-lane="0"] [data-pane="pattern"] [data-acc="${step}"]`);
+  const sent = async (page) =>
+    (await getActions(page)).filter((a) => a.name === 'setAccent').map((a) => a.payload.value);
+  const near = (values) => values.map((v) => expect.closeTo(v, 4));
+  const setAccents = (page, accents) => page.evaluate((values) => {
+    const s = window.PolyMockHost.getState();
+    s.lanes[0].accents = s.lanes[0].accents.map((_, i) => values[i] ?? 0);
+    window.PolyMockHost._pushState();
+  }, accents);
+
+  test('a click steps from off through four strengths and off again', async ({ page }) => {
     await expandStrip(page, 0);
     await clearActions(page);
-    await page.click('.strip[data-lane="0"] [data-pane="pattern"] [data-acc="0"]');
-    const acts = await getActions(page);
-    expect(acts).toContainEqual(
-      expect.objectContaining({ name: 'setAccent', payload: { lane: 0, step: 0, value: 1 } })
-    );
+    const names = [];
+    for (let i = 0; i < 5; i++) {
+      await button(page, 1).click();
+      names.push(await button(page, 1).getAttribute('aria-label'));
+    }
+    expect(await sent(page)).toEqual(near([...STRENGTHS, 0]));
+    expect(names).toEqual([
+      ...[1, 2, 3, 4].map((n) => `Accent step 2, strength ${n} of 4`), 'Accent step 2, off',
+    ]);
   });
 
-  test('accent toggle updates visual state', async ({ page }) => {
+  test('an accent from before there were strengths shows as the strongest', async ({ page }) => {
+    await setAccents(page, [0, 1]);
     await expandStrip(page, 0);
-    const btn = page.locator('.strip[data-lane="0"] [data-pane="pattern"] [data-acc="0"]');
-    await expect(btn).not.toHaveClass(/\bon\b/);
-    await btn.click();
-    await page.waitForTimeout(50);
-    const state = await page.evaluate(() => window.PolyMockHost.getState());
-    expect(state.lanes[0].accents[0]).toBe(1);
+    await clearActions(page);
+    await expect(button(page, 1)).toHaveAttribute('data-level', '1');
+    await button(page, 1).click();
+    expect(await sent(page)).toEqual(near([STRENGTHS[1]]));
   });
 
-  test('accent toggle off removes accent', async ({ page }) => {
-    await page.evaluate(() => {
-      const s = window.PolyMockHost.getState();
-      s.lanes[0].accents[1] = 1;
-      window.PolyMockHost._pushState();
+  for (const how of ['Shift-click', 'Delete', 'Backspace']) {
+    test(`${how} clears an accent at once`, async ({ page }) => {
+      await setAccents(page, [0, STRENGTHS[0]]);
+      await expandStrip(page, 0);
+      await clearActions(page);
+      if (how === 'Shift-click') await button(page, 1).click({ modifiers: ['Shift'] });
+      else await button(page, 1).press(how);
+      expect(await sent(page)).toEqual([0]);
+      await expect(button(page, 1)).toHaveAttribute('data-level', '0');
     });
+  }
+
+  // Every change redraws the whole desk. Without the focus put back, the second press
+  // would reach nothing.
+  for (const key of ['Space', 'Enter']) {
+    test(`${key} steps through every strength without leaving the button`, async ({ page }) => {
+      await expandStrip(page, 0);
+      await button(page, 1).focus();
+      await clearActions(page);
+      for (let i = 0; i < 5; i++) await page.keyboard.press(key);
+      expect(await sent(page)).toEqual(near([...STRENGTHS, 0]));
+      expect((await getActions(page)).map((a) => a.name)).not.toContain('togglePlay');
+      await expect(button(page, 1)).toBeFocused();
+    });
+  }
+
+  test('a redraw does not move the focus to an accent', async ({ page }) => {
     await expandStrip(page, 0);
-    await clearActions(page);
-    await page.click('.strip[data-lane="0"] [data-pane="pattern"] [data-acc="1"]');
-    const acts = await getActions(page);
-    expect(acts).toContainEqual(
-      expect.objectContaining({ name: 'setAccent', payload: { lane: 0, step: 1, value: 0 } })
-    );
+    await page.locator('#scA').focus();
+    await setAccents(page, [0, 0.5]);
+    await expect(button(page, 1)).toHaveAttribute('data-level', '3');
+    await expect(page.locator('#scA')).toBeFocused();
+  });
+
+  test('a stronger accent is filled higher', async ({ page }) => {
+    await setAccents(page, [...STRENGTHS, 0]);
+    await expandStrip(page, 0);
+    const heights = [];
+    for (let i = 0; i < 5; i++)
+      heights.push(await button(page, i).evaluate((b) => parseFloat(getComputedStyle(b, '::before').height)));
+    expect(heights[4]).toBe(0);
+    for (let i = 0; i < 4; i++) expect(heights[i], `strength ${i + 1}`).toBeGreaterThan(heights[i + 1] + 2);
   });
 });
 

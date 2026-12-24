@@ -50,3 +50,13 @@ owner's behalf. Append only.
 - **Decision:** an accent of strength 1.0, which presets and earlier projects hold, shows as
   strength 1 and is not changed until a person clicks it — **Why:** 1 is the nearest of the four.
   Stepping all the way round then gives the slightly louder strength 1 of a spec.
+
+## 2026-12-24 — executing M001/S02
+
+- **Decision:** the host test sends the editor's message to the audio thread, and not a click
+  through the plugin's page — **Why:** the plan asked for the page, which no test can open without
+  a window.
+- **Decision:** the whole page puts the focus back, not only the open lane — **Why:** every change
+  rebuilds all the lanes, so the button is gone before one lane is drawn.
+- **Decision:** the heights show the strengths, and the numbers are in the tooltip and the name a
+  screen reader speaks — **Why:** a lane can have 64 buttons, too narrow for a number.
