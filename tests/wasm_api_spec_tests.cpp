@@ -19,6 +19,7 @@
 #include "poly/engine.h"
 #include "poly/groove_spec.h"
 #include "poly/piece.h"
+#include "poly/piece_json.h"
 #include "poly/presets.h"
 #include "poly/scene.h"
 #include "poly/state_io.h"
@@ -454,6 +455,23 @@ TEST(WasmSpec, PlaysThePieceOrTheScenes) {
     EXPECT_EQ(poly_piece_chosen(ctx), 0);
     EXPECT_EQ(poly_undo_spec(ctx), 0);
     EXPECT_EQ(rendered(ctx), before);
+    poly_destroy(ctx);
+}
+
+// groove-spec-v2 M003/S02 (GV21). What the preview shows is what the plug-in's page is told.
+TEST(WasmSpec, DescribesThePieceAndWhereItIs) {
+    PolyContext ctx = poly_create();
+    EXPECT_STREQ(poly_piece_json(ctx), "null");
+    EXPECT_STREQ(poly_piece_position_json(ctx, 3.0), R"({"where":"before","entry":0,"pass":0,"ppq":0})");
+    ASSERT_EQ(load(ctx, kArrangement), 1); // 8 quarter notes, then 3.5
+    const auto loaded = poly::loadGroovePiece(kArrangement);
+    EXPECT_EQ(std::string(poly_piece_json(ctx)), poly::pieceToJson(std::get<poly::LoadedPiece>(loaded), ""));
+    poly_set_piece_playback(ctx, 3, 4.0, 1);
+    EXPECT_STREQ(poly_piece_position_json(ctx, 7.5), R"({"where":"before","entry":0,"pass":0,"ppq":0})");
+    EXPECT_STREQ(poly_piece_position_json(ctx, 17.25), R"({"where":"playing","entry":1,"pass":0,"ppq":1.25})");
+    EXPECT_STREQ(poly_piece_position_json(ctx, 20.0), R"({"where":"playing","entry":0,"pass":1,"ppq":0.5})");
+    ASSERT_EQ(poly_undo_spec(ctx), 1);
+    EXPECT_STREQ(poly_piece_json(ctx), "null");
     poly_destroy(ctx);
 }
 

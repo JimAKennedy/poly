@@ -103,6 +103,10 @@
     lanes: [],
     presets: [],
     noteMap: identityNoteMap(),
+    // groove-spec-v2 M003/S02: the piece, whether it plays, and where it starts.
+    piece: null,
+    plays: 'scenes',
+    pieceStart: { bar: 1, ppq: 0, repeat: false },
     // Flips to true once the sample manifest has been fetched and decoded (or
     // has permanently fallen back to synth on manifest failure). UI gates the
     // Play button on this so a user gesture can't outrun decodeAudioData —
@@ -291,6 +295,7 @@
       humanize: Module._poly_macro_value(engineCtx, 5),
     };
     state.seed = Number(Module._poly_seed(engineCtx));
+    state.plays = playsPiece() ? 'piece' : 'scenes';
   }
 
   const emitState = () => {
@@ -883,7 +888,7 @@
           const vel = Module.HEAPF64[off + 2]; // [0, 1] float
           const laneIdx = Module.HEAPF64[off + 5] | 0;
           const inPiece = playsPiece();
-          const lane = inPiece ? { name: pieceNames[laneIdx] || '' } : state.lanes[laneIdx];
+          const lane = inPiece ? { name: state.piece.laneNames[laneIdx] || '' } : state.lanes[laneIdx];
           if (!lane) continue;
           const when = Math.max(
             ctx.currentTime + 0.001,
@@ -1184,6 +1189,8 @@
         return { ph: (t8 / cyc) % 1, step, driftOffset: drift };
       }),
     };
+    if (state.plays === 'piece')
+      frame.piece = JSON.parse(Module.UTF8ToString(Module._poly_piece_position_json(engineCtx, t8 / 2)));
     frameSubs.forEach((cb) => cb(frame));
     requestAnimationFrame(pump);
   }
@@ -1398,9 +1405,9 @@
   // whether it loads and keeps the groove it replaced; this side keeps what only the
   // page knows about that scene, which is its lane labels and its preset's name.
   let specUndoLabels = null;
-  // groove-spec-v2 M003/S01: the names of the piece's lanes, apart from the scenes' own.
-  let pieceNames = [];
-  let undoPieceNames = [];
+  // groove-spec-v2 M003: what the piece is called, which only the page knows.
+  let pieceLabel = '';
+  let undoPieceLabel = '';
 
   function playsPiece() {
     return !!Module && !!Module._poly_piece_loaded(engineCtx) && !!Module._poly_piece_chosen(engineCtx);
@@ -1436,6 +1443,21 @@
   function specResult(actionName, ok, detail) {
     const result = { ok, action: actionName, name: '', scene: '', piece: false, laneNames: [], notices: [], refusals: [], ...detail };
     window.dispatchEvent(new CustomEvent('polySpecResult', { detail: result }));
+  }
+
+  // The piece as the page shows it. Read when it changes: it is long.
+  function readPiece() {
+    state.piece = JSON.parse(Module.UTF8ToString(Module._poly_piece_json(engineCtx)));
+    if (state.piece) state.piece.label = pieceLabel;
+  }
+
+  // Where the piece starts and whether it repeats, in the engine that is edited and the one
+  // that is heard. A song is always in 4/4 here.
+  function setPiecePlayback(bar, repeat) {
+    const start = Math.min(9999, Math.max(1, Math.trunc(bar) || 1));
+    state.pieceStart = { bar: start, ppq: (start - 1) * 4, repeat };
+    Module._poly_set_piece_playback(engineCtx, start, 4, repeat ? 1 : 0);
+    if (playbackCtx) Module._poly_set_piece_playback(playbackCtx, start, 4, repeat ? 1 : 0);
   }
 
   // The scene has changed, or the piece if it is -1: give it to the playing engine,
@@ -1479,10 +1501,11 @@
     const scene = Module._poly_spec_undo_scene(engineCtx);
     const notices = list(Module._poly_spec_notice_count(engineCtx), (i) => text(Module._poly_spec_notice(engineCtx, i)));
     if (scene < 0) {
-      undoPieceNames = pieceNames;
-      pieceNames = list(8, (i) => text(Module._poly_spec_lane_name(engineCtx, i))).filter(Boolean);
+      undoPieceLabel = pieceLabel;
+      pieceLabel = name.replace(/\.[^.]*$/, '') || 'Groove spec';
+      readPiece();
       specSceneChanged(scene);
-      specResult('load', true, { name, piece: true, laneNames: pieceNames, notices });
+      specResult('load', true, { name, piece: true, laneNames: state.piece.laneNames, notices });
       return;
     }
     const names = list(Module._poly_active_lane_count(engineCtx),
@@ -1509,7 +1532,8 @@
       return;
     }
     if (scene < 0) {
-      pieceNames = undoPieceNames;
+      pieceLabel = undoPieceLabel;
+      readPiece();
       specSceneChanged(scene);
       specResult('undo', true, { piece: true });
       return;
@@ -1629,9 +1653,21 @@
         // state.lanes; queue a rebuild for immediately after.
         activateLabelsForScene(state.scene, state.morph);
         needsSampleRebuild = true;
+        forBoth((c) => Module._poly_choose_piece(c, 0)); // a person who picks a scene wants to hear it
         console.info(`[wasm-host] scene → ${state.scene}`);
         break;
       }
+      case 'choosePiece':
+        if (!state.piece) return;
+        forBoth((c) => Module._poly_choose_piece(c, 1));
+        needsSampleRebuild = true;
+        break;
+      case 'setPieceStart':
+        setPiecePlayback(payload.bar, state.pieceStart.repeat);
+        break;
+      case 'setPieceRepeat':
+        setPiecePlayback(state.pieceStart.bar, !!payload.on);
+        break;
       case 'chainAddEntry':
         // M044 S07: mirror the JS shadow into the engine so playback picks up
         // the new entry. kMaxChainEntries = 16 on the engine side.

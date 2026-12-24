@@ -159,6 +159,11 @@ POLY_EXPORT int poly_piece_chosen(PolyContext ctx);
 POLY_EXPORT void poly_choose_piece(PolyContext ctx, int chosen);
 POLY_EXPORT void poly_set_piece_playback(PolyContext ctx, int startBar, double barPpq, int repeat);
 POLY_EXPORT void poly_copy_piece(PolyContext dst, PolyContext src);
+// What the page shows of it, as the plugin's page is told: pieceToJson() without a label,
+// and piecePositionToJson() at a song position in quarter notes. The text is valid until the
+// next call of either.
+POLY_EXPORT const char* poly_piece_json(PolyContext ctx);
+POLY_EXPORT const char* poly_piece_position_json(PolyContext ctx, double songPpq);
 
 #ifdef __cplusplus
 }

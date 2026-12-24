@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -19,6 +20,7 @@
 #include "poly/macro.h"
 #include "poly/midi_reader.h"
 #include "poly/piece.h"
+#include "poly/piece_json.h"
 #include "poly/presets.h"
 #include "poly/sanitize.h"
 #include "poly/scene.h"
@@ -61,6 +63,7 @@ struct Context {
     poly::SpecOutcome spec{};
     // groove-spec-v2 M003/S01: the piece, shared with a context it is copied to.
     poly::LoadedPiece piece;
+    std::string pieceText;
 
     const poly::SpecRefusal* refusal(int index) const {
         if (index < 0 || static_cast<size_t>(index) >= spec.refusals.size())
@@ -1065,6 +1068,21 @@ void poly_copy_piece(PolyContext dst, PolyContext src) {
     const auto* from = static_cast<const Context*>(src);
     to->piece = from->piece;
     to->scenes.piece = from->scenes.piece;
+}
+
+const char* poly_piece_json(PolyContext ctx) {
+    auto* c = static_cast<Context*>(ctx);
+    c->pieceText = poly::pieceToJson(c->piece, "");
+    return c->pieceText.c_str();
+}
+
+const char* poly_piece_position_json(PolyContext ctx, double songPpq) {
+    auto* c = static_cast<Context*>(ctx);
+    poly::PiecePosition position;
+    if (c->piece.piece)
+        position = poly::piecePositionAt(*c->piece.piece, c->scenes.piece.playback, songPpq);
+    c->pieceText = poly::piecePositionToJson(position);
+    return c->pieceText.c_str();
 }
 
 void poly_copy_scene(PolyContext dst, PolyContext src, int scene) {
