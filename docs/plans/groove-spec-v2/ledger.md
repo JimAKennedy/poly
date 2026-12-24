@@ -99,7 +99,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 **Validation:** format, unit, engine-isolation, rt-safety, webui-e2e, doc-discipline
 **Plan:** M002-S01-plan.md
 **Evidence:** evidence/M002-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
@@ -107,7 +107,7 @@ pulse 0, at sixteenths 0, 128 and 320.
       or every reason it cannot
 - [x] Nine passages, 65 entries and a piece over the greatest length are each refused with the
       need and the limit
-- [ ] A piece at every limit loads in the browser's engine, which still renders afterwards
+- [x] A piece at every limit loads in the browser's engine, which still renders afterwards
 - [x] A person who loads an arrangement is still told that Poly does not play one
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
@@ -115,7 +115,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 | GV05 | The loader reads a performance's lanes and ignores its passages and arrangement | groove-spec-arrangements: Exact arrangement | `capability` | `engine/include/poly/`, `engine/src/groove_spec.cpp`, `tests/` | A test loads the README's piece and compares its passages, starts and lengths with groove-spec's | `done` |
 | GV06 | groove-spec's declaration says whether an engine performs arrangements and not how many passages, entries or bars it holds, so Poly has to check them | groove-spec-arrangements: Stated limits | `capability` | the loader, `docs/groove-spec-parameters.md` | Tests meet each limit and pass it by one | `done` |
 | GV07 | Notes and names are given out once for a whole groove. In a piece they have to agree across passages | groove-spec-arrangements: A lane is one lane throughout | `capability` | the loader | A test loads a lane into two passages and finds one note and one name | `done` |
-| GV08 | Eight grooves are about 150 KB, in a browser engine whose memory cannot grow | Vision: Decision 9 | `coverage` | `webui/tests/spec-engine.spec.mjs` | The browser test loads a piece at the limits and then renders; the evidence records peak memory | `open` |
+| GV08 | Eight grooves are about 150 KB, in a browser engine whose memory cannot grow | Vision: Decision 9 | `coverage` | `webui/tests/spec-engine.spec.mjs` | The browser test loads a piece at the limits and then renders; the evidence records peak memory | `done` |
 
 ### Slice M002/S02 — The piece renders exactly from any position
 

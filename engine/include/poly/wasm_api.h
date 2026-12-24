@@ -132,6 +132,10 @@ POLY_EXPORT int poly_chain_entry_bars(PolyContext ctx, int index);
 // names, notices and refusals are those of the last load, and their text is valid
 // until the next one. An index out of range gives "" or 0.
 POLY_EXPORT int poly_load_spec(PolyContext ctx, const uint8_t* data, int size);
+// Loads a document with an arrangement as the engine's piece, which replaces the one
+// before. Returns 1, or 0 when it was refused and nothing changed. The functions below
+// report on this as on poly_load_spec. Nothing plays the piece yet.
+POLY_EXPORT int poly_load_piece(PolyContext ctx, const uint8_t* data, int size);
 POLY_EXPORT int poly_spec_max_bytes();
 POLY_EXPORT const char* poly_spec_lane_name(PolyContext ctx, int lane);
 POLY_EXPORT int poly_spec_notice_count(PolyContext ctx);
