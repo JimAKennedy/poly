@@ -509,6 +509,19 @@ void PolyTestHost::injectAccentMask(int laneIndex, const std::array<float, poly:
     msg->release();
 }
 
+void PolyTestHost::injectScene(int scene, const void* groove, size_t size) {
+    if (!processor_)
+        return;
+    auto* msg = new HostMessage; // ownership-transfer to local refcount
+    msg->setMessageID("SceneUpdate");
+    if (auto* attrs = msg->getAttributes()) {
+        attrs->setInt("scene", scene);
+        attrs->setBinary("groove", groove, static_cast<uint32>(size));
+    }
+    processor_->notify(msg);
+    msg->release();
+}
+
 bool PolyTestHost::feedComponentState(const poly::SceneState& scene) {
     if (!controller_)
         return false;
@@ -635,6 +648,7 @@ PolyTestHost::HandshakeDropSnapshot PolyTestHost::handshakeDrops() const {
     snap.microTiming = c.microTiming.load(std::memory_order_relaxed);
     snap.envelope = c.envelope.load(std::memory_order_relaxed);
     snap.accentMask = c.accentMask.load(std::memory_order_relaxed);
+    snap.scene = c.scene.load(std::memory_order_relaxed);
     return snap;
 }
 
@@ -651,6 +665,7 @@ PolyTestHost::HandshakeAppliedSnapshot PolyTestHost::handshakeApplied() const {
     snap.microTiming = c.microTiming.load(std::memory_order_relaxed);
     snap.envelope = c.envelope.load(std::memory_order_relaxed);
     snap.accentMask = c.accentMask.load(std::memory_order_relaxed);
+    snap.scene = c.scene.load(std::memory_order_relaxed);
     return snap;
 }
 

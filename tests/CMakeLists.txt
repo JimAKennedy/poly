@@ -151,6 +151,7 @@ endif()
 if(NOT POLY_ENGINE_ONLY)
     add_executable(poly_host_tests
         host/host_tests.cpp
+        host/scene_update_tests.cpp
         host/poly_test_host.cpp
         ${CMAKE_SOURCE_DIR}/plugin/source/processor.cpp
         ${CMAKE_SOURCE_DIR}/plugin/source/controller_base.cpp

@@ -44,6 +44,10 @@ public:
     void sendMicroTiming(int laneIndex);
     void sendEnvelopeUpdate(int laneIndex, int envelopeIndex);
     void sendAccentMask(int laneIndex);
+    // Sends all of a scene, 0 for A and 1 for B. The audio thread swaps it in between two
+    // blocks, so nothing plays half of it. Use it to replace a groove: the functions above
+    // are for one edit, and each has room for one waiting message only.
+    void sendScene(int scene);
 
     bool hasPendingSmf() const { return !pendingSmfData_.empty(); }
     std::vector<uint8_t> consumeSmfData() { return std::move(pendingSmfData_); }

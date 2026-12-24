@@ -581,4 +581,19 @@ void PolyControllerBase::sendAccentMask(int laneIndex) {
     }
 }
 
+void PolyControllerBase::sendScene(int scene) {
+    if (scene < 0 || scene > 1)
+        return;
+    if (auto* msg = allocateMessage()) {
+        msg->setMessageID("SceneUpdate");
+        if (auto* attrs = msg->getAttributes()) {
+            const GrooveState& groove = scene == 1 ? cachedState_.sceneB : cachedState_.sceneA;
+            attrs->setInt("scene", scene);
+            attrs->setBinary("groove", &groove, static_cast<Steinberg::uint32>(sizeof(groove)));
+        }
+        sendMessage(msg);
+        msg->release();
+    }
+}
+
 } // namespace poly

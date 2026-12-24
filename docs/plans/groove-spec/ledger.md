@@ -225,7 +225,7 @@ and finds it in the project when they come back.
 **Validation:** format, unit, rt-safety, webui-e2e, guards, doc-discipline
 **Plan:** M003-S01-plan.md
 **Evidence:** evidence/M003-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

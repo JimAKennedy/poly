@@ -575,6 +575,42 @@ void PolyProcessor::outputParameterFeedback(Steinberg::Vst::ProcessData& data, c
     }
 }
 
+void PolyProcessor::takeState() {
+    if (stateSlot_.consume([this](const PendingState& p) {
+            sceneState_ = p.scenes;
+            sceneNumbers_.fill(p.number);
+        }))
+        handshakeApplied_.state.fetch_add(1, std::memory_order_relaxed);
+}
+
+void PolyProcessor::takeScenes() {
+    takeState();
+    for (std::size_t i = 0; i < sceneSlots_.size(); ++i) {
+        if (!sceneSlots_[i].consume([this, i](const PendingScene& p) {
+                // A project can have arrived since the line above. If it was sent before this
+                // scene, it can be seen by now, and belongs underneath.
+                takeState();
+                if (p.number <= sceneNumbers_[i])
+                    return;
+                (i == 1 ? sceneState_.sceneB : sceneState_.sceneA) = p.groove;
+                sceneNumbers_[i] = p.number;
+                // The macros of the groove that has gone must not glide into this one.
+                if ((sceneState_.select == SceneSelect::B) == (i == 1))
+                    macroSmoother_.initialized = false;
+            }))
+            continue;
+        handshakeApplied_.scene.fetch_add(1, std::memory_order_relaxed);
+    }
+}
+
+GrooveState* PolyProcessor::sceneForEdit(uint32_t number) {
+    takeScenes(); // whatever was sent before the edit goes underneath it
+    const bool isB = sceneState_.select == SceneSelect::B;
+    if (number < sceneNumbers_[isB ? 1 : 0])
+        return nullptr;
+    return isB ? &sceneState_.sceneB : &sceneState_.sceneA;
+}
+
 Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData& data) {
     if (data.numOutputs > 0) {
         for (Steinberg::int32 ch = 0; ch < data.outputs[0].numChannels; ++ch) {
@@ -601,7 +637,7 @@ Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData
         }
     }
 
-    // M046 S03 P4 / M031 S01: drain all seven host→RT handshake slots. `consume()`
+    // M046 S03 P4 / M031 S01: drain the host→RT handshake slots. `consume()`
     // swaps the reader's private buffer into the triple-buffer mailbox and applies
     // the freshly-taken slot in place; the permutation invariant guarantees the
     // writer never targets that slot, so the reader either applies one publish or
@@ -609,25 +645,31 @@ Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData
     // writer's next commit. Drops are surfaced via handshakeDrops_ on the writer
     // side; applied counters (T03) bump here on every successful consume so the
     // "no silent loss" invariant `issued == applied + drops` is directly testable.
-    if (stateSlot_.consume([this](const SceneState& s) { sceneState_ = s; }))
-        handshakeApplied_.state.fetch_add(1, std::memory_order_relaxed);
+    takeScenes();
     if (noteMapSlot_.consume([this](const NoteMap& nm) { sceneState_.noteMap = nm; }))
         handshakeApplied_.noteMap.fetch_add(1, std::memory_order_relaxed);
-    auto& activeScene = (sceneState_.select == SceneSelect::B) ? sceneState_.sceneB : sceneState_.sceneA;
-    if (cellSizesSlot_.consume(
-            [&activeScene](const PendingCellSizes& p) { activeScene.lanes[p.laneIndex].cellSizes = p.sizes; }))
+    if (cellSizesSlot_.consume([this](const PendingCellSizes& p) {
+            if (auto* scene = sceneForEdit(p.after))
+                scene->lanes[p.laneIndex].cellSizes = p.sizes;
+        }))
         handshakeApplied_.cellSizes.fetch_add(1, std::memory_order_relaxed);
-    if (timelineSlot_.consume([&activeScene](const PendingTimelinePattern& p) {
-            auto& lane = activeScene.lanes[p.laneIndex];
-            lane.fixedPattern = p.pattern;
-            lane.fixedPatternLength = p.patternLength;
+    if (timelineSlot_.consume([this](const PendingTimelinePattern& p) {
+            if (auto* scene = sceneForEdit(p.after)) {
+                scene->lanes[p.laneIndex].fixedPattern = p.pattern;
+                scene->lanes[p.laneIndex].fixedPatternLength = p.patternLength;
+            }
         }))
         handshakeApplied_.timeline.fetch_add(1, std::memory_order_relaxed);
-    if (microTimingSlot_.consume(
-            [&activeScene](const PendingMicroTiming& p) { activeScene.lanes[p.laneIndex].microTimingMs = p.timingMs; }))
+    if (microTimingSlot_.consume([this](const PendingMicroTiming& p) {
+            if (auto* scene = sceneForEdit(p.after))
+                scene->lanes[p.laneIndex].microTimingMs = p.timingMs;
+        }))
         handshakeApplied_.microTiming.fetch_add(1, std::memory_order_relaxed);
-    if (envelopeSlot_.consume([&activeScene](const PendingEnvelope& p) {
-            auto& lane = activeScene.lanes[p.laneIndex];
+    if (envelopeSlot_.consume([this](const PendingEnvelope& p) {
+            auto* scene = sceneForEdit(p.after);
+            if (!scene)
+                return;
+            auto& lane = scene->lanes[p.laneIndex];
             // E1 parity (M049 S01, wasm_api.cpp poly_action_set_envelope): clear any
             // gap slots [envelopeCount, envelopeIndex) inactive before growing the
             // count. EnvelopeAssign{} defaults to active=true, so skipping this would
@@ -643,8 +685,10 @@ Steinberg::tresult PLUGIN_API PolyProcessor::process(Steinberg::Vst::ProcessData
                 lane.envelopeCount = p.envelopeIndex + 1;
         }))
         handshakeApplied_.envelope.fetch_add(1, std::memory_order_relaxed);
-    if (accentMaskSlot_.consume(
-            [&activeScene](const PendingAccentMask& p) { activeScene.lanes[p.laneIndex].accents.steps = p.steps; }))
+    if (accentMaskSlot_.consume([this](const PendingAccentMask& p) {
+            if (auto* scene = sceneForEdit(p.after))
+                scene->lanes[p.laneIndex].accents.steps = p.steps;
+        }))
         handshakeApplied_.accentMask.fetch_add(1, std::memory_order_relaxed);
 
     updateTransportContext(data);
@@ -1084,6 +1128,24 @@ Steinberg::tresult PLUGIN_API PolyProcessor::notify(Steinberg::Vst::IMessage* me
         return Steinberg::kResultOk;
     }
 
+    if (Steinberg::FIDStringsEqual(message->getMessageID(), "SceneUpdate")) {
+        if (auto* attrs = message->getAttributes()) {
+            Steinberg::int64 scene = -1;
+            const void* data = nullptr;
+            Steinberg::uint32 size = 0;
+            if (attrs->getInt("scene", scene) == Steinberg::kResultOk && (scene == 0 || scene == 1) &&
+                attrs->getBinary("groove", data, size) == Steinberg::kResultOk && size == sizeof(GrooveState)) {
+                auto& slot = sceneSlots_[static_cast<std::size_t>(scene)];
+                const int32_t idx = slot.writeSlot();
+                std::memcpy(&slot.slots[idx].groove, data, size);
+                slot.slots[idx].number = ++wholesSent_;
+                if (slot.commit(idx))
+                    handshakeDrops_.scene.fetch_add(1, std::memory_order_relaxed);
+            }
+        }
+        return Steinberg::kResultOk;
+    }
+
     if (Steinberg::FIDStringsEqual(message->getMessageID(), "CellSizesUpdate")) {
         if (auto* attrs = message->getAttributes()) {
             Steinberg::int64 laneIndex = 0;
@@ -1094,6 +1156,7 @@ Steinberg::tresult PLUGIN_API PolyProcessor::notify(Steinberg::Vst::IMessage* me
                 laneIndex < kMaxLanes && size == sizeof(PendingCellSizes::sizes)) {
                 const int32_t idx = cellSizesSlot_.writeSlot();
                 auto& payload = cellSizesSlot_.slots[idx];
+                payload.after = wholesSent_;
                 payload.laneIndex = static_cast<int>(laneIndex);
                 std::memcpy(payload.sizes.data(), data, size);
                 if (cellSizesSlot_.commit(idx))
@@ -1115,6 +1178,7 @@ Steinberg::tresult PLUGIN_API PolyProcessor::notify(Steinberg::Vst::IMessage* me
                 laneIndex < kMaxLanes && size == sizeof(PendingTimelinePattern::pattern)) {
                 const int32_t idx = timelineSlot_.writeSlot();
                 auto& payload = timelineSlot_.slots[idx];
+                payload.after = wholesSent_;
                 payload.laneIndex = static_cast<int>(laneIndex);
                 payload.patternLength = static_cast<int>(patLen);
                 std::memcpy(payload.pattern.data(), data, size);
@@ -1135,6 +1199,7 @@ Steinberg::tresult PLUGIN_API PolyProcessor::notify(Steinberg::Vst::IMessage* me
                 laneIndex < kMaxLanes && size == sizeof(PendingMicroTiming::timingMs)) {
                 const int32_t idx = microTimingSlot_.writeSlot();
                 auto& payload = microTimingSlot_.slots[idx];
+                payload.after = wholesSent_;
                 payload.laneIndex = static_cast<int>(laneIndex);
                 std::memcpy(payload.timingMs.data(), data, size);
                 if (microTimingSlot_.commit(idx))
@@ -1158,6 +1223,7 @@ Steinberg::tresult PLUGIN_API PolyProcessor::notify(Steinberg::Vst::IMessage* me
                 size == sizeof(PendingEnvelope::envelope)) {
                 const int32_t idx = envelopeSlot_.writeSlot();
                 auto& payload = envelopeSlot_.slots[idx];
+                payload.after = wholesSent_;
                 payload.laneIndex = static_cast<int>(laneIndex);
                 payload.envelopeIndex = static_cast<int>(envIdx);
                 std::memcpy(&payload.envelope, data, size);
@@ -1180,6 +1246,7 @@ Steinberg::tresult PLUGIN_API PolyProcessor::notify(Steinberg::Vst::IMessage* me
                 laneIndex < kMaxLanes && size == sizeof(PendingAccentMask::steps)) {
                 const int32_t idx = accentMaskSlot_.writeSlot();
                 auto& payload = accentMaskSlot_.slots[idx];
+                payload.after = wholesSent_;
                 payload.laneIndex = static_cast<int>(laneIndex);
                 std::memcpy(payload.steps.data(), data, size);
                 if (accentMaskSlot_.commit(idx))
@@ -1262,8 +1329,9 @@ Steinberg::tresult PLUGIN_API PolyProcessor::setState(Steinberg::IBStream* state
     // Two back-to-back setState calls with no process() between now count the
     // displaced publish via handshakeDrops_.state instead of silently overwriting.
     const int32_t idx = stateSlot_.writeSlot();
-    if (!readSceneState(read, stateSlot_.slots[idx]))
+    if (!readSceneState(read, stateSlot_.slots[idx].scenes))
         return Steinberg::kResultFalse;
+    stateSlot_.slots[idx].number = ++wholesSent_;
     if (stateSlot_.commit(idx))
         handshakeDrops_.state.fetch_add(1, std::memory_order_relaxed);
     return Steinberg::kResultOk;
