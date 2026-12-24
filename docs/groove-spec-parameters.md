@@ -79,6 +79,17 @@ groove-spec declaration cannot state them, so the loader checks them itself:
 | Entries | 64 | `too-many-entries` |
 | Length | 4,096 whole notes | `too-long` |
 
+`renderPiece()` gives the notes of one audio block. Each entry is rendered in its own time, so its
+patterns start at pulse 0 and are cut off at its end. The result depends on the song position and
+on nothing before it. `PiecePlayback` says where the piece starts and whether it repeats:
+
+- **The start** is a bar, with the length of a bar when it was chosen. It does not move when the
+  time signature changes later.
+- **At its end** a piece stops, or starts again exactly there.
+
+Of the 31 groove-spec cases with an arrangement, 23 render exactly. Three are longer than Poly
+plays, and five use a pulse it does not have.
+
 A document over 64 KB is refused before it is read, whatever it holds. Reading takes memory in
 proportion to the text, and the browser's engine has 16 MB in all. That holds only because
 groove-spec limits a name to 128 characters: until `v2.1.0` it did not, and 32 KB with one very

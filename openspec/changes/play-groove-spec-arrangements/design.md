@@ -27,6 +27,10 @@ Confirmed by the owner on 2026-12-24:
 - **A piece starts at a chosen bar**, bar 1 unless changed.
 - **At most 8 passages and 64 entries.** groove-spec's declaration cannot state these.
 - **A piece can be exported as MIDI**, whole.
+- **The greatest length is 4,096 whole notes**, over two hours at 120 beats a minute.
+- **The start stays where it was put.** What is stored is the bar and the length of a bar when it
+  was chosen, so a later change of time signature does not move the piece. A host tells a plugin
+  the time signature of the moment and not those before it.
 
 Proposed, and confirmed when the milestone that needs each is planned:
 
@@ -34,7 +38,6 @@ Proposed, and confirmed when the milestone that needs each is planned:
   would turn saved automation for scene B into Morph.
 - **Loading a piece chooses it. Loading a groove chooses the scenes** and leaves the piece
   loaded.
-- **The greatest length is 4,096 whole notes**, over two hours at 120 beats a minute.
 
 ## Risks / Trade-offs
 
@@ -42,6 +45,7 @@ Proposed, and confirmed when the milestone that needs each is planned:
   about 150 KB more, so they must stay out of that copy.
 - **The browser's engine has its own copy of the chain logic.** A piece's position has to be
   worked out in one place that every host calls.
-- **Memory in the browser is fixed at 16 MB.** A piece at the limits is measured in it.
-- **A start bar counts the host's bars.** A project that changes time signature has no
-  single bar length. The design of M002 settles what is stored.
+- **Memory in the browser is fixed at 16 MB.** A piece at the limits takes under 1 MB of it, and
+  the work of reading an arrangement is bounded so that no document can take it all.
+- **A start chosen in one time signature does not line up in another.** A person who changes the
+  project's time signature chooses the bar again.

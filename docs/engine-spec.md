@@ -528,6 +528,17 @@ struct SceneChainConfig {
 
 `SceneChainState::update(config, ppqPosition)` returns the current `SceneSelect` for a given PPQ, advancing at bar boundaries. Used by both the plugin processor and the WASM host so chain playback matches between DAW and site.
 
+### Piece
+
+A groove-spec arrangement in memory: up to 8 `GrooveState` passages and up to 64 entries, each with
+a start and a length in quarter notes. It is separate from `SceneState` and is not serialized. No
+host plays one yet.
+
+`renderPiece(tc, piece, playback, out)` is a pure function of its arguments. For each entry that the
+block touches it calls `Engine::renderRange()` in the entry's own time, then keeps the notes whose
+song position lies in the block. It allocates nothing and is safe on the audio thread. See
+[How Poly plays groove-spec](groove-spec-parameters.md#pieces).
+
 ## Enum Reference
 
 ### Role (Lane Semantics)
@@ -558,6 +569,9 @@ struct SceneChainConfig {
 | kMaxEventsPerBlock | 256 | Bounded note-output buffer |
 | kMaxEmissionsPerBlock | 512 | Bounded classification stream (each step may emit) |
 | kMaxChainEntries | 16 | Bounded scene chain length |
+| kMaxPassages | 8 | A piece is about 150 KB at this size |
+| kMaxPieceEntries | 64 | Bounded piece, one block of fixed size |
+| kMaxPieceWholeNotes | 4096 | Over two hours at 120 BPM |
 
 ## Related Subsystems
 

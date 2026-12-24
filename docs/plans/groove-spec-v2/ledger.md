@@ -123,7 +123,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 **Validation:** format, unit, engine-isolation, rt-safety, doc-discipline
 **Plan:** M002-S02-plan.md
 **Evidence:** evidence/M002-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
@@ -132,7 +132,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 - [x] Random block sizes and random starting points give the notes that one pass from the start
       gives, with repeat off and on
 - [x] The test fails when an entry's start, a cut-off or one accent is altered
-- [ ] groove-spec has an issue for anything awkward found, its undeclared limits included
+- [x] groove-spec has an issue for anything awkward found, its undeclared limits included
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
@@ -140,7 +140,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 | GV10 | The scene chain starts from wherever playback began and changes only between blocks. A piece must do neither | groove-spec-arrangements: The song position decides | `capability` | `engine/src/`, `tests/` | A property test over random blocks and starts, seen red with the change of entry delayed to a block's edge | `done` |
 | GV11 | A piece needs a start other than the song's own | groove-spec-arrangements: A chosen start | `capability` | `engine/src/`, `tests/` | A test starts a piece at bar 3, in 4/4 and in 7/8, and finds silence and then the first entry | `done` |
 | GV12 | The language leaves the end to the engine | groove-spec-arrangements: The end of a piece | `capability` | `engine/src/`, `tests/` | Tests render past the end with repeat off and on, for a piece whose length is not whole bars | `done` |
-| GV13 | groove-spec has no way to declare limits on passages, entries or length | Vision: Traps | `docs` | an issue in groove-spec | The evidence links the issue | `open` |
+| GV13 | groove-spec has no way to declare limits on passages, entries or length | Vision: Traps | `docs` | an issue in groove-spec | The evidence links the issue | `done` |
 
 ## Milestone M003 — A person loads and follows a piece
 

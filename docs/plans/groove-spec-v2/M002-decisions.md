@@ -23,3 +23,12 @@ owner's behalf. Append only.
   state? — **A:** Yes, with the memory finding if it belongs there.
 - **Decision:** `renderPiece()` gives notes and not the display's emissions — **Why:** no interface
   shows a piece until M003, which decides what it needs.
+
+## 2026-12-24 — executing M002
+
+- **Decision:** `docs/testing-strategy.md` is declared not affected by the new test files — **Why:**
+  the rule that asks says that a file added to an existing test binary changes no category.
+- **Decision:** `renderPiece()` returns at once for a piece in which nothing can sound — **Why:** a
+  test found that repeating a very short silent passage held the renderer for seconds.
+- **Decision:** the groove-spec issue also asks that a performance list the document's lanes —
+  **Why:** Poly has to read the text twice to keep them in order.
