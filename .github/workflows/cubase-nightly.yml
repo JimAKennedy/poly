@@ -37,7 +37,8 @@ on:
           single red dispatch can turn every M004 spec red at once --
           s01-perturb-state, s02-malformed-preset,
           s03-accumulated-phase, s04-skip-reattach, s05-shared-state,
-          s06-perturb-capture, s07-flatten-lane -- and the spec that reads it
+          s06-perturb-capture, s07-flatten-lane, and ps25-move-hit for
+          the groove-spec one -- and the spec that reads it
           must FAIL. Each spec perturbs what it asserts against, never the
           plugin: a knob that changed shipped behaviour under an environment
           variable would be one that could be set in production.
@@ -630,6 +631,26 @@ jobs:
           ./scripts/cubase/run-session-spec.ps1 -Name s01
           -Spec session-recall.spec.ts -Mode reopen
           -FixtureCpr "${{ env.POLY_ARTIFACT_DIR }}\s01\project\poly-4bar.cpr"
+
+      # groove-spec M003/S02: two sessions on one project, as S01 is.
+      - name: "groove-spec PS25: load a spec and save (own session)"
+        id: groove_save
+        if: ${{ !cancelled() && steps.e2e_deps.outcome == 'success' }}
+        shell: pwsh
+        run: >-
+          ./scripts/cubase/run-session-spec.ps1 -Name groove
+          -Spec groove-spec.spec.ts -Mode save
+          -FixtureCpr "${{ env.POLY_FIXTURE_CPR }}" -CopyFixture
+
+      - name: "groove-spec PS25: reopen it and play (own session)"
+        if: ${{ !cancelled() && steps.groove_save.outcome == 'success' }}
+        shell: pwsh
+        env:
+          POLY_E2E_MUTATE: ${{ inputs.e2e_mutate }}
+        run: >-
+          ./scripts/cubase/run-session-spec.ps1 -Name groove
+          -Spec groove-spec.spec.ts -Mode reopen
+          -FixtureCpr "${{ env.POLY_ARTIFACT_DIR }}\groove\project\poly-4bar.cpr"
 
       # S05 opens its own fixture: two Poly instances, each feeding its own
       # probe (tests/cubase/fixtures/README.md).
