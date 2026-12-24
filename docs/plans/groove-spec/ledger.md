@@ -44,21 +44,21 @@ the notes Poly renders.
 **Plan:** M001-S01-plan.md
 **Validation:** format, unit, engine-isolation, rt-safety, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M001-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The complement of the 40-pulse *Psappha* sieve and of a 16-step son clave, each
+- [x] The complement of the 40-pulse *Psappha* sieve and of a 16-step son clave, each
       played as a fixed pattern, is wrong on no step, by a test seen red on the old code
-- [ ] Every factory preset renders the same events as before the change, at its shipped
+- [x] Every factory preset renders the same events as before the change, at its shipped
       macros and at both ends of density and complexity
-- [ ] `docs/engine-spec.md` says which pattern a complement is taken from, and the
+- [x] `docs/engine-spec.md` says which pattern a complement is taken from, and the
       changelog says which saved projects change
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
 | PS01 | `buildLanePattern` derives a complement from the source's Euclidean settings and ignores its `fixedPattern`. Measured: wrong on 25 of 40 steps for the *Psappha* sieve and 5 of 16 for a son clave | complement-lanes: Complement follows the source's played pattern | `defect` | `engine/src/engine.cpp`, `tests/kotekan_mode_tests.cpp`, `docs/engine-spec.md`, `CHANGELOG.md` | The new tests fail before the fix and pass after, in all three complement modes and with a fixed length that differs from `cycle.steps` | `done` |
-| PS02 | All four complement lanes in the factory presets have a fixed-pattern source. A trial fix changed no event, and nothing in the suite would notice if the real one did | complement-lanes: Agreeing sources are unchanged | `coverage` | `tests/kotekan_mode_tests.cpp` | A test requires each such source's fixed pattern to equal its Euclidean pattern, seen red on an altered source; the evidence records a before-and-after comparison of every preset | `open` |
+| PS02 | All four complement lanes in the factory presets have a fixed-pattern source. A trial fix changed no event, and nothing in the suite would notice if the real one did | complement-lanes: Agreeing sources are unchanged | `coverage` | `tests/kotekan_mode_tests.cpp` | A test requires each such source's fixed pattern to equal its Euclidean pattern, seen red on an altered source; the evidence records a before-and-after comparison of every preset | `done` |
 
 ### Slice M001/S02 — Poly links groove-spec and states what it can play
 

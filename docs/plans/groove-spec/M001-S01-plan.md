@@ -9,17 +9,17 @@ follows the source's played pattern*; *Agreeing sources are unchanged*
 ## Task status
 
 - [x] 1. A complement is taken from the pattern its source plays
-- [ ] 2. The presets are held to sources that agree, and shown unchanged
+- [x] 2. The presets are held to sources that agree, and shown unchanged
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] The complement of the 40-pulse *Psappha* sieve and of a 16-step son clave, each
+- [x] The complement of the 40-pulse *Psappha* sieve and of a 16-step son clave, each
       played as a fixed pattern, is wrong on no step, by a test seen red on the old code
-- [ ] Every factory preset renders the same events as before the change, at its shipped
+- [x] Every factory preset renders the same events as before the change, at its shipped
       macros and at both ends of density and complexity
-- [ ] `docs/engine-spec.md` says which pattern a complement is taken from, and the
+- [x] `docs/engine-spec.md` says which pattern a complement is taken from, and the
       changelog says which saved projects change
 
 ## Validation

@@ -8,6 +8,7 @@
 // complete by construction, so no mutation of a static patch could make either
 // predicate fail.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iterator>
@@ -18,6 +19,7 @@
 #include <gtest/gtest.h>
 
 #include "poly/engine.h"
+#include "poly/euclidean.h"
 #include "poly/presets.h"
 #include "poly/sanitize.h"
 #include "poly/types.h"
@@ -273,4 +275,32 @@ TEST(KotekanMode, CellModesReadTheFixedPattern) {
             EXPECT_EQ(derived.count(step) == 1, expected) << "cell of " << cell << ", step " << step;
         }
     }
+}
+
+// groove-spec M001/S01 (PS02). Every complement lane in the factory presets has a
+// source that plays a fixed pattern. Each of those patterns is the source's own
+// Euclidean one, which is why PS01 changed no preset. A preset edited on one side
+// only would change what its complement plays, and this names the lane.
+TEST(KotekanMode, EveryPresetSourceAgreesWithItsEuclideanSettings) {
+    int checked = 0;
+    for (int preset = 0; preset < poly::kFactoryPresetCount; ++preset) {
+        const auto state = poly::makeFactoryPreset(preset);
+        for (int lane = 0; lane < state.activeLaneCount; ++lane) {
+            const int sourceLane = state.lanes[static_cast<size_t>(lane)].kotekanSourceLane;
+            if (sourceLane < 0 || sourceLane >= state.activeLaneCount)
+                continue;
+            const auto& source = state.lanes[static_cast<size_t>(sourceLane)];
+            if (!source.timeline)
+                continue;
+            ++checked;
+            std::array<bool, poly::kMaxSteps> euclidean{};
+            poly::euclidean(source.hitCount, source.cycle.steps, source.rotation, euclidean);
+            const int length = source.fixedPatternLength > 0 ? source.fixedPatternLength : source.cycle.steps;
+            EXPECT_EQ(length, source.cycle.steps) << "preset " << preset << ", lane " << sourceLane;
+            for (int step = 0; step < length; ++step)
+                EXPECT_EQ(source.fixedPattern[static_cast<size_t>(step)], euclidean[static_cast<size_t>(step)])
+                    << "preset " << preset << ", lane " << sourceLane << ", step " << step;
+        }
+    }
+    EXPECT_GT(checked, 0) << "no preset has a complement lane, so nothing was checked";
 }
