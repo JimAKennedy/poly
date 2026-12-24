@@ -12,18 +12,18 @@
 - [x] 2. The declaration is one definition, held to the engine and the plugin
 - [x] 3. The parameter table lives in Poly's docs
 - [x] 4. The bundle carries groove-spec's licence, and the package tests look for it
-- [ ] 5. CI proves it on every platform
+- [x] 5. CI proves it on every platform
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] Poly's engine builds with groove-spec on macOS, Linux and Windows and for
+- [x] Poly's engine builds with groove-spec on macOS, Linux and Windows and for
       WebAssembly, pinned by full commit SHA, in CI
-- [ ] Poly's capability declaration is one definition in code, and a test fails if it
+- [x] Poly's capability declaration is one definition in code, and a test fails if it
       disagrees with the engine's limits or the plugin's subdivision values
-- [ ] The table of which Poly parameter performs which concept is in Poly's docs
-- [ ] The packages Poly ships carry groove-spec's licence
+- [x] The table of which Poly parameter performs which concept is in Poly's docs
+- [x] The packages Poly ships carry groove-spec's licence
 
 ## Validation
 

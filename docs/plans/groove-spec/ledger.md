@@ -65,23 +65,23 @@ the notes Poly renders.
 **Plan:** M001-S02-plan.md
 **Validation:** format, unit, engine-isolation, guards, doc-discipline
 **Evidence:** evidence/M001-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Poly's engine builds with groove-spec on macOS, Linux and Windows and for
+- [x] Poly's engine builds with groove-spec on macOS, Linux and Windows and for
       WebAssembly, pinned by full commit SHA, in CI
-- [ ] Poly's capability declaration is one definition in code, and a test fails if it
+- [x] Poly's capability declaration is one definition in code, and a test fails if it
       disagrees with the engine's limits or the plugin's subdivision values
-- [ ] The table of which Poly parameter performs which concept is in Poly's docs
-- [ ] The packages Poly ships carry groove-spec's licence
+- [x] The table of which Poly parameter performs which concept is in Poly's docs
+- [x] The packages Poly ships carry groove-spec's licence
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS03 | Poly does not link groove-spec. Pin commit `3ed9872b5f49bbe7db969b08963bf6f922fa4f2a`, which `v1.0.0` names, and not the tag object's own SHA | Proposal: What Changes | `tooling` | `CMakeLists.txt`, `engine/CMakeLists.txt` | Every CI build job passes, the WebAssembly one included, and `engine-isolation` passes with no VST3 SDK | `open` |
+| PS03 | Poly does not link groove-spec. Pin commit `3ed9872b5f49bbe7db969b08963bf6f922fa4f2a`, which `v1.0.0` names, and not the tag object's own SHA | Proposal: What Changes | `tooling` | `CMakeLists.txt`, `engine/CMakeLists.txt` | Every CI build job passes, the WebAssembly one included, and `engine-isolation` passes with no VST3 SDK | `done` |
 | PS04 | Poly has no declaration of what it performs | groove-spec-performance: Declared capabilities | `capability` | `engine/include/poly/`, `engine/src/` | A test compares the declaration with `kMaxLanes`, `kMaxSteps` and the values the subdivision parameter keeps unchanged | `done` |
 | PS05 | groove-spec removed its Poly parameter table and left it to Poly: §8 of its language design at commit `dec44962b38c7c42a67920f4418b22356ebbecd1` | Vision: PS1 | `docs` | `docs/groove-spec-parameters.md`, `.github/docs-drift-map.yml` | `doc-discipline` passes with the new page mapped; its complement warning reflects PS01 | `done` |
-| PS06 | groove-spec is Apache-2.0, and nothing Poly ships carries a third-party notice for it | Proposal: Impact | `packaging` | `CMakeLists.txt`, `scripts/packaging/` | The built packages contain groove-spec's licence text | `open` |
+| PS06 | groove-spec is Apache-2.0, and nothing Poly ships carries a third-party notice for it | Proposal: Impact | `packaging` | `CMakeLists.txt`, `scripts/packaging/` | The built packages contain groove-spec's licence text | `done` |
 
 ### Slice M001/S03 — A spec becomes a groove, or a list of refusals
 
