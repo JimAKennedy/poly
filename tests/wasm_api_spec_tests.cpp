@@ -18,6 +18,7 @@
 
 #include "poly/engine.h"
 #include "poly/groove_spec.h"
+#include "poly/piece.h"
 #include "poly/presets.h"
 #include "poly/scene.h"
 #include "poly/state_io.h"
@@ -369,4 +370,109 @@ TEST(WasmSpec, LoadsAPieceAndLeavesTheScenes) {
     EXPECT_EQ(poly_spec_undo_scene(ctx), -1);
 
     poly_destroy(ctx);
+}
+
+// groove-spec-v2 M003/S01 (GV14, GV16, GV17).
+namespace {
+
+const std::string kArrangement = R"({"schemaVersion":2,
+    "ensemble":{"lanes":{"bell":{"pulse":"1/8"},"kick":{"pulse":"1/16"}}},
+    "passages":{"A":{"statements":[{"play":{"lane":"bell","pattern":{"euclid":[3,8]}}}]},
+                "B":{"statements":[{"play":{"lane":"kick","pattern":{"euclid":[5,14]}}}]}},
+    "arrangement":[{"passage":"A","pulses":16,"of":"bell"},{"passage":"B","pulses":14,"of":"kick"}]})";
+
+// The notes of a context as it stands, six numbers each.
+std::vector<double> rendered(PolyContext ctx, int quarters = 40) {
+    std::vector<double> notes;
+    for (int q = 0; q < quarters; ++q) {
+        const int count = poly_render(ctx, q, q + 1, 120.0, 44100.0, 512, 1, 0, 0.0, 0.0, q == 0 ? 1 : 0);
+        const double* events = poly_event_buffer(ctx);
+        notes.insert(notes.end(), events, events + static_cast<std::ptrdiff_t>(count) * 6);
+        if (poly_piece_loaded(ctx) && poly_piece_chosen(ctx)) {
+            EXPECT_EQ(poly_emission_count(ctx), 0);
+        }
+    }
+    return notes;
+}
+
+std::vector<double> pieceNotes(const poly::PiecePlayback& playback, int quarters = 40) {
+    const auto loaded = poly::loadGroovePiece(kArrangement);
+    const auto& piece = *std::get<poly::LoadedPiece>(loaded).piece;
+    std::vector<double> notes;
+    poly::NoteEventBuffer block;
+    poly::TransportContext tc{};
+    tc.playing = true;
+    tc.tempo = 120.0;
+    for (int q = 0; q < quarters; ++q) {
+        tc.ppqStart = q;
+        tc.ppqEnd = q + 1;
+        poly::renderPiece(tc, piece, playback, block);
+        for (std::size_t i = 0; i < block.count; ++i) {
+            const auto& e = block.events[i];
+            for (const double value : {e.ppqPosition, static_cast<double>(e.pitch), static_cast<double>(e.velocity),
+                                       e.duration, static_cast<double>(e.channel), static_cast<double>(e.laneIndex)})
+                notes.push_back(value);
+        }
+    }
+    return notes;
+}
+
+} // namespace
+
+TEST(WasmSpec, PlaysThePieceOrTheScenes) {
+    PolyContext scenes = poly_create();
+    poly_load_preset(scenes, 9);
+    const auto before = rendered(scenes);
+    poly_destroy(scenes);
+
+    PolyContext ctx = poly_create();
+    poly_load_preset(ctx, 9);
+    EXPECT_EQ(poly_piece_loaded(ctx), 0);
+    poly_choose_piece(ctx, 1); // with no piece, the scenes play
+    EXPECT_EQ(played(ctx, 40), before);
+    poly_choose_piece(ctx, 0);
+
+    ASSERT_EQ(load(ctx, kArrangement), 1);
+    EXPECT_EQ(poly_piece_loaded(ctx), 1);
+    EXPECT_EQ(poly_piece_chosen(ctx), 1);
+    ASSERT_GT(pieceNotes({}).size(), 40u);
+    EXPECT_EQ(rendered(ctx), pieceNotes({}));
+    poly_set_piece_playback(ctx, 3, 3.5, 0);
+    EXPECT_EQ(rendered(ctx), pieceNotes({3, 3.5, false}));
+    poly_set_piece_playback(ctx, 2, 4.0, 1);
+    EXPECT_EQ(rendered(ctx), pieceNotes({2, 4.0, true}));
+    poly_set_piece_playback(ctx, -5, 0.0, 0); // made safe: the first bar of 4/4
+    EXPECT_EQ(rendered(ctx), pieceNotes({}));
+
+    poly_trigger_manual_fill(ctx); // not kept for when the scenes are back
+    rendered(ctx, 1);
+    poly_choose_piece(ctx, 0);
+    EXPECT_EQ(rendered(ctx), before);
+    poly_choose_piece(ctx, 1);
+    ASSERT_EQ(poly_undo_spec(ctx), 1);
+    EXPECT_EQ(poly_piece_loaded(ctx), 0);
+    EXPECT_EQ(poly_piece_chosen(ctx), 0);
+    EXPECT_EQ(poly_undo_spec(ctx), 0);
+    EXPECT_EQ(rendered(ctx), before);
+    poly_destroy(ctx);
+}
+
+TEST(WasmSpec, ACopiedPieceOutlivesItsSource) {
+    PolyContext source = poly_create();
+    ASSERT_EQ(load(source, kArrangement), 1);
+    poly_set_piece_playback(source, 2, 4.0, 1);
+    PolyContext copy = poly_create();
+    poly_copy_piece(copy, source);
+    ASSERT_EQ(poly_undo_spec(source), 1);
+    poly_destroy(source);
+    EXPECT_EQ(rendered(copy), pieceNotes({2, 4.0, true}));
+
+    PolyContext none = poly_create();
+    poly_copy_piece(copy, none); // and the lack of one is copied too
+    EXPECT_EQ(poly_piece_loaded(copy), 0);
+    EXPECT_EQ(poly_piece_chosen(copy), 0);
+    poly_copy_piece(nullptr, copy);
+    poly_copy_piece(copy, nullptr);
+    poly_destroy(none);
+    poly_destroy(copy);
 }

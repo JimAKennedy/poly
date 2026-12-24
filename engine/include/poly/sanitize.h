@@ -17,6 +17,9 @@ namespace poly {
 void sanitizeGrooveState(GrooveState& state);
 void sanitizeSceneState(SceneState& scene);
 
+// Where a piece starts, and the length of the bars counted to get there.
+void sanitizePieceSettings(PieceSettings& settings);
+
 // The same for a piece. The start of each entry, and the length of the whole, are worked
 // out again from the entries' lengths. Returns false when a count, a passage or a length
 // is out of range: there is no telling what was meant, so the caller drops the piece.

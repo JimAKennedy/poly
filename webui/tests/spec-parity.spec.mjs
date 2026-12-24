@@ -61,6 +61,10 @@ test('the preview gives every document of the shared set the expected result', a
       continue;
     }
     expect(result.notices, name).toEqual(wanted.notices);
+    if (wanted.piece) {
+      expect(result.laneNames, name).toEqual(wanted.piece.laneNames);
+      continue;
+    }
     expect(differences(wanted.state, state), name).toEqual([]);
   }
 });

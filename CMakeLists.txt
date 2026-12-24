@@ -318,6 +318,11 @@ if(EMSCRIPTEN)
         "_poly_spec_undo_scene"
         "_poly_undo_spec"
         "_poly_copy_scene"
+        "_poly_piece_loaded"
+        "_poly_piece_chosen"
+        "_poly_choose_piece"
+        "_poly_set_piece_playback"
+        "_poly_copy_piece"
         "_malloc"
         "_free"
     )

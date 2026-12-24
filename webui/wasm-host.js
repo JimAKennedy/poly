@@ -539,7 +539,8 @@
     preferredRolesByNote.clear();
     noteToFileCache.clear();
     probe.sampleFilesByNote = {};
-    for (let i = 0; i < state.lanes.length; i++) {
+    // The scenes' lanes say nothing about a piece's notes: there the note alone decides.
+    for (let i = 0; !playsPiece() && i < state.lanes.length; i++) {
       const lane = state.lanes[i];
       if (!lane) continue;
       const note = lane.note | 0;
@@ -881,13 +882,16 @@
           const note = Module.HEAPF64[off + 1] | 0;
           const vel = Module.HEAPF64[off + 2]; // [0, 1] float
           const laneIdx = Module.HEAPF64[off + 5] | 0;
-          const lane = state.lanes[laneIdx];
+          const inPiece = playsPiece();
+          const lane = inPiece ? { name: pieceNames[laneIdx] || '' } : state.lanes[laneIdx];
           if (!lane) continue;
           const when = Math.max(
             ctx.currentTime + 0.001,
             startAt + eppq * secPerBeat,
           );
-          voice(lane, laneIdx, note, when, Math.max(0, Math.min(1, vel)));
+          const level = Math.max(0, Math.min(1, vel));
+          if (!inPiece) voice(lane, laneIdx, note, when, level);
+          else if (!sampleVoice(note, null, when, level)) synthVoice(lane, when, level);
         }
       }
       // M045 S01 T02: drain the emission classification stream every render
@@ -1089,6 +1093,7 @@
         if (playbackCtx) Module._poly_destroy(playbackCtx);
         playbackCtx = Module._poly_create();
         Module._poly_copy_scenes(playbackCtx, engineCtx);
+        Module._poly_copy_piece(playbackCtx, engineCtx);
         // M043 S15 T02: _poly_copy_scenes copies scene grooves but not macro
         // values (macros live on Context, not on scenes). Push the current
         // macros so playbackCtx starts from the same resolved state engineCtx
@@ -1393,6 +1398,13 @@
   // whether it loads and keeps the groove it replaced; this side keeps what only the
   // page knows about that scene, which is its lane labels and its preset's name.
   let specUndoLabels = null;
+  // groove-spec-v2 M003/S01: the names of the piece's lanes, apart from the scenes' own.
+  let pieceNames = [];
+  let undoPieceNames = [];
+
+  function playsPiece() {
+    return !!Module && !!Module._poly_piece_loaded(engineCtx) && !!Module._poly_piece_chosen(engineCtx);
+  }
 
   function sceneLabels(scene) {
     return scene === 1
@@ -1426,10 +1438,13 @@
     window.dispatchEvent(new CustomEvent('polySpecResult', { detail: result }));
   }
 
-  // The scene has changed: give it to the playing engine, whichever scene its chain
-  // has it on, and show it.
+  // The scene has changed, or the piece if it is -1: give it to the playing engine,
+  // whichever scene its chain has it on, and show it.
   function specSceneChanged(scene) {
-    if (playbackCtx) Module._poly_copy_scene(playbackCtx, engineCtx, scene);
+    if (playbackCtx) {
+      if (scene >= 0) Module._poly_copy_scene(playbackCtx, engineCtx, scene);
+      Module._poly_copy_piece(playbackCtx, engineCtx); // or the choice, which may have changed
+    }
     syncStateFromWasm();
     rebuildSampleSelection();
     ensureSamplesLoaded();
@@ -1462,6 +1477,14 @@
       return;
     }
     const scene = Module._poly_spec_undo_scene(engineCtx);
+    const notices = list(Module._poly_spec_notice_count(engineCtx), (i) => text(Module._poly_spec_notice(engineCtx, i)));
+    if (scene < 0) {
+      undoPieceNames = pieceNames;
+      pieceNames = list(8, (i) => text(Module._poly_spec_lane_name(engineCtx, i))).filter(Boolean);
+      specSceneChanged(scene);
+      specResult('load', true, { name, laneNames: pieceNames, notices });
+      return;
+    }
     const names = list(Module._poly_active_lane_count(engineCtx),
       (i) => text(Module._poly_spec_lane_name(engineCtx, i)) || `Lane ${i + 1}`);
     specUndoLabels = { ...sceneLabels(scene), presetIndex: currentPresetIndex };
@@ -1475,7 +1498,7 @@
       name,
       scene: scene === 1 ? 'B' : 'A',
       laneNames: names,
-      notices: list(Module._poly_spec_notice_count(engineCtx), (i) => text(Module._poly_spec_notice(engineCtx, i))),
+      notices,
     });
   }
 
@@ -1483,6 +1506,12 @@
     const scene = Module._poly_spec_undo_scene(engineCtx);
     if (!Module._poly_undo_spec(engineCtx)) {
       specResult('undo', false, {});
+      return;
+    }
+    if (scene < 0) {
+      pieceNames = undoPieceNames;
+      specSceneChanged(scene);
+      specResult('undo', true, {});
       return;
     }
     currentPresetIndex = specUndoLabels.presetIndex;

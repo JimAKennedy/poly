@@ -177,8 +177,11 @@ void sanitizeSceneState(SceneState& scene) {
             entry.scene = SceneSelect::A;
         entry.bars = std::clamp(entry.bars, 1, 1024);
     }
+    sanitizePieceSettings(scene.piece);
+}
 
-    auto& playback = scene.piece.playback;
+void sanitizePieceSettings(PieceSettings& settings) {
+    auto& playback = settings.playback;
     playback.startBar = clampi(playback.startBar, 1, kMaxPieceStartBar);
     // The shortest and longest bars a host's time signature can have: 1/32 and 32/1.
     if (!(playback.barPpq >= 0.125 && playback.barPpq <= 128.0))
