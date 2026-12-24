@@ -27,11 +27,11 @@ let baseUrl;
 
 test.describe('M043 S14 T02 — scene morph audible', () => {
   test.beforeAll(async () => {
-    server = spawn(PYTHON, ['-u', '-m', 'http.server', '0', '--directory', WEBUI_DIR], {
+    server = spawn(PYTHON, [path.join(WEBUI_DIR, 'tests', 'static-server.py'), WEBUI_DIR], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     baseUrl = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('http.server did not report a port')), 5000);
+      const timer = setTimeout(() => reject(new Error('static-server.py did not report a port')), 5000);
       const onChunk = (chunk) => {
         const match = chunk.toString().match(/port (\d+)/);
         if (match) {
