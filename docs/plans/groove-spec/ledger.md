@@ -174,21 +174,21 @@ and read why not.
 **Plan:** M002-S02-plan.md
 **Validation:** format, webui-e2e, site-unit, e2e, guards, doc-discipline
 **Evidence:** evidence/M002-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A person can drop a spec file on the preview, or choose one, and hear it
-- [ ] Every refusal is shown in words with its lane or its place in the file
-- [ ] Going back is offered after a load, and works by keyboard as well as by mouse
-- [ ] Dropping a `.mid` on a lane still works as before
-- [ ] A loaded lane can be edited like any other
+- [x] A person can drop a spec file on the preview, or choose one, and hear it
+- [x] Every refusal is shown in words with its lane or its place in the file
+- [x] Going back is offered after a load, and works by keyboard as well as by mouse
+- [x] Dropping a `.mid` on a lane still works as before
+- [x] A loaded lane can be edited like any other
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
 | PS21 | The preview accepts only a `.mid`, onto one lane | groove-spec-loading: Loading a file in the web preview | `capability` | `webui/ui.js`, `webui/wasm-host.js`, `webui/mock-host.js`, `webui/bridge.schema.json` | A browser test drops and chooses the README's groove and finds three named lanes playing its hits; the `.mid` tests still pass | `done` |
 | PS22 | A rejected file is ignored in silence | groove-spec-loading: Refusals are shown in words | `capability` | `webui/ui.js`, `webui/ui.css` | Browser tests read the 77-pulse message and the line and column for a file that is not JSON; text from a file is shown as text and never as markup | `done` |
-| PS23 | Nothing shows that a loaded groove can be edited | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test loads a spec, switches a step on, and hears it in the rendered notes | `open` |
+| PS23 | Nothing shows that a loaded groove can be edited | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test loads a spec, switches a step on, and hears it in the rendered notes | `done` |
 
 ## Milestone M003 — The plugin loads a spec
 

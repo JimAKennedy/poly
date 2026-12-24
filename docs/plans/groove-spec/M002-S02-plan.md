@@ -12,17 +12,17 @@ groove*
 - [x] 1. Every host knows the two actions
 - [x] 2. A person chooses or drops a file and hears it
 - [x] 3. The panel says what happened, and goes back
-- [ ] 4. A loaded lane can be edited, and the whole site agrees
+- [x] 4. A loaded lane can be edited, and the whole site agrees
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] A person can drop a spec file on the preview, or choose one, and hear it
-- [ ] Every refusal is shown in words with its lane or its place in the file
-- [ ] Going back is offered after a load, and works by keyboard as well as by mouse
-- [ ] Dropping a `.mid` on a lane still works as before
-- [ ] A loaded lane can be edited like any other
+- [x] A person can drop a spec file on the preview, or choose one, and hear it
+- [x] Every refusal is shown in words with its lane or its place in the file
+- [x] Going back is offered after a load, and works by keyboard as well as by mouse
+- [x] Dropping a `.mid` on a lane still works as before
+- [x] A loaded lane can be edited like any other
 
 ## Validation
 

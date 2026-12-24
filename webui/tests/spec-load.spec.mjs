@@ -312,3 +312,18 @@ test.describe('groove-spec M002/S02 — going back', () => {
     await expect(panel(page)).toBeHidden();
   });
 });
+
+// PS23
+test('groove-spec M002/S02 — a step switched on in a loaded lane is heard while playing', async ({ page }) => {
+  await open(page);
+  await drop(page, '#chrome', README, 'readme.json');
+  await waitForNames(page, ['kick', 'snare', 'hat']);
+  await page.locator('#specPanel .spec-close').click();
+  await play(page);
+  expect((await hits(page, 'playback')).snare.onsets).toEqual([4, 12]);
+
+  await page.getByRole('button', { name: 'snare step 7' }).click();
+  // The snare repeats every 8 pulses, so its seventh step sounds on 6 and 14.
+  const edited = { ...README_HITS, snare: { onsets: [4, 6, 12, 14], accented: [] } };
+  for (const engine of ['engine', 'playback']) expect(await hits(page, engine)).toEqual(edited);
+});
