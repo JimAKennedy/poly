@@ -116,6 +116,8 @@ Freeze is primarily useful for audio instruments. Since Poly outputs MIDI only, 
 
 While a scene chain plays, the selected scene is the one being heard. Stop the transport first to choose which scene is replaced.
 
+A file with an arrangement is a [piece](groove-spec-parameters.md#pieces). It replaces no scene: it plays in their place, from the bar where it starts, and the project keeps it. The parameter *Plays* chooses between the scenes and the piece, and can be automated. Neither the chain nor Fill Now changes a piece. The note map and MIDI recording work as they do for scenes.
+
 ## Scene Chaining
 
 Scene chaining automates transitions between Scene A and Scene B at bar boundaries, removing the need to manually automate the Scene Select parameter.
