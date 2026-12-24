@@ -18,7 +18,10 @@
   // central-africa M006/S03: a host that cannot honour a control declares it;
   // a missing flag counts as supported, so older hosts keep every control.
   const CAN = (flag) => !host.capabilities || host.capabilities[flag] !== false;
+  // A missing flag means no here: every other host predates the action.
+  const LOADS_SPECS = !!(host.capabilities && host.capabilities.canLoadSpec);
   const REASONS = {
+    canLoadSpec: "Load: reading a groove spec needs Poly's own engine, which is not running on this page",
     canMapNotes: 'Note Map: the browser plays its own sounds, so MIDI note mapping has no effect here',
     canCapture: 'Capture: recording MIDI needs the plugin in a DAW, not the browser',
     canRouteChannels: 'Channel: the browser does not route MIDI channels',
@@ -711,6 +714,87 @@
     bar.appendChild(accept);
     strip.appendChild(bar);
   }
+  function importMidi(li, buf) {
+    const bytes = Array.from(new Uint8Array(buf));
+    // Arm import detection: snapshot the lane's pre-import signature so the
+    // next state push can confirm the drop actually populated the lane
+    // (and so a rejected/degenerate drop shows no confirm bar). The timer
+    // clears the marker if no state ever arrives (rejected drop paths
+    // return early without a push).
+    const pre = host.getState && host.getState();
+    const preSig = pre && pre.lanes && pre.lanes[li] ? JSON.stringify(pre.lanes[li]) : null;
+    pendingImport = { lane: li, preSig };
+    if (pendingImportTimer) clearTimeout(pendingImportTimer);
+    pendingImportTimer = setTimeout(() => { pendingImport = null; pendingImportTimer = null; }, 1500);
+    host.action('fitMidi', { lane: li, bytes });
+  }
+
+  /* --- groove-spec M002/S02: one way in for every file, dropped or chosen --- */
+  const SPEC_READ_BYTES = 65537; // one more than Poly reads, so a larger file is refused as such
+
+  function readBytes(blob) {
+    if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error);
+      fr.readAsArrayBuffer(blob);
+    });
+  }
+
+  async function looksLikeMidi(file) {
+    if (/\.midi?$/i.test(file.name)) return true;
+    return String.fromCharCode(...new Uint8Array(await readBytes(file.slice(0, 4)))) === 'MThd';
+  }
+
+  // `li` is the lane the file was dropped on, or null. MIDI belongs to a lane; anything
+  // else is read as a groove spec, wherever it lands. A host that cannot load specs
+  // treats every file dropped on a lane as MIDI, as it always has.
+  async function takeFile(file, li) {
+    try {
+      const midi = !LOADS_SPECS || (await looksLikeMidi(file));
+      if (midi && li !== null) importMidi(li, await readBytes(file));
+      else if (!midi) {
+        const bytes = Array.from(new Uint8Array(await readBytes(file.slice(0, SPEC_READ_BYTES))));
+        host.action('loadSpec', { bytes, name: file.name });
+      }
+    } catch (err) {
+      console.warn('[ui] could not read the file', err);
+    }
+  }
+
+  const loadBtn = document.getElementById('loadBtn');
+  const specFile = document.getElementById('specFile');
+  if (embedded) {
+    loadBtn.hidden = true;
+  } else if (!LOADS_SPECS) {
+    disableFor(loadBtn, REASONS.canLoadSpec);
+  } else {
+    loadBtn.addEventListener('click', () => specFile.click());
+    loadBtn.addEventListener('keydown', keepSpace);
+    specFile.addEventListener('change', () => {
+      const file = specFile.files[0];
+      if (file) takeFile(file, null);
+      specFile.value = ''; // so that choosing the same file again is a change
+    });
+    const holdsFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    const hot = (on) => document.getElementById('win').classList.toggle('drop-hot', on);
+    // Without these the browser would leave the page to open the file.
+    addEventListener('dragover', (e) => { if (holdsFiles(e)) { e.preventDefault(); hot(true); } });
+    addEventListener('dragleave', (e) => { if (!e.relatedTarget) hot(false); });
+    addEventListener('drop', () => hot(false), true);
+    addEventListener('drop', (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      e.preventDefault();
+      takeFile(file, null);
+    });
+  }
+  // The page plays and stops on Space. On a focused button Space must press the button.
+  function keepSpace(e) {
+    if (e.code === 'Space') e.stopPropagation();
+  }
+
   function dismissImportConfirm() {
     // Accept keeps the imported lane, so there is no state push — remove the bar
     // DOM directly and clear the flag so future desk rebuilds omit it.
@@ -818,7 +902,7 @@
         host.edit(`lane.${li}.active`, active ? 0 : 1, 'end');
       });
       // M035 S02 T03: drop a .mid onto a lane strip -> reverse-Euclid import.
-      // The strip reads the dropped file bytes and fires the fitMidi bridge
+      // takeFile reads the dropped file bytes and fires the fitMidi bridge
       // action ({lane, bytes}); the host (mock JS fit / wasm poly_import_midi /
       // native fitMidi) parses+fits+applies. bytes is a plain number[] so it
       // JSON-serializes across the plugin bridge. A non-file / unreadable /
@@ -841,33 +925,8 @@
         if (!file) return; // not a file drop — leave it for other handlers
         e.preventDefault();
         s.classList.remove('drop-hot');
-        const done = (buf) => {
-          try {
-            const bytes = Array.from(new Uint8Array(buf));
-            // Arm import detection: snapshot the lane's pre-import signature so the
-            // next state push can confirm the drop actually populated the lane
-            // (and so a rejected/degenerate drop shows no confirm bar). The timer
-            // clears the marker if no state ever arrives (rejected drop paths
-            // return early without a push).
-            const pre = host.getState && host.getState();
-            const preSig = pre && pre.lanes && pre.lanes[li] ? JSON.stringify(pre.lanes[li]) : null;
-            pendingImport = { lane: li, preSig };
-            if (pendingImportTimer) clearTimeout(pendingImportTimer);
-            pendingImportTimer = setTimeout(() => { pendingImport = null; pendingImportTimer = null; }, 1500);
-            host.action('fitMidi', { lane: li, bytes });
-          } catch (err) {
-            console.warn('[ui] MIDI drop: could not import dropped file', err);
-          }
-        };
-        if (typeof file.arrayBuffer === 'function') {
-          file.arrayBuffer().then(done).catch((err) =>
-            console.warn('[ui] MIDI drop: could not read dropped file', err));
-        } else {
-          const fr = new FileReader();
-          fr.onload = () => done(fr.result);
-          fr.onerror = () => console.warn('[ui] MIDI drop: could not read dropped file');
-          fr.readAsArrayBuffer(file);
-        }
+        e.stopPropagation(); // the window's own drop handler takes files dropped elsewhere
+        takeFile(file, li);
       });
       // M032 S02 (T03): per-lane export/drag. A click saves just this lane
       // (exportSaveAs {lane}); a drag hands just this lane's .mid to the DAW

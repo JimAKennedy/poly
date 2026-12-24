@@ -10,7 +10,7 @@ groove*
 ## Task status
 
 - [x] 1. Every host knows the two actions
-- [ ] 2. A person chooses or drops a file and hears it
+- [x] 2. A person chooses or drops a file and hears it
 - [ ] 3. The panel says what happened, and goes back
 - [ ] 4. A loaded lane can be edited, and the whole site agrees
 

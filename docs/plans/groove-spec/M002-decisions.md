@@ -43,3 +43,14 @@ every choice made on the owner's behalf.
   three tests in each of three full runs, because `python3 -m http.server` queues only five
   connections and drops the rest; CI hid it by retrying. With a longer queue, and nothing else
   changed, `main` passed four runs of four.
+
+## 2026-12-23 — executing M002/S02
+
+- **Finding, not fixed here:** the browser preview draws a rotated Euclidean lane turned the
+  wrong way. A `.mid` with hits on eighths 0, 2, 4, 5 and 7 sounds on them and is drawn on 1, 2,
+  4, 6 and 7. `readLaneFromWasm` works the pattern out itself instead of asking the engine.
+  `main` does the same. Loaded specs are not affected: their lanes are fixed patterns, which the
+  page does read from the engine. The owner decides where the fix goes.
+- **Judgment call:** Space on `Load`, `Go back` and `Close` presses the button — **Why:** the page
+  takes Space for Play and Stop everywhere, which would have made these buttons answer only to
+  Enter.

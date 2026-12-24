@@ -47,3 +47,34 @@ export function zeros(bytes) {
   const list = '0' + ',0'.repeat(Math.floor((room - 1) / 2));
   return head + list + ' '.repeat(room - list.length) + tail;
 }
+
+// Drop a file on the first element matching `target`, as a person would.
+export const drop = (page, target, content, name) =>
+  page.evaluate(
+    ([sel, data, fileName]) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([typeof data === 'string' ? data : new Uint8Array(data)], fileName));
+      const el = document.querySelector(sel);
+      for (const type of ['dragover', 'drop'])
+        el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+    },
+    [target, content, name],
+  );
+
+// One bar of eighth notes at 120 BPM with hits on 0, 2, 4, 5 and 7.
+export function midiLoop() {
+  const track = [];
+  let now = 0;
+  const event = (tick, ...bytes) => {
+    const wait = tick - now;
+    if (wait >= 128) track.push(0x80 | (wait >> 7));
+    track.push(wait & 0x7f, ...bytes);
+    now = tick;
+  };
+  for (const step of [0, 2, 4, 5, 7]) {
+    event(step * 240, 0x90, 36, 100);
+    event(step * 240 + 120, 0x80, 36, 0);
+  }
+  event(1920, 0xff, 0x2f, 0);
+  return [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length, ...track];
+}

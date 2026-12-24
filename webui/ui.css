@@ -125,6 +125,8 @@
   /* M035 S02 T03: a .mid dragged over a lane strip marks it a hot drop target
      (reverse-Euclid import). The lane hue (--c) glows so the user sees which
      lane the drop will populate. Cleared on drop / dragleave. */
+  /* groove-spec M002/S02: a file dragged over the window can be dropped anywhere on it. */
+  #win.drop-hot { outline: 2px solid var(--accent); outline-offset: -2px; }
   .strip.drop-hot { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 12px -2px var(--c); }
   /* Reserve a fixed head height so a role/name that wraps to a second line
      never pushes the ring + ladder + feel down — every strip's ring starts at
