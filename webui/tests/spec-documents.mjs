@@ -55,6 +55,26 @@ export const longName = (characters, uses) =>
     patterns: { ['n'.repeat(characters)]: { union: Array.from({ length: uses }, () => ({ archetype: 1 })) } },
   });
 
+// Lanes of 65,536 pulses, all sounding. groove-spec works all of them out before it checks
+// an engine's limits, so a few of these once ran the engine out of memory.
+const heavyLanes = (lanes) => Array.from({ length: lanes }, (_, i) => `l${i}`);
+const heavyStatements = (lanes) =>
+  heavyLanes(lanes).map((lane) => ({ play: { lane, pattern: { euclid: [65536, 65536] } } }));
+const heavyEnsemble = (lanes) => ({
+  lanes: Object.fromEntries(heavyLanes(lanes).map((lane) => [lane, { pulse: '1/16' }])),
+});
+export const heavyGroove = (lanes) =>
+  JSON.stringify({ schemaVersion: 1, ensemble: heavyEnsemble(lanes), statements: heavyStatements(lanes) });
+export const heavyArrangement = (passages, lanes) =>
+  JSON.stringify({
+    schemaVersion: 2,
+    ensemble: heavyEnsemble(lanes),
+    passages: Object.fromEntries(
+      Array.from({ length: passages }, (_, i) => [`p${i}`, { statements: heavyStatements(lanes) }]),
+    ),
+    arrangement: [{ passage: 'p0', pulses: 16, of: 'l0' }],
+  });
+
 // Drop a file on the first element matching `target`, as a person would.
 export const drop = (page, target, content, name) =>
   page.evaluate(

@@ -107,6 +107,26 @@ std::vector<int> notesFor(const std::vector<std::string>& names) {
     return notes;
 }
 
+// A document whose lanes each play 65,536 pulses in every passage, or one groove of such
+// lanes when there are no passages.
+std::string heavy(int passages, int lanes) {
+    std::string names;
+    std::string plays;
+    for (int i = 0; i < lanes; ++i) {
+        const std::string comma = i == 0 ? "" : ",";
+        const std::string lane = "\"l" + std::to_string(i) + "\"";
+        names += comma + lane + R"(:{"pulse":"1/16"})";
+        plays += comma + R"({"play":{"lane":)" + lane + R"(,"pattern":{"euclid":[65536,65536]}}})";
+    }
+    if (passages == 0)
+        return spec(names, plays);
+    std::string written;
+    for (int i = 0; i < passages; ++i)
+        written += (i == 0 ? "\"p" : ",\"p") + std::to_string(i) + R"(":{"statements":[)" + plays + "]}";
+    return R"({"schemaVersion":2,"ensemble":{"lanes":{)" + names + R"(}},"passages":{)" + written +
+           R"(},"arrangement":[{"passage":"p0","pulses":16,"of":"l0"}]})";
+}
+
 std::vector<uint8_t> saved(const poly::GrooveState& state) {
     std::vector<uint8_t> bytes;
     const auto write = [&bytes](const void* data, size_t size) {
@@ -498,4 +518,20 @@ TEST(GrooveSpec, ReportsTooMuchWork) {
     ASSERT_EQ(found.size(), 1u);
     EXPECT_EQ(found[0].kind, "too-much-work");
     EXPECT_FALSE(found[0].reason.empty());
+}
+
+// groove-spec-v2 M002/S01 (GV08). groove-spec works out every lane before it checks a limit,
+// and the browser's engine has 16 MB. So much work is refused before it takes the memory.
+TEST(GrooveSpec, RefusesMoreWorkThanTheBrowserHasMemoryFor) {
+    for (const auto& document : {heavy(3, 8), heavy(8, 8), heavy(0, 24)}) {
+        const auto refused = refusals(document);
+        ASSERT_EQ(refused.size(), 1u);
+        EXPECT_EQ(refused[0].kind, "too-much-work") << refused[0].reason;
+    }
+    // One groove of eight such lanes always loaded, and a small arrangement is still
+    // refused for being one.
+    EXPECT_TRUE(refusals(heavy(0, 8)).empty());
+    const auto small = refusals(heavy(1, 1));
+    ASSERT_EQ(small.size(), 1u);
+    EXPECT_TRUE(contains(small[0].reason, "arrangement")) << small[0].reason;
 }

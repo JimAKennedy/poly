@@ -67,6 +67,11 @@ proportion to the text, and the browser's engine has 16 MB in all. That holds on
 groove-spec limits a name to 128 characters: until `v2.1.0` it did not, and 32 KB with one very
 long name was enough to run the engine out of memory.
 
+The library works out every lane of every passage before it checks these limits, so a small file
+could ask for more memory than the browser has. Poly therefore stops it after 2^20 pulses of work,
+about 6 MB, when a document has an arrangement or more than 8 lanes. Such a file is refused as
+`too-much-work`. One groove of up to 8 lanes keeps the library's own limit, which fits.
+
 ## Every concept, including those later versions may add
 
 This table came from section 8 of groove-spec's language design, at commit

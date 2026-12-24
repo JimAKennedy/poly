@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <groovespec/capabilities.h>
+#include <groovespec/document.h>
 #include <groovespec/evaluate.h>
 #include <groovespec/perform.h>
 
@@ -44,6 +45,26 @@ SpecRefusal copyRefusal(const groovespec::Refusal& refusal) {
     copy.line = static_cast<int64_t>(refusal.line);
     copy.column = static_cast<int64_t>(refusal.column);
     return copy;
+}
+
+// How much groove-spec may work out for a document. It evaluates every lane of every
+// passage before it checks what Poly declares, in up to about 6 bytes for each pulse, and
+// the browser's engine has 16 MB. Eight lanes at the default limit fit; many more do not.
+constexpr int64_t kMaxWorkForMany = int64_t{1} << 20;
+
+groovespec::Limits workLimits(const groovespec::Document& document) {
+    groovespec::Limits limits;
+    if (!document.arrangement.empty() || document.lanes.size() > static_cast<size_t>(kMaxLanes))
+        limits.maxWork = kMaxWorkForMany;
+    return limits;
+}
+
+// The same for a document's text. One that does not read is never evaluated, so it needs
+// no limit.
+groovespec::Limits workLimits(std::string_view text) {
+    const auto read = groovespec::read(text);
+    const auto* document = std::get_if<groovespec::Document>(&read);
+    return document ? workLimits(*document) : groovespec::Limits{};
 }
 
 // One note for each drum name in lane_name.cpp. The names themselves stay there.
@@ -176,7 +197,7 @@ std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_vi
     // The declaration is Poly's own text, and the tests read it, so it always reads.
     const auto capabilities =
         std::get<groovespec::Capabilities>(groovespec::readCapabilities(grooveSpecCapabilities()));
-    const auto performed = groovespec::perform(document, capabilities);
+    const auto performed = groovespec::perform(document, capabilities, workLimits(document));
     if (const auto* refused = std::get_if<std::vector<groovespec::Refusal>>(&performed)) {
         std::vector<SpecRefusal> refusals;
         refusals.reserve(refused->size());

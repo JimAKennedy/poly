@@ -12,7 +12,7 @@ import {
   laneConfig,
   renderSignature,
 } from './wasm-playback-helpers.mjs';
-import { README, README_HITS, SIEVE_77, chainOf, longName, zeros } from './spec-documents.mjs';
+import { README, README_HITS, SIEVE_77, chainOf, heavyArrangement, heavyGroove, longName, zeros } from './spec-documents.mjs';
 
 let server;
 let baseUrl;
@@ -75,6 +75,22 @@ test.describe('groove-spec M002/S01 — the engine survives any document', () =>
     expect(await renderSignature(page, 'engine')).toBe(before);
     expect((await load(page, README)).ok).toBe(true);
   });
+});
+
+test.describe('groove-spec-v2 M002/S01 — many long lanes', () => {
+  for (const [what, document] of [
+    ['three passages', heavyArrangement(3, 8)],
+    ['eight passages', heavyArrangement(8, 8)],
+    ['one groove of 24 lanes', heavyGroove(24)],
+  ]) {
+    test(`${what} are refused, and the engine plays on`, async ({ page }) => {
+      await open(page);
+      const before = await renderSignature(page, 'engine');
+      expect((await load(page, document)).refusals.map((r) => r.kind)).toEqual(['too-much-work']);
+      expect(await renderSignature(page, 'engine')).toBe(before);
+      expect((await load(page, README)).ok).toBe(true);
+    });
+  }
 });
 
 test.describe('groove-spec M003/S03 — long names', () => {

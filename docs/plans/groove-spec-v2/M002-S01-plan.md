@@ -8,7 +8,7 @@
 
 ## Task status
 
-- [ ] 1. No document runs the browser's engine out of memory
+- [x] 1. No document runs the browser's engine out of memory
 - [ ] 2. `loadGroovePiece()` gives a piece, or every reason
 - [ ] 3. A piece at every limit loads in the browser's engine
 
