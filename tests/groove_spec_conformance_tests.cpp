@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -96,7 +97,7 @@ struct ExpectedLane {
     int64_t denominator = 0;
     int64_t period = 0;
     std::vector<int64_t> onsets;
-    std::set<int64_t> accented;
+    std::map<int64_t, int64_t> levels; // of each accented onset, 1 the strongest
 
     // A pulse is a fraction of a whole note, and the engine counts in quarter notes.
     double pulseQuarters() const { return 4.0 * static_cast<double>(numerator) / static_cast<double>(denominator); }
@@ -115,8 +116,12 @@ ExpectedLane expectedLane(const Json& lane) {
     expected.denominator = std::stoll(pulse.substr(slash + 1));
     expected.period = lane.at("period").get<int64_t>();
     expected.onsets = lane.at("onsets").get<std::vector<int64_t>>();
+    // A case gives `levels`, one for each accented onset, only where they are not all 1.
     const auto accented = lane.at("accented").get<std::vector<int64_t>>();
-    expected.accented = {accented.begin(), accented.end()};
+    const auto levels = lane.value("levels", std::vector<int64_t>(accented.size(), 1));
+    EXPECT_EQ(levels.size(), accented.size());
+    for (size_t i = 0; i < std::min(accented.size(), levels.size()); ++i)
+        expected.levels[accented[i]] = levels[i];
     return expected;
 }
 
@@ -141,9 +146,16 @@ std::array<std::vector<poly::NoteEvent>, poly::kMaxLanes> render(const poly::Gro
     return lanes;
 }
 
+// The velocities the loader promises for accents, strongest first, by how many levels the
+// document has.
+long accentVelocity(int64_t level, int64_t levelsInDocument) {
+    static const std::vector<std::vector<long>> promised = {{108}, {108, 94}, {108, 99, 89}, {108, 101, 94, 87}};
+    return promised.at(static_cast<size_t>(levelsInDocument - 1)).at(static_cast<size_t>(level - 1));
+}
+
 // Renders the groove and returns the first way it differs from the case, or "" when
 // it does not. It reads notes only, never the pattern the loader stored.
-std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes) {
+std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes, int64_t levelsInDocument = 1) {
     double quarters = 1.0;
     for (const auto& [name, lane] : lanes.items())
         quarters = std::max(quarters, kPeriodsRendered * expectedLane(lane).cycleQuarters());
@@ -174,9 +186,9 @@ std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes) {
             if (std::abs(notes[i].ppqPosition - at) > 1e-9)
                 return "lane " + name + " sounds at " + std::to_string(notes[i].ppqPosition) + ", not at " +
                        std::to_string(at);
-            // The two velocities the loader promises: 80, and 108 when accented.
             const long velocity = std::lround(notes[i].velocity * 127.0f);
-            const long wanted = expected.accented.count(onset) == 1 ? 108 : 80;
+            const auto level = expected.levels.find(onset);
+            const long wanted = level == expected.levels.end() ? 80 : accentVelocity(level->second, levelsInDocument);
             if (velocity != wanted)
                 return "lane " + name + " pulse " + std::to_string(onset) + " has velocity " +
                        std::to_string(velocity) + ", not " + std::to_string(wanted);
@@ -186,6 +198,18 @@ std::string firstDifference(const poly::LoadedSpec& spec, const Json& lanes) {
         if (!rendered[i].empty() && i >= lanes.size())
             return "lane " + std::to_string(i) + " sounds and the case does not name it";
     return matched == lanes.size() ? "" : "a lane was not compared";
+}
+
+// How many accents the document's longest list has, and 1 where it has no list.
+int64_t accentLevels(const std::string& document) {
+    size_t most = 1;
+    const Json written = Json::parse(document); // named, so that it outlives the loop
+    for (const auto& statement : written.at("statements")) {
+        const Json& play = statement.at("play");
+        if (play.contains("accent") && play.at("accent").is_array())
+            most = std::max(most, play.at("accent").size());
+    }
+    return static_cast<int64_t>(most);
 }
 
 // What Poly must refuse in a case that performs, as "lane: what", sorted. It is read from
@@ -198,7 +222,7 @@ std::vector<std::string> wantedRefusals(const Case& item) {
     for (const auto& statement : document.at("statements")) {
         const Json& play = statement.at("play");
         const auto lane = play.at("lane").get<std::string>();
-        if (play.contains("accent") && play.at("accent").is_array() && play.at("accent").size() > 1)
+        if (play.contains("accent") && play.at("accent").is_array() && play.at("accent").size() > 4)
             wanted.push_back(lane + ": accent levels");
         if (!expectedLane(item.lanes.at(lane)).pulseIsDeclared())
             wanted.push_back(lane + ": pulse");
@@ -247,7 +271,7 @@ Outcomes performAll(const std::vector<Case>& cases) {
         }
         EXPECT_EQ(wanted, std::vector<std::string>{});
         if (!item.lanes.is_null())
-            EXPECT_EQ(firstDifference(std::get<poly::LoadedSpec>(result), item.lanes), "");
+            EXPECT_EQ(firstDifference(std::get<poly::LoadedSpec>(result), item.lanes, accentLevels(item.document)), "");
         outcomes.rendered.insert(item.name);
     }
     return outcomes;
@@ -276,20 +300,20 @@ Json expectedOf(const std::string& name) {
 } // namespace
 
 // Every case that expects a performance is rendered exactly, or refused for just what
-// Poly does not declare: a pulse, more than one accent level, or an arrangement. Both are
+// Poly does not declare: a pulse, more than four accent levels, or an arrangement. Both are
 // counted, so moving the pin to a version with other cases fails here until someone has
 // looked at them.
 TEST(GrooveSpecConformance, EveryPerformingCaseRendersOrIsRefusedForWhatPolyLacks) {
     const auto outcomes = performAll(performingCases());
-    EXPECT_EQ(outcomes.rendered.size(), 65u);
-    EXPECT_EQ(outcomes.refused, 58);
+    EXPECT_EQ(outcomes.rendered.size(), 84u);
+    EXPECT_EQ(outcomes.refused, 39);
     EXPECT_EQ(outcomes.rendered.count("psappha"), 1u);
 }
 
 TEST(GrooveSpecConformance, EveryReadmeDocumentRendersOrIsRefusedForWhatPolyLacks) {
     const auto outcomes = performAll(readmeCases());
-    EXPECT_EQ(outcomes.rendered.size(), 5u);
-    EXPECT_EQ(outcomes.refused, 4);
+    EXPECT_EQ(outcomes.rendered.size(), 7u);
+    EXPECT_EQ(outcomes.refused, 2);
 }
 
 // The comparison above is worth nothing if it cannot fail. Each of these changes one
@@ -314,6 +338,16 @@ TEST(GrooveSpecConformance, NoticesOneAlteredAccent) {
     ASSERT_NE(accent, accents.end());
     *accent = 0.0f;
     EXPECT_NE(firstDifference(spec, lanes), "");
+}
+
+TEST(GrooveSpecConformance, NoticesTwoSwappedLevels) {
+    const auto lanes = expectedOf("accent-levels");
+    auto spec = loadedCase("accent-levels");
+    ASSERT_EQ(firstDifference(spec, lanes, 2), "");
+    for (auto& lane : spec.groove.lanes)
+        for (float& accent : lane.accents.steps)
+            accent = accent == 1.0f ? 0.5f : accent == 0.5f ? 1.0f : accent;
+    EXPECT_NE(firstDifference(spec, lanes, 2), "");
 }
 
 TEST(GrooveSpecConformance, NoticesOneAlteredPulse) {

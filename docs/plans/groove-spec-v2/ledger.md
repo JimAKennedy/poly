@@ -50,16 +50,16 @@ both in the plugin.
 
 **Definition of Done**
 
-- [ ] The 19 groove-spec cases that need only more accent levels render with the right hits and
+- [x] The 19 groove-spec cases that need only more accent levels render with the right hits and
       levels, read from rendered notes, and the count of cases is asserted
-- [ ] Every document that loaded before renders the same notes and velocities as before
-- [ ] A list of five accents is refused, naming 5 and 4
+- [x] Every document that loaded before renders the same notes and velocities as before
+- [x] A list of five accents is refused, naming 5 and 4
 - [ ] The owner has listened to two, three and four levels in Cubase and agreed the loudness
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV01 | The loader writes every accent at full strength, whatever its level | groove-spec-performance: Accent levels are heard | `capability` | `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | The conformance test compares each hit's level with its velocity, and is seen red with two levels swapped | `open` |
-| GV02 | Poly declares one accent level and refuses more. The shared test set expects that refusal | groove-spec-performance: Refusal instead of approximation | `capability` | `engine/src/groove_spec.cpp`, `tests/fixtures/`, `docs/groove-spec-parameters.md` | Tests load four levels and refuse five; the plugin and the preview agree on the shared set | `open` |
+| GV01 | The loader writes every accent at full strength, whatever its level | groove-spec-performance: Accent levels are heard | `capability` | `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | The conformance test compares each hit's level with its velocity, and is seen red with two levels swapped | `done` |
+| GV02 | Poly declares one accent level and refuses more. The shared test set expects that refusal | groove-spec-performance: Refusal instead of approximation | `capability` | `engine/src/groove_spec.cpp`, `tests/fixtures/`, `docs/groove-spec-parameters.md` | Tests load four levels and refuse five; the plugin and the preview agree on the shared set | `done` |
 | GV03 | The velocities, 108 and 94 for two levels, are calculated and nobody has heard them | Vision: Decision 1 | `coverage` | `evidence/M001-S01.md` | The evidence records what the owner heard and the numbers agreed | `open` |
 
 ### Slice M001/S02 — The editor shows and sets four strengths

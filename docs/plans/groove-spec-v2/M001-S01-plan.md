@@ -9,17 +9,17 @@ capabilities* (its accent levels), *Refusal instead of approximation*
 
 ## Task status
 
-- [ ] 1. The loader gives each level its strength, and Poly declares four
+- [x] 1. The loader gives each level its strength, and Poly declares four
 - [ ] 2. The owner listens in Cubase
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] The 19 groove-spec cases that need only more accent levels render with the right hits and
+- [x] The 19 groove-spec cases that need only more accent levels render with the right hits and
       levels, read from rendered notes, and the count of cases is asserted
-- [ ] Every document that loaded before renders the same notes and velocities as before
-- [ ] A list of five accents is refused, naming 5 and 4
+- [x] Every document that loaded before renders the same notes and velocities as before
+- [x] A list of five accents is refused, naming 5 and 4
 - [ ] The owner has listened to two, three and four levels in Cubase and agreed the loudness
 
 ## Validation

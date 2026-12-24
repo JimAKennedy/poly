@@ -94,6 +94,10 @@
    "text": "{\"schemaVersion\":2,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"euclid\":[4,16]},\"accent\":[{\"residue\":[16,[0]]},{\"residue\":[16,[8]]}]}}]}"
   },
   {
+   "name": "five accent levels",
+   "text": "{\"schemaVersion\":2,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"euclid\":[4,16]},\"accent\":[{\"residue\":[16,[0]]},{\"residue\":[16,[1]]},{\"residue\":[16,[2]]},{\"residue\":[16,[3]]},{\"residue\":[16,[4]]}]}}]}"
+  },
+  {
    "name": "an arrangement",
    "text": "{\"schemaVersion\":2,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"meter\":\"4/4\",\"passages\":{\"p\":{\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"euclid\":[4,16]}}}]}},\"arrangement\":[{\"passage\":\"p\",\"bars\":2}]}"
   },

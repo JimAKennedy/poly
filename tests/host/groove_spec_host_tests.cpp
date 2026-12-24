@@ -225,7 +225,7 @@ TEST(GrooveSpecInPlugin, PlaysWhatTheEnginePlays) {
             EXPECT_FLOAT_EQ(sorted[i].velocity, wanted[i].velocity);
         }
     }
-    EXPECT_EQ(loaded, 10);
+    EXPECT_EQ(loaded, 11);
 }
 
 TEST(GrooveSpecInPlugin, TheHostSeesTheGrooveAndRecordsNoEdits) {
