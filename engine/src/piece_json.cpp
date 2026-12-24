@@ -38,7 +38,9 @@ std::string laneJson(const LaneConfig& lane, size_t index) {
            list(steps,
                 [&](size_t i) {
                     const float accent = lane.accents.steps[i];
-                    return accent > 0.0f ? number(static_cast<double>(accent)) : std::string("0");
+                    char text[16]; // four digits tell the accent levels apart
+                    std::snprintf(text, sizeof(text), "%.4g", static_cast<double>(accent));
+                    return std::string(accent > 0.0f ? text : "0");
                 }) +
            "}";
 }

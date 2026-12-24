@@ -184,6 +184,7 @@ void PolyProcessor::updateTransportContext(const Steinberg::Vst::ProcessData& da
         tc_.wrappedLoop = false;
         expectedNextPpq_ = -1.0;
     }
+    uiSnapshot_.songPpq.store(tc_.ppqStart, std::memory_order_relaxed);
 }
 
 void PolyProcessor::handleTransportJump(Steinberg::Vst::IEventList* outputEvents) {

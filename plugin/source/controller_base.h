@@ -79,6 +79,19 @@ public:
     void sendPiece();
     void sendPieceSettings();
 
+    // What a person chooses about the piece. The first is an edit of the parameter, as a
+    // click on a scene is, so a host can record it. The others are settings of the project.
+    void choosePiece(bool piece);
+    // From 1. The bar is fixed with the time signature the song has now; see PiecePlayback.
+    void setPieceStart(int bar);
+    void setPieceRepeat(bool repeat);
+
+    // What the page shows. The first is "null" without a piece; the last is empty while the
+    // scenes play. bridge.schema.json has the shapes.
+    const std::string& pieceJson() const { return pieceJson_; }
+    bool playsPiece() const;
+    std::string piecePositionJson() const;
+
     bool hasPendingSmf() const { return !pendingSmfData_.empty(); }
     std::vector<uint8_t> consumeSmfData() { return std::move(pendingSmfData_); }
 
@@ -141,12 +154,14 @@ protected:
     // Tells the audio thread and the host after the piece, or the choice, has changed.
     void pieceReplaced();
     bool readPieceNames(Steinberg::IBStream* state);
+    void describePiece();
     SceneState cachedState_{};
     std::array<std::string, kMaxLanes> laneNames_;
     std::string sceneALabel_ = "Init";
     std::string sceneBLabel_ = "Init";
     LoadedPiece heldPiece_; // the piece the audio thread was given, with its names
     std::string pieceLabel_;
+    std::string pieceJson_ = "null"; // made when the piece or a name changes, as it is long
     SpecUndo specUndo_{};
     std::array<std::string, kMaxLanes> specUndoNames_;
     std::string specUndoLabel_;

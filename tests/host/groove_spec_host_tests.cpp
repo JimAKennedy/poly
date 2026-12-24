@@ -82,7 +82,7 @@ Json shown(PolyControllerBase& controller) {
     Json state = Json::parse(poly::grooveStateToJson(controller.activeScene(), controller.cachedState(), nameOf,
                                                      &controller, controller.presetLabel()))
                      .at("state");
-    for (const char* other : {"presets", "noteMap", "chain", "tempo", "morph", "scene"})
+    for (const char* other : {"presets", "noteMap", "chain", "tempo", "morph", "scene", "piece", "plays", "pieceStart"})
         state.erase(other);
     return state;
 }

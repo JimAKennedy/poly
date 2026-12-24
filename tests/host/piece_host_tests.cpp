@@ -21,6 +21,7 @@
 #include <vector>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include "controller_base.h"
 #include "host_ear.h"
@@ -623,4 +624,97 @@ TEST(PieceInController, WithoutItsNamesAPieceHasNumbersForNames) {
         EXPECT_EQ(after.scenes, before.scenes);
         EXPECT_EQ(after.piece, "Piece/Lane 1/Lane 2///////Passage 1");
     }
+}
+
+// GV22. Where the piece starts and whether it repeats, as the page sets them.
+TEST(PieceInController, AStartChosenInSevenEightStaysWhereItIs) {
+    Host host;
+    auto& controller = host.plugin.controller();
+    HostEar ear;
+    controller.setComponentHandler(&ear);
+    ASSERT_TRUE(controller.loadSpec(pieceOf(3), "a.json").ok);
+    const int dirty = ear.dirty;
+    host.plugin.setHostTimeSignature(7, 8);
+    host.play(1);
+    controller.setPieceStart(3);
+    EXPECT_EQ(ear.dirty, dirty + 1) << "the project has changed";
+    host.plugin.setHostTimeSignature(4, 4);
+    host.play(1);
+    controller.setPieceRepeat(true);
+    EXPECT_EQ(ear.dirty, dirty + 2);
+    EXPECT_EQ(ear.edits, 0);
+    host.plugin.clearEvents();
+    host.at = 0.0;
+    host.playTo(50.0);
+    const auto notes = heard(host.plugin);
+    ASSERT_FALSE(notes.empty());
+    EXPECT_NEAR(std::get<0>(notes.front()), 7.0, 1e-9) << "two bars of 7/8";
+    EXPECT_GT(std::get<0>(notes.back()), 35.0) << "the piece is 28 long, and starts again";
+    expectSame(notes, wanted(*pieceFrom(pieceOf(3)), {3, 3.5, true}, 0.0, host.at));
+
+    controller.setPieceStart(2);
+    EXPECT_EQ(controller.cachedState().piece.playback.barPpq, 4.0) << "chosen again, in the meter there is now";
+    controller.setPieceStart(-5);
+    EXPECT_EQ(controller.cachedState().piece.playback.startBar, 1);
+    controller.setPieceStart(1000000);
+    EXPECT_EQ(controller.cachedState().piece.playback.startBar, 9999);
+    controller.setComponentHandler(nullptr);
+}
+
+TEST(PieceInController, ChoosingIsOneEditTheHostCanRecord) {
+    Host host;
+    auto& controller = host.plugin.controller();
+    HostEar ear;
+    controller.setComponentHandler(&ear);
+    EXPECT_FALSE(controller.playsPiece());
+    ASSERT_TRUE(controller.loadSpec(pieceOf(3), "a.json").ok);
+    EXPECT_TRUE(controller.playsPiece());
+    controller.choosePiece(false);
+    EXPECT_EQ(ear.edits, 3) << "begin, perform and end";
+    EXPECT_FALSE(controller.playsPiece());
+    controller.setPieceStart(2); // the settings travel with the choice, and must not undo it
+    host.choose(false);
+    EXPECT_FALSE(seenIn(host).chosen);
+    controller.choosePiece(true);
+    host.choose(true);
+    EXPECT_TRUE(seenIn(host).chosen);
+    controller.setComponentHandler(nullptr);
+}
+
+// GV21. The page's own words for where the song is, past the 128 beats of the lanes' display.
+TEST(PieceInController, ThePageIsToldWhereThePieceIs) {
+    Host host;
+    auto& controller = host.plugin.controller();
+    using Json = nlohmann::json;
+    EXPECT_EQ(controller.pieceJson(), "null");
+    EXPECT_EQ(controller.piecePositionJson(), "");
+    ASSERT_TRUE(controller.loadSpec(kDocument, "song.json").ok); // 8, 3.5 and 6 quarter notes
+    const auto described = Json::parse(controller.pieceJson());
+    EXPECT_EQ(described["label"], "song");
+    EXPECT_EQ(described["entries"].size(), 3u);
+    controller.setPieceStart(41); // at 160
+    const auto at = [&](double song, bool playing) {
+        host.plugin.processBlock(song, kTempo, playing);
+        return Json::parse(controller.piecePositionJson());
+    };
+    EXPECT_EQ(at(159.0, true)["where"], "before");
+    EXPECT_EQ(at(168.5, true), Json::parse(R"({"where":"playing","entry":1,"pass":0,"ppq":0.5})"));
+    EXPECT_EQ(at(171.5, false)["entry"], 2) << "also while the song stands still";
+    EXPECT_EQ(at(177.5, true)["where"], "ended");
+    controller.setPieceRepeat(true);
+    EXPECT_EQ(at(177.5, true)["pass"], 1);
+    controller.choosePiece(false);
+    EXPECT_EQ(controller.piecePositionJson(), "");
+    EXPECT_NE(controller.pieceJson(), "null") << "it is there to go back to";
+    ASSERT_TRUE(controller.undoSpec().ok);
+    EXPECT_EQ(controller.pieceJson(), "null");
+}
+
+TEST(PieceInController, AProjectShowsItsPieceByName) {
+    Host first;
+    ASSERT_TRUE(first.plugin.controller().loadSpec(kDocument, "song.json").ok);
+    first.play(1);
+    Host second;
+    ASSERT_TRUE(second.plugin.loadFullPluginState(projectOf(first)));
+    EXPECT_EQ(second.plugin.controller().pieceJson(), first.plugin.controller().pieceJson());
 }

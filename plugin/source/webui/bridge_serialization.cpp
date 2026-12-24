@@ -206,7 +206,7 @@ std::string laneToJson(const LaneConfig& cfg, const std::string& name, int laneI
 }
 
 std::string grooveStateToJson(const GrooveState& gs, const SceneState& ss, LaneNameFn nameFunc, void* nameCtx,
-                              const std::string& presetName) {
+                              const std::string& presetName, const PieceView& piece) {
     std::string js;
     js.reserve(8192);
     js += "{\"type\":\"state\",\"state\":{";
@@ -277,11 +277,19 @@ std::string grooveStateToJson(const GrooveState& gs, const SceneState& ss, LaneN
     }
     js += ']';
 
+    const auto& playback = ss.piece.playback;
+    js += ",\"piece\":";
+    js += piece.json;
+    js += piece.plays ? ",\"plays\":\"piece\"" : ",\"plays\":\"scenes\"";
+    std::snprintf(buf, sizeof(buf), ",\"pieceStart\":{\"bar\":%d,\"ppq\":%.12g,\"repeat\":%s}", playback.startBar,
+                  playback.startPpq(), playback.repeat ? "true" : "false");
+    js += buf;
+
     js += "}}";
     return js;
 }
 
-std::string specResultToJson(const std::string& action, bool ok, int scene, const SpecOutcome& outcome,
+std::string specResultToJson(const std::string& action, bool ok, int scene, bool isPiece, const SpecOutcome& outcome,
                              const std::string& fileName) {
     const char* letter = scene == 0 ? "A" : scene == 1 ? "B" : "";
     std::string js = "{\"type\":\"specResult\",\"result\":{\"ok\":";
@@ -289,6 +297,7 @@ std::string specResultToJson(const std::string& action, bool ok, int scene, cons
     js += ",\"action\":" + escapeJsonString(action);
     js += ",\"name\":" + escapeJsonString(fileName);
     js += ",\"scene\":\"" + std::string(letter) + '"';
+    js += isPiece ? ",\"piece\":true" : ",\"piece\":false";
     js += ",\"laneNames\":[";
     for (std::size_t i = 0; i < outcome.laneNames.size() && !outcome.laneNames[i].empty(); ++i)
         js += (i > 0 ? "," : "") + escapeJsonString(outcome.laneNames[i]);

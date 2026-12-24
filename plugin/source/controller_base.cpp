@@ -14,6 +14,7 @@
 
 #include "plugids.h"
 #include "poly/params_def.h"
+#include "poly/piece_json.h"
 #include "poly/scene.h"
 #include "poly/state_io.h"
 #include "poly/types.h"
@@ -367,6 +368,7 @@ Steinberg::tresult PLUGIN_API PolyControllerBase::setComponentState(Steinberg::I
         heldPiece_.piece = piece;
     nameByNumber(heldPiece_); // until setState() reads the names it was saved with
     pieceLabel_ = heldPiece_.piece ? "Piece" : "";
+    describePiece();
 
     publishActiveScene();
     setParamNormalized(ParamIDs::kPlaysPiece, cachedState_.piece.chosen ? 1.0 : 0.0);
@@ -492,6 +494,7 @@ bool PolyControllerBase::readPieceNames(Steinberg::IBStream* state) {
     pieceLabel_ = std::move(label);
     names.piece = heldPiece_.piece;
     heldPiece_ = std::move(names);
+    describePiece();
     return true;
 }
 
@@ -782,7 +785,52 @@ void PolyControllerBase::followPlaysParameter() {
     cachedState_.piece.chosen = getParamNormalized(ParamIDs::kPlaysPiece) > 0.5;
 }
 
+void PolyControllerBase::choosePiece(bool piece) {
+    const double value = piece ? 1.0 : 0.0;
+    beginEdit(ParamIDs::kPlaysPiece);
+    setParamNormalized(ParamIDs::kPlaysPiece, value);
+    performEdit(ParamIDs::kPlaysPiece, value);
+    endEdit(ParamIDs::kPlaysPiece);
+}
+
+void PolyControllerBase::setPieceStart(int bar) {
+    followPlaysParameter();
+    auto& playback = cachedState_.piece.playback;
+    playback.startBar = std::clamp(bar, 1, kMaxPieceStartBar);
+    TransportContext song{}; // 4/4 until the processor is there to ask
+    if (uiSnapshot_) {
+        song.timeSigNumerator = uiSnapshot_->timeSigNumerator.load(std::memory_order_relaxed);
+        song.timeSigDenominator = uiSnapshot_->timeSigDenominator.load(std::memory_order_relaxed);
+    }
+    playback.barPpq = song.ppqPerBar();
+    sendPieceSettings();
+    setDirty(true);
+}
+
+void PolyControllerBase::setPieceRepeat(bool repeat) {
+    followPlaysParameter();
+    cachedState_.piece.playback.repeat = repeat;
+    sendPieceSettings();
+    setDirty(true);
+}
+
+bool PolyControllerBase::playsPiece() const {
+    return heldPiece_.piece && const_cast<PolyControllerBase*>(this)->getParamNormalized(ParamIDs::kPlaysPiece) > 0.5;
+}
+
+std::string PolyControllerBase::piecePositionJson() const {
+    if (!playsPiece())
+        return "";
+    const double song = uiSnapshot_ ? uiSnapshot_->songPpq.load(std::memory_order_relaxed) : 0.0;
+    return piecePositionToJson(piecePositionAt(*heldPiece_.piece, cachedState_.piece.playback, song));
+}
+
+void PolyControllerBase::describePiece() {
+    pieceJson_ = pieceToJson(heldPiece_, pieceLabel_);
+}
+
 void PolyControllerBase::pieceReplaced() {
+    describePiece();
     sendPiece();
     setParamNormalized(ParamIDs::kPlaysPiece, cachedState_.piece.chosen ? 1.0 : 0.0);
     // As in sceneReplaced(): a value that changed, and no edit.

@@ -1434,7 +1434,7 @@
   }
 
   function specResult(actionName, ok, detail) {
-    const result = { ok, action: actionName, name: '', scene: '', laneNames: [], notices: [], refusals: [], ...detail };
+    const result = { ok, action: actionName, name: '', scene: '', piece: false, laneNames: [], notices: [], refusals: [], ...detail };
     window.dispatchEvent(new CustomEvent('polySpecResult', { detail: result }));
   }
 
@@ -1482,7 +1482,7 @@
       undoPieceNames = pieceNames;
       pieceNames = list(8, (i) => text(Module._poly_spec_lane_name(engineCtx, i))).filter(Boolean);
       specSceneChanged(scene);
-      specResult('load', true, { name, laneNames: pieceNames, notices });
+      specResult('load', true, { name, piece: true, laneNames: pieceNames, notices });
       return;
     }
     const names = list(Module._poly_active_lane_count(engineCtx),
@@ -1511,7 +1511,7 @@
     if (scene < 0) {
       pieceNames = undoPieceNames;
       specSceneChanged(scene);
-      specResult('undo', true, {});
+      specResult('undo', true, { piece: true });
       return;
     }
     currentPresetIndex = specUndoLabels.presetIndex;

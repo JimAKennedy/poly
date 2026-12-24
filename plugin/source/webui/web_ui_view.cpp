@@ -551,6 +551,8 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
         controller_->setParamNormalized(ParamIDs::kSceneSelect, val);
         controller_->performEdit(ParamIDs::kSceneSelect, val);
         controller_->endEdit(ParamIDs::kSceneSelect);
+        if (controller_->getParamNormalized(ParamIDs::kPlaysPiece) > 0.5)
+            controller_->choosePiece(false);
         // The preset label is per-scene and lives on the controller; re-push so the
         // header shows the newly-selected scene's label (blank during Morph) instead
         // of the previous scene's name. Runs on the WebView message thread, same as
@@ -593,6 +595,24 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
         if (result.ok && !result.isPiece)
             importSnapshots_ = {};
         pushSpecResult("undo", result, "");
+        return;
+    }
+
+    if (name == "choosePiece") {
+        if (controller_->heldPiece().piece)
+            controller_->choosePiece(true);
+        return;
+    }
+
+    if (name == "setPieceStart") {
+        if (payload.hasObjectMember("bar"))
+            controller_->setPieceStart(payload["bar"].get<int32_t>());
+        return;
+    }
+
+    if (name == "setPieceRepeat") {
+        if (payload.hasObjectMember("on"))
+            controller_->setPieceRepeat(payload["on"].getBool());
         return;
     }
 
@@ -1011,7 +1031,8 @@ void WebUIView::pushState() {
     auto nameFn = [](int lane, void* ctx) -> const std::string& {
         return static_cast<PolyController*>(ctx)->laneName(lane);
     };
-    std::string json = grooveStateToJson(gs, ss, nameFn, controller_, currentPresetName_);
+    std::string json = grooveStateToJson(gs, ss, nameFn, controller_, currentPresetName_,
+                                         {controller_->pieceJson(), controller_->playsPiece()});
     if (json == lastPushedJson_)
         return;
     lastPushedJson_ = json;
@@ -1110,7 +1131,10 @@ void WebUIView::pushFrame() {
         }
         js += "]}";
     }
-    js += "]}}";
+    js += ']';
+    if (const auto piece = controller_->piecePositionJson(); !piece.empty())
+        js += ",\"piece\":" + piece;
+    js += "}}";
 
     webview_->evaluateJavascript("window.polyHostPush(" + js + ")");
 }
@@ -1280,8 +1304,9 @@ void WebUIView::pushSpecResult(const char* action, const SpecResult& result, con
     if (!webview_ || !webviewReady_)
         return;
     pushState();
-    webview_->evaluateJavascript("window.polyHostPush(" +
-                                 specResultToJson(action, result.ok, result.scene, result.outcome, fileName) + ")");
+    webview_->evaluateJavascript(
+        "window.polyHostPush(" +
+        specResultToJson(action, result.ok, result.scene, result.isPiece, result.outcome, fileName) + ")");
 }
 
 void WebUIView::openMidiExportDialog(const std::vector<uint8_t>& bytes) {
