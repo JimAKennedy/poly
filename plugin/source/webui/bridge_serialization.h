@@ -6,11 +6,11 @@
 #include <string>
 
 #include "poly/groove_spec.h"
+#include "poly/piece_json.h"
 #include "poly/scene.h"
 
 namespace poly {
 
-std::string escapeJsonString(const std::string& s);
 const char* roleToString(Role r);
 const char* envTargetToString(EnvTarget t);
 const char* sceneSelectToString(SceneSelect s);

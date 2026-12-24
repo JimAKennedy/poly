@@ -19,6 +19,7 @@
 
 #include "poly/groove_spec.h"
 #include "poly/piece.h"
+#include "poly/piece_json.h"
 #include "poly/presets.h"
 #include "poly/scene.h"
 #include "poly/state_io.h"
@@ -373,4 +374,55 @@ TEST(LoadingADocument, ARefusalChangesNothingAndKeepsTheWayBack) {
     EXPECT_TRUE(Seen(host) == before);
     EXPECT_TRUE(host.goBack());
     EXPECT_TRUE(Seen(host) == first);
+}
+
+// groove-spec-v2 M003/S02 (GV21). What the page is told, which it can show without the engine.
+TEST(PieceJson, DescribesEveryPassageAndEntry) {
+    Json document = documentOf({"kick", "a-very-long-name-for-a-lane", "bell"});
+    document["ensemble"]["lanes"]["bell"] = {{"pulse", "1/8"}};
+    addPassage(document, "four", {"kick", "a-very-long-name-for-a-lane"});
+    document["passages"]["four"]["meter"] = "4/4";
+    document["passages"]["seven"] = {
+        {"meter", {{"groups", {2, 2, 3}}, {"pulse", "1/8"}}},
+        {"statements",
+         {{{"play", {{"lane", "bell"}, {"pattern", {{"euclid", {3, 7}}}}, {"accent", {{"residue", {7, {0}}}}}}}}}}};
+    document["passages"]["rest"] = {{"statements", Json::array()}};
+    addEntry(document, "four", 16, "kick");
+    addEntry(document, "seven", 7, "bell");
+    addEntry(document, "rest", 3, "kick");
+    const auto spec = loaded(document);
+    const Json found = Json::parse(poly::pieceToJson(spec, "Tom & \"Jo\" <b>"));
+
+    EXPECT_EQ(found.at("label"), "Tom & \"Jo\" <b>");
+    EXPECT_EQ(found.at("lengthPpq"), 8.25);
+    EXPECT_EQ(found.at("laneNames"), Json({spec.laneNames[0], spec.laneNames[1], spec.laneNames[2]}));
+    ASSERT_EQ(found.at("passages").size(), 3u);
+    const Json& four = found.at("passages")[0];
+    EXPECT_EQ(four.at("name"), "four");
+    EXPECT_EQ(four.at("barPpq"), 4.0);
+    ASSERT_EQ(four.at("lanes").size(), 2u);
+    EXPECT_EQ(four.at("lanes")[1].at("lane"), 1);
+    EXPECT_EQ(four.at("lanes")[1].at("pattern"), Json({1, 0, 0, 0}));
+    EXPECT_EQ(four.at("lanes")[1].at("accents"), Json({0, 0, 0, 0}));
+    const Json& seven = found.at("passages")[1];
+    EXPECT_EQ(seven.at("barPpq"), 3.5);
+    ASSERT_EQ(seven.at("lanes").size(), 1u);
+    const Json& bell = seven.at("lanes")[0];
+    EXPECT_EQ(bell.at("lane"), 2);
+    EXPECT_EQ(bell.at("subdivision"), 8);
+    EXPECT_EQ(bell.at("pattern").size(), 7u);
+    EXPECT_GT(bell.at("accents")[0].get<double>(), 1.0) << "the strongest accent is a little over 1";
+    EXPECT_EQ(found.at("passages")[2].at("lanes"), Json::array());
+    EXPECT_EQ(found.at("passages")[2].at("barPpq"), 0);
+    EXPECT_EQ(found.at("entries"), Json::parse(R"([{"passage":0,"lengthPpq":4},{"passage":1,"lengthPpq":3.5},
+                                                   {"passage":2,"lengthPpq":0.75}])"));
+}
+
+TEST(PieceJson, SaysWhenThereIsNoneAndWhereOneIs) {
+    EXPECT_EQ(poly::pieceToJson({}, "x"), "null");
+    EXPECT_EQ(poly::piecePositionToJson({}), R"({"where":"before","entry":0,"pass":0,"ppq":0})");
+    EXPECT_EQ(poly::piecePositionToJson({poly::PiecePosition::Where::Playing, 3, 12, 1.25}),
+              R"({"where":"playing","entry":3,"pass":12,"ppq":1.25})");
+    EXPECT_EQ(poly::piecePositionToJson({poly::PiecePosition::Where::Ended, 1, 0, 4.0}),
+              R"({"where":"ended","entry":1,"pass":0,"ppq":4})");
 }

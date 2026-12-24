@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 
 #include "poly/types.h"
 
@@ -66,5 +67,16 @@ bool canSound(const GrooveState& passage);
 // Safe on the audio thread. Use this wherever a piece is heard, drawn from or exported,
 // so that its position is worked out in one place.
 void renderPiece(const TransportContext& tc, const Piece& piece, const PiecePlayback& playback, NoteEventBuffer& out);
+
+// Where a piece is at one song position, for showing it. It agrees with renderPiece(): a
+// note is in the entry, and the pass, that this gives for the note's own position.
+struct PiecePosition {
+    enum class Where { Before, Playing, Ended };
+    Where where = Where::Before; // before its start, or after its end when it does not repeat
+    int entry = 0;               // the first before the start, the last after the end
+    int64_t pass = 0;            // how often it has started again
+    double ppq = 0.0;            // from the start of the entry, in quarter notes
+};
+PiecePosition piecePositionAt(const Piece& piece, const PiecePlayback& playback, double songPpq);
 
 } // namespace poly

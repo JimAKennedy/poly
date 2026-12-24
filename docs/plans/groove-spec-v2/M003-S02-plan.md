@@ -9,7 +9,7 @@
 
 ## Task status
 
-- [ ] 1. The engine says where a piece is, and describes it
+- [x] 1. The engine says where a piece is, and describes it
 - [ ] 2. The plugin tells the page, and takes its choices
 - [ ] 3. The browser's host does the same
 - [ ] 4. The page shows a piece

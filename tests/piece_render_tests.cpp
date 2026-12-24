@@ -248,3 +248,75 @@ TEST(PieceRender, SilenceOnRepeatTakesNoTime) {
     EXPECT_LT(std::chrono::steady_clock::now() - began, std::chrono::seconds(1)); // microseconds, or many seconds
     EXPECT_TRUE(notes.empty());
 }
+
+// groove-spec-v2 M003/S02 (GV21). What a person is shown agrees with what they hear.
+TEST(PiecePosition, EveryNoteIsInTheEntryItSays) {
+    for (const auto& piece : {twoPassages(), sevenAmongFour(), afterThirds()}) {
+        for (const auto& play : {playback(1, 4.0, false), playback(3, 3.5, false), playback(1, 4.0, true),
+                                 playback(3, 3.5, true), playback(2, 1.0 / 3.0, true)}) {
+            const auto notes = onePass(*piece, play, 0.0, 200.0);
+            ASSERT_GT(notes.size(), 5u);
+            for (const auto& note : notes) {
+                const auto position = poly::piecePositionAt(*piece, play, note.at);
+                ASSERT_EQ(position.where, poly::PiecePosition::Where::Playing) << note.at;
+                const auto& entry = piece->entries[static_cast<size_t>(position.entry)];
+                const auto& lane =
+                    piece->passages[static_cast<size_t>(entry.passage)].lanes[static_cast<size_t>(note.lane)];
+                EXPECT_TRUE(lane.active) << note.at;
+                const double steps = position.ppq * lane.cycle.subdivision / 4.0;
+                EXPECT_NEAR(steps, std::round(steps), 1e-6) << note.at;
+                const auto step = static_cast<size_t>(std::lround(steps) % lane.cycle.steps);
+                EXPECT_TRUE(lane.fixedPattern[step]) << "a note at " << note.at << " on step " << step;
+                EXPECT_LT(position.ppq, entry.lengthPpq);
+            }
+        }
+    }
+}
+
+TEST(PiecePosition, EachEntryStartsOnItsEdgeInEveryPass) {
+    for (const auto& piece : {twoPassages(), sevenAmongFour(), afterThirds()}) {
+        const auto play = playback(3, 3.5, true);
+        for (const int64_t pass : {int64_t{0}, int64_t{1}, int64_t{7}, int64_t{100000}}) {
+            for (int i = 0; i < piece->entryCount; ++i) {
+                const double edge = 7.0 + static_cast<double>(pass) * piece->lengthPpq +
+                                    piece->entries[static_cast<size_t>(i)].startPpq;
+                const auto after = poly::piecePositionAt(*piece, play, edge);
+                EXPECT_EQ(after.entry, i) << "pass " << pass;
+                EXPECT_EQ(after.pass, pass) << "entry " << i;
+                EXPECT_EQ(after.ppq, 0.0);
+                const auto before = poly::piecePositionAt(*piece, play, edge - 0.001);
+                if (pass == 0 && i == 0) {
+                    EXPECT_EQ(before.where, poly::PiecePosition::Where::Before);
+                    continue;
+                }
+                EXPECT_EQ(before.entry, i > 0 ? i - 1 : piece->entryCount - 1);
+                EXPECT_EQ(before.pass, i > 0 ? pass : pass - 1);
+                EXPECT_NEAR(before.ppq, piece->entries[static_cast<size_t>(before.entry)].lengthPpq - 0.001, 1e-6);
+            }
+        }
+    }
+}
+
+TEST(PiecePosition, SaysWhenAPieceHasNotStartedAndWhenItHasEnded) {
+    using Where = poly::PiecePosition::Where;
+    const auto piece = twoPassages(); // 24 quarter notes
+    const auto once = playback(3, 4.0, false);
+    for (const double at : {-1000.0, 0.0, 7.999, std::nan("")}) {
+        const auto position = poly::piecePositionAt(*piece, once, at);
+        EXPECT_EQ(position.where, Where::Before) << at;
+        EXPECT_EQ(position.entry, 0);
+    }
+    EXPECT_EQ(poly::piecePositionAt(*piece, once, 8.0).where, Where::Playing);
+    EXPECT_EQ(poly::piecePositionAt(*piece, once, 31.999).entry, 2);
+    for (const double at : {32.0, 1e300}) {
+        const auto position = poly::piecePositionAt(*piece, once, at);
+        EXPECT_EQ(position.where, Where::Ended) << at;
+        EXPECT_EQ(position.entry, 2);
+        EXPECT_EQ(position.ppq, 4.0);
+    }
+    const auto again = poly::piecePositionAt(*piece, playback(3, 4.0, true), 32.0);
+    EXPECT_EQ(again.where, Where::Playing);
+    EXPECT_EQ(again.pass, 1);
+    EXPECT_EQ(poly::piecePositionAt(*piece, playback(3, 4.0, true), 1e300).where, Where::Playing);
+    EXPECT_EQ(poly::piecePositionAt(*std::make_unique<poly::Piece>(), once, 9.0).where, Where::Before);
+}

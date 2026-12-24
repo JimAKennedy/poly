@@ -12,6 +12,7 @@ add_library(poly_engine STATIC
     src/midi_reader.cpp
     src/offline_render.cpp
     src/piece.cpp
+    src/piece_json.cpp
     src/presets.cpp
     src/presets_central_africa.cpp
     src/sanitize.cpp
