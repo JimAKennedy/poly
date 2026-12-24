@@ -324,6 +324,37 @@ TEST(GrooveSpecInPlugin, MorphHasNoOneSceneToLoadInto) {
     EXPECT_EQ(host.plugin.handshakeApplied().scene, 0u);
 }
 
+// PS25: the project keeps all of it. The guide's example is one of the documents, read from
+// the file the guide shows. tests/cubase/e2e/groove-spec.spec.ts does the same in Cubase.
+TEST(GrooveSpecInPlugin, ALoadedGrooveIsSavedWithTheProject) {
+    std::ifstream file(FIXTURE_DIR "/../../site/public/examples/groove-spec.json", std::ios::binary);
+    const std::string example{std::istreambuf_iterator<char>(file), {}};
+    ASSERT_EQ(Json::parse(example), Json::parse(textOf("readme")));
+
+    for (const std::string& text : {example, textOf("psappha")}) {
+        Host first;
+        ASSERT_TRUE(first->loadSpec(text, "example.json").ok);
+        const auto notes = playFourBars(first.plugin);
+        ASSERT_FALSE(notes.empty());
+        const auto project = first.plugin.saveFullPluginState();
+        ASSERT_FALSE(project.empty());
+
+        Host second;
+        ASSERT_NE(shown(second.controller()), shown(first.controller()));
+        ASSERT_TRUE(second.plugin.loadFullPluginState(project));
+        EXPECT_EQ(shown(second.controller()), shown(first.controller()));
+        EXPECT_EQ(second->presetLabel(), "example");
+
+        const auto again = playFourBars(second.plugin);
+        ASSERT_EQ(again.size(), notes.size());
+        for (std::size_t i = 0; i < notes.size(); ++i) {
+            EXPECT_EQ(again[i].ppqPosition, notes[i].ppqPosition) << i;
+            EXPECT_EQ(again[i].pitch, notes[i].pitch) << i;
+            EXPECT_EQ(again[i].velocity, notes[i].velocity) << i;
+        }
+    }
+}
+
 TEST(GrooveSpecInPlugin, AnyFileNameSurvivesTheProject) {
     const std::string accented = "\xC3\xA9"; // one letter, two bytes
     std::string longName = "x";
