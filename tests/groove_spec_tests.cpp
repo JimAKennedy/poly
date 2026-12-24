@@ -375,3 +375,33 @@ TEST(GrooveSpec, ShortNamesAreUntouched) {
     EXPECT_EQ(two.laneNames[1], "abcdefghijklmno");
     EXPECT_EQ(two.notices.size(), 1u);
 }
+
+// PS12. A spec that names no lanes is a groove, and it is silent.
+TEST(GrooveSpec, NoLanesLoadsAsSilence) {
+    const auto result = loaded(std::string(kEmptySpec));
+    EXPECT_EQ(result.groove.activeLaneCount, 1);
+    EXPECT_FALSE(result.groove.lanes[0].active);
+    EXPECT_TRUE(render(result.groove, 16.0).empty());
+    EXPECT_TRUE(result.notices.empty());
+}
+
+// PS13. A small document can ask for far more work than it looks. groove-spec's own
+// limits stop it, and the reason reaches the person like any other refusal.
+TEST(GrooveSpec, ReportsAPeriodTooLong) {
+    const auto found =
+        refusals(spec(R"("a":{"pulse":"1/16"})", R"({"play":{"lane":"a","pattern":{"euclid":[1,70000]}}})"));
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_EQ(found[0].kind, "period-too-long");
+    EXPECT_FALSE(found[0].reason.empty());
+}
+
+TEST(GrooveSpec, ReportsTooMuchWork) {
+    std::string patterns = R"("n0":{"fixed":[0],"steps":65536})";
+    for (int i = 1; i < 600; ++i)
+        patterns += ",\"n" + std::to_string(i) + R"(":{"rotate":[{"ref":"n)" + std::to_string(i - 1) + R"("},1]})";
+    const auto found = refusals(R"({"schemaVersion":1,"ensemble":{"lanes":{"a":{"pulse":"1/16"}}},"patterns":{)" +
+                                patterns + R"(},"statements":[{"play":{"lane":"a","pattern":{"ref":"n599"}}}]})");
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_EQ(found[0].kind, "too-much-work");
+    EXPECT_FALSE(found[0].reason.empty());
+}

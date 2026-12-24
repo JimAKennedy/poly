@@ -173,6 +173,12 @@ std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_vi
     for (size_t i = 0; i < loaded.groove.lanes.size(); ++i)
         loaded.groove.lanes[i].id = static_cast<int>(i);
     loaded.groove.activeLaneCount = static_cast<int>(lanes.size());
+    if (lanes.empty()) {
+        // Every surface expects a lane to show, so silence is one lane, switched off.
+        loaded.groove.activeLaneCount = 1;
+        loaded.groove.lanes[0].active = false;
+        return loaded;
+    }
     for (size_t i = 0; i < lanes.size(); ++i)
         fillLane(loaded.groove.lanes[i], lanes[i]);
     assignNames(loaded, lanes);

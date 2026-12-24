@@ -21,6 +21,8 @@ people changing the engine or the loader.
 | Its hits | `fixedPattern`, on a lane with `timeline` on |
 | Its accents | `accents`, at full strength. Plain hits play at velocity 80, accented ones at about 108 |
 
+A document with no lanes loads as one lane, switched off.
+
 Every pattern becomes a fixed pattern, whichever operator wrote it. A timeline lane is also
 left alone by the macros, so nothing but the document decides when it sounds.
 
