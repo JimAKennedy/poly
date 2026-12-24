@@ -2,7 +2,14 @@
 // Copyright 2024-2026 Jim Kennedy
 #pragma once
 
+#include <array>
+#include <cstdint>
+#include <string>
 #include <string_view>
+#include <variant>
+#include <vector>
+
+#include "poly/types.h"
 
 // Playing groove-spec documents (https://github.com/JimAKennedy/groove-spec).
 //
@@ -15,5 +22,28 @@ namespace poly {
 // is the only statement of it: the loader checks documents against this, and
 // docs/groove-spec-parameters.md explains it.
 std::string_view grooveSpecCapabilities();
+
+// One reason a document cannot be played.
+struct SpecRefusal {
+    std::string kind;        // groove-spec's kind, for example "missing-capability"
+    std::string reason;      // a sentence for a person
+    std::string lane;        // empty when the refusal names none
+    std::string pointer;     // RFC 6901; an empty one names the whole document
+    bool hasPointer = false; // false when the refusal has no place in the document
+    int64_t line = 0;        // 1-based; 0 when the refusal has no place in the text
+    int64_t column = 0;
+};
+
+// A document as a complete groove. It starts from GrooveState's defaults, never from
+// a groove already playing, so nothing can leak through from the previous one.
+struct LoadedSpec {
+    GrooveState groove;
+    std::array<std::string, kMaxLanes> laneNames; // empty past the last lane
+    std::vector<std::string> notices;             // changes made to fit, for a person
+};
+
+// Loads the text of a groove-spec document. The result is either the whole groove or
+// every reason it cannot be played; a refused document gives no groove at all.
+std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document);
 
 } // namespace poly

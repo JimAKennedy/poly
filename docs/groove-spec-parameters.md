@@ -18,10 +18,14 @@ people changing the engine or the loader.
 | Its `pulse` | `cycle.subdivision`: `"1/16"` is 16 |
 | Its period, reduced | `cycle.steps` and `fixedPatternLength` |
 | Its hits | `fixedPattern`, on a lane with `timeline` on |
-| Its accents | `accents`, at full strength |
+| Its accents | `accents`, at full strength. Plain hits play at velocity 80, accented ones at about 108 |
 
 Every pattern becomes a fixed pattern, whichever operator wrote it. A timeline lane is also
 left alone by the macros, so nothing but the document decides when it sounds.
+
+`loadGrooveSpec()` in `engine/include/poly/groove_spec.h` does this. It gives a whole new
+groove, or every reason the document was refused. It allocates, so it must never run on the
+audio thread.
 
 ## What Poly declares
 
