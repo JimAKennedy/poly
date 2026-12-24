@@ -1389,6 +1389,109 @@
     return ok;
   }
 
+  // groove-spec M002/S01: a spec replaces the selected scene. The engine decides
+  // whether it loads and keeps the groove it replaced; this side keeps what only the
+  // page knows about that scene, which is its lane labels and its preset's name.
+  let specUndoLabels = null;
+
+  function sceneLabels(scene) {
+    return scene === 1
+      ? { names: laneNamesB, roles: laneRolesB, labels: laneRoleLabelsB, preset: probe.sceneBPreset }
+      : { names: laneNamesA, roles: laneRolesA, labels: laneRoleLabelsA, preset: probe.sceneAPreset };
+  }
+
+  function setSceneLabels(scene, next) {
+    if (scene === 1) {
+      laneNamesB = next.names.slice();
+      laneRolesB = next.roles.slice();
+      laneRoleLabelsB = next.labels.slice();
+      probe.sceneBPreset = next.preset;
+    } else {
+      laneNamesA = next.names.slice();
+      laneRolesA = next.roles.slice();
+      laneRoleLabelsA = next.labels.slice();
+      probe.sceneAPreset = next.preset;
+    }
+    activateLabelsForScene(state.scene, state.morph);
+    // Morph blends two presets, so it keeps the name it already shows.
+    if (state.scene !== 'Morph') {
+      state.preset = state.scene === 'B' ? probe.sceneBPreset : probe.sceneAPreset;
+      probe.currentPreset = state.preset;
+    }
+    probe.laneRoleLabels = laneRoleLabels.slice();
+  }
+
+  function specResult(actionName, ok, detail) {
+    const result = { ok, action: actionName, name: '', scene: '', laneNames: [], notices: [], refusals: [], ...detail };
+    window.dispatchEvent(new CustomEvent('polySpecResult', { detail: result }));
+  }
+
+  // The scene has changed: give it to the playing engine, whichever scene its chain
+  // has it on, and show it.
+  function specSceneChanged(scene) {
+    if (playbackCtx) Module._poly_copy_scene(playbackCtx, engineCtx, scene);
+    syncStateFromWasm();
+    rebuildSampleSelection();
+    ensureSamplesLoaded();
+    emitState();
+  }
+
+  function loadSpec(bytes, fileName) {
+    const text = (ptr) => Module.UTF8ToString(ptr);
+    const list = (count, read) => Array.from({ length: count }, (_, i) => read(i));
+    const name = typeof fileName === 'string' ? fileName : '';
+    const view = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes || []);
+    // One byte past the limit is enough for the engine to refuse it. The heap cannot
+    // grow, and running out of it stops the engine, so a big file never gets there.
+    const size = Math.min(view.length, Module._poly_spec_max_bytes() + 1);
+    const ptr = Module._malloc(Math.max(size, 1));
+    Module.HEAPU8.set(view.subarray(0, size), ptr);
+    const ok = Module._poly_load_spec(engineCtx, ptr, size) !== 0;
+    Module._free(ptr);
+    if (!ok) {
+      specResult('load', false, {
+        name,
+        refusals: list(Module._poly_spec_refusal_count(engineCtx), (i) => ({
+          kind: text(Module._poly_spec_refusal_kind(engineCtx, i)),
+          reason: text(Module._poly_spec_refusal_reason(engineCtx, i)),
+          lane: text(Module._poly_spec_refusal_lane(engineCtx, i)),
+          line: Module._poly_spec_refusal_line(engineCtx, i),
+          column: Module._poly_spec_refusal_column(engineCtx, i),
+        })),
+      });
+      return;
+    }
+    const scene = Module._poly_spec_undo_scene(engineCtx);
+    const names = list(Module._poly_active_lane_count(engineCtx),
+      (i) => text(Module._poly_spec_lane_name(engineCtx, i)) || `Lane ${i + 1}`);
+    specUndoLabels = { ...sceneLabels(scene), presetIndex: currentPresetIndex };
+    currentPresetIndex = -1;
+    // No sample labels: the engine gave each lane its note, and the note picks the sample.
+    setSceneLabels(scene, {
+      names, roles: names.map(() => 'Custom'), labels: [], preset: name.replace(/\.[^.]*$/, '') || 'Groove spec',
+    });
+    specSceneChanged(scene);
+    specResult('load', true, {
+      name,
+      scene: scene === 1 ? 'B' : 'A',
+      laneNames: names,
+      notices: list(Module._poly_spec_notice_count(engineCtx), (i) => text(Module._poly_spec_notice(engineCtx, i))),
+    });
+  }
+
+  function undoSpec() {
+    const scene = Module._poly_spec_undo_scene(engineCtx);
+    if (!Module._poly_undo_spec(engineCtx)) {
+      specResult('undo', false, {});
+      return;
+    }
+    currentPresetIndex = specUndoLabels.presetIndex;
+    setSceneLabels(scene, specUndoLabels);
+    specUndoLabels = null;
+    specSceneChanged(scene);
+    specResult('undo', true, { scene: scene === 1 ? 'B' : 'A' });
+  }
+
   /* ---------- action handler ---------- */
   function action(name, payload = {}) {
     // M044 S06: set by selectScene when preferredRolesByNote must be rebuilt
@@ -1434,6 +1537,12 @@
         console.info(`[wasm-host] revertImport: restored lane ${payload.lane} to its pre-import parameters`);
         break;
       }
+      case 'loadSpec':
+        loadSpec(payload.bytes, payload.name);
+        return;
+      case 'undoSpec':
+        undoSpec();
+        return;
       case 'setCells': {
         if (payload.cells) {
           const buf = Module._malloc(payload.cells.length * 4);

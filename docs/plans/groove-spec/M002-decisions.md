@@ -38,3 +38,8 @@ every choice made on the owner's behalf.
   `loadGrooveSpecIntoScene` and `undoGrooveSpec`, which the WebAssembly entry points call —
   **Why:** a test can then compare whole scenes by the bytes they save, and the plugin can use
   the same rules in M003.
+- **Judgment call:** the browser tests' server is replaced by `webui/tests/static-server.py`, in
+  its own commit — **Why:** `webui-e2e` could not pass reliably. Unchanged `main` failed one to
+  three tests in each of three full runs, because `python3 -m http.server` queues only five
+  connections and drops the rest; CI hid it by retrying. With a longer queue, and nothing else
+  changed, `main` passed four runs of four.

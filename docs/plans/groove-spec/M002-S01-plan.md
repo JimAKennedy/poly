@@ -11,19 +11,19 @@ active scene only* and *A refused file changes nothing*
 
 - [x] 1. The loader refuses a document that is too large
 - [x] 2. The engine loads, refuses and goes back
-- [ ] 3. The page and the committed engine carry it
+- [x] 3. The page and the committed engine carry it
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] The WebAssembly engine loads a document from bytes, returning the groove's lane
+- [x] The WebAssembly engine loads a document from bytes, returning the groove's lane
       names and notices or every refusal
-- [ ] A refused document changes nothing, and going back restores the previous groove
+- [x] A refused document changes nothing, and going back restores the previous groove
       exactly
-- [ ] The other scene and the scene chain are unchanged by a load
-- [ ] A document at the work limit does not stop the engine from rendering afterwards
-- [ ] The committed WebAssembly engine contains the loader
+- [x] The other scene and the scene chain are unchanged by a load
+- [x] A document at the work limit does not stop the engine from rendering afterwards
+- [x] The committed WebAssembly engine contains the loader
 
 ## Validation
 

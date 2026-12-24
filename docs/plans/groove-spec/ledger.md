@@ -149,24 +149,24 @@ and read why not.
 **Plan:** M002-S01-plan.md
 **Validation:** format, unit, engine-isolation, webui-e2e, doc-discipline, wasm-freshness
 **Evidence:** evidence/M002-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The WebAssembly engine loads a document from bytes, returning the groove's lane
+- [x] The WebAssembly engine loads a document from bytes, returning the groove's lane
       names and notices or every refusal
-- [ ] A refused document changes nothing, and going back restores the previous groove
+- [x] A refused document changes nothing, and going back restores the previous groove
       exactly
-- [ ] The other scene and the scene chain are unchanged by a load
-- [ ] A document at the work limit does not stop the engine from rendering afterwards
-- [ ] The committed WebAssembly engine contains the loader
+- [x] The other scene and the scene chain are unchanged by a load
+- [x] A document at the work limit does not stop the engine from rendering afterwards
+- [x] The committed WebAssembly engine contains the loader
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS17 | The WebAssembly engine exports no way to load a spec, and has 16 MB of memory that cannot grow | groove-spec-performance: Untrusted documents are bounded | `capability` | `engine/src/groove_spec.cpp`, `engine/src/wasm_api.cpp`, `CMakeLists.txt`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | A browser test loads a document at the work limit, then renders a preset; the evidence records the peak memory | `open` |
-| PS18 | Nothing holds a whole groove to go back to; the only revert is per lane | groove-spec-loading: One step back | `capability` | `engine/src/wasm_api.cpp`, `webui/wasm-host.js`, `tests/`, `webui/tests/` | A test loads over an edited groove, goes back, and compares every field and lane name | `open` |
+| PS17 | The WebAssembly engine exports no way to load a spec, and has 16 MB of memory that cannot grow | groove-spec-performance: Untrusted documents are bounded | `capability` | `engine/src/groove_spec.cpp`, `engine/src/wasm_api.cpp`, `CMakeLists.txt`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | A browser test loads a document at the work limit, then renders a preset; the evidence records the peak memory | `done` |
+| PS18 | Nothing holds a whole groove to go back to; the only revert is per lane | groove-spec-loading: One step back | `capability` | `engine/src/wasm_api.cpp`, `webui/wasm-host.js`, `tests/`, `webui/tests/` | A test loads over an edited groove, goes back, and compares every field and lane name | `done` |
 | PS19 | A load could reach beyond the active scene | groove-spec-loading: Loading replaces the active scene only | `coverage` | `tests/` | A test loads into each scene in turn and finds the other scene and the chain unchanged | `done` |
-| PS20 | A half-applied load would break the promise that a refusal changes nothing | groove-spec-loading: A refused file changes nothing | `coverage` | `tests/`, `webui/tests/` | A test refuses one document of each refusal kind, and state and rendered notes are identical before and after | `open` |
+| PS20 | A half-applied load would break the promise that a refusal changes nothing | groove-spec-loading: A refused file changes nothing | `coverage` | `tests/`, `webui/tests/` | A test refuses one document of each refusal kind, and state and rendered notes are identical before and after | `done` |
 
 ### Slice M002/S02 — A person loads a file and reads what happened
 
