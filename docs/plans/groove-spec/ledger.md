@@ -246,8 +246,9 @@ and finds it in the project when they come back.
 
 **Depends:** M003/S01
 **Validation:** format, unit, cubase-harness, site-unit, doc-conformance, doc-discipline
+**Plan:** M003-S02-plan.md
 **Evidence:** evidence/M003-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

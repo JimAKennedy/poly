@@ -32,3 +32,10 @@ every choice made on the owner's behalf.
   which is the mixing the definition of done forbids.
 - **Judgment call:** Init now resets the macros in the plugin — **Why:** it follows from sending the
   whole scene, and the UI guide already says that Init resets all parameters.
+
+## 2026-12-24 — planning M003/S02
+
+- **Decision:** the example is one file that the guide shows and offers for download, at
+  `site/public/examples/groove-spec.json` — **Why:** a reader can then load the very file they are
+  reading about, and one file cannot drift from itself.
+- **Decision:** the two Cubase runs come last — **Why:** they then cover the finished branch.
