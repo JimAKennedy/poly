@@ -174,7 +174,7 @@ and read why not.
 **Plan:** M002-S02-plan.md
 **Validation:** format, webui-e2e, site-unit, e2e, guards, doc-discipline
 **Evidence:** evidence/M002-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

@@ -126,6 +126,18 @@
       "type": "action", "v": 1,
       "name": "fitMidi",
       "payload": { "lane": 2, "bytes": [77, 84, 104, 100, 0, 0, 0, 6] }
+    },
+    {
+      "label": "load a groove spec",
+      "type": "action", "v": 1,
+      "name": "loadSpec",
+      "payload": { "bytes": [123, 125], "name": "my-groove.json" }
+    },
+    {
+      "label": "go back to before the spec",
+      "type": "action", "v": 1,
+      "name": "undoSpec",
+      "payload": {}
     }
   ]
 }

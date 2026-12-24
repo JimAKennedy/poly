@@ -717,11 +717,12 @@ TEST(BridgeActionContract, AllSchemaActionsHaveCppHandler) {
         "chainAddEntry",  "chainRemoveEntry", "resetNoteMap", "setNoteMap",    "setLaneName",
         "setCaptureBars", "beginMidiDrag",    "fitMidi",      "revertImport",
     };
-    std::set<std::string> mockOnly = {"togglePlay"};
+    // loadSpec and undoSpec are web-only until groove-spec M003 gives them a handler.
+    std::set<std::string> webOnly = {"togglePlay", "loadSpec", "undoSpec"};
 
     for (const auto& name : actionNames) {
         std::string n = name.get<std::string>();
-        if (mockOnly.count(n))
+        if (webOnly.count(n))
             continue;
         EXPECT_TRUE(cppHandlers.count(n) > 0) << "Schema action '" << n << "' has no C++ handler in handleAction()";
     }

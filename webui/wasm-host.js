@@ -1762,6 +1762,7 @@
         canCapture: false,
         canRouteChannels: false,
         canSetDuration: false,
+        canLoadSpec: true,
       },
       getState: () => state,
       onState: (cb) => stateSubs.push(cb),
