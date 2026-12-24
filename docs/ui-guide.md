@@ -73,6 +73,8 @@ After loading, the preset name displays in the header. All knobs, bars, and visu
 
 **Per-scene labels:** The header label tracks the *currently selected scene*, because a preset applies to the active scene rather than the plugin as a whole. Loading a preset while Scene A is selected labels Scene A; selecting Scene B shows Scene B's own preset label. During **Morph** the label is blank — a live interpolation of A and B is not itself a named preset. Both scenes default to "Init" until a preset is loaded into each.
 
+**Load:** Reads a [groove spec](https://github.com/JimAKennedy/groove-spec), a rhythm written down as a `.json` file, into the selected scene. Press the button and choose the file, or drop it anywhere on the window. A panel says what happened. When Poly cannot play the file exactly, it gives every reason and changes nothing. **Go back** in the panel restores the scene as it was, until you close the panel, load another file, or choose a preset for that scene. While **Morph** is selected there is no one scene to load into, so choose A or B first. [groove-spec-parameters.md](groove-spec-parameters.md) says what Poly can play.
+
 ### Lanes
 
 Eight drum lanes, each representing an independent rhythmic voice. This is the primary interactive area.

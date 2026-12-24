@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 import { startServer, openWasmHost, applyPresetByName, play, installProbes, renderSignature } from './wasm-playback-helpers.mjs';
-import { pageUrl } from './test-helpers.mjs';
+import { pageUrl, bootEmbedded, pushEmbeddedState } from './test-helpers.mjs';
 import { README, README_HITS, SIEVE_77, oneLane, drop, midiLoop } from './spec-documents.mjs';
 
 const MANIFEST = readFileSync(new URL('../../site/public/samples/manifest.json', import.meta.url), 'utf8');
@@ -127,10 +127,72 @@ test.describe('groove-spec M002/S02 — loading a file', () => {
     await expect(page.locator('#loadBtn')).toHaveAttribute('title', /engine/);
   });
 
-  test('the plugin shows no button until it can load', async ({ page }) => {
-    await page.addInitScript(() => { window.__POLY_EMBEDDED__ = true; });
-    await page.goto(pageUrl);
-    await expect(page.locator('#loadBtn')).toBeHidden();
+});
+
+// The native side is played by the test: it hears what the page sends, and answers as
+// web_ui_view.cpp does.
+test.describe('groove-spec M003/S01 — in the plugin', () => {
+  const open = async (page) => {
+    await bootEmbedded(page);
+    await page.evaluate(() => {
+      window.__sent = [];
+      window.polyHostCall = (json) => window.__sent.push(JSON.parse(json));
+    });
+    await pushEmbeddedState(page);
+    await expect(page.locator('.strip')).not.toHaveCount(0);
+  };
+  const sent = (page, name) =>
+    page.evaluate((n) => window.__sent.filter((m) => m.type === 'action' && m.name === n), name);
+  const answer = (page, result) =>
+    page.evaluate((r) => window.polyHostPush(JSON.stringify({ type: 'specResult', result: r })), {
+      ok: true, action: 'load', name: 'groove.json', scene: 'A', laneNames: ['kick'], notices: [], refusals: [], ...result,
+    });
+
+  test('a chosen file and a dropped one are sent whole', async ({ page }) => {
+    await open(page);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#loadBtn').click()]);
+    await chooser.setFiles({ name: 'chosen.json', mimeType: 'application/json', buffer: Buffer.from(README) });
+    await expect.poll(async () => (await sent(page, 'loadSpec')).length).toBe(1);
+    await drop(page, '#chrome', SIEVE_77, 'dropped.json');
+    await expect.poll(async () => (await sent(page, 'loadSpec')).length).toBe(2);
+    const messages = await sent(page, 'loadSpec');
+    expect(messages.map((m) => m.payload.name)).toEqual(['chosen.json', 'dropped.json']);
+    expect(messages.map((m) => Buffer.from(m.payload.bytes).toString())).toEqual([README, SIEVE_77]);
+  });
+
+  test('a MIDI file dropped on a lane is still an import', async ({ page }) => {
+    await open(page);
+    await drop(page, '.strip[data-lane="1"]', midiLoop(), 'loop.mid');
+    await expect.poll(async () => (await sent(page, 'fitMidi')).length).toBe(1);
+    expect(await sent(page, 'loadSpec')).toEqual([]);
+  });
+
+  test('the answer is shown, and Go back is sent', async ({ page }) => {
+    await open(page);
+    await answer(page, { ok: false, name: 'bad "one".json', scene: '', refusals: [
+      { kind: 'malformed', reason: 'a <b>name</b>', lane: '', line: 2, column: 7 }] });
+    await expect(panel(page)).toContainText('bad "one".json was not loaded');
+    await expect(lines(page)).toHaveText(['Line 2, column 7: a <b>name</b>']);
+    await expect(undo(page)).toBeHidden();
+    await answer(page, { scene: 'B', notices: ['A name was cut.'] });
+    await expect(panel(page)).toContainText('Loaded groove.json into scene B');
+    await expect(lines(page)).toHaveText(['A name was cut.']);
+    await undo(page).click();
+    expect(await sent(page, 'undoSpec')).toHaveLength(1);
+    await answer(page, { action: 'undo', name: '', scene: 'B' });
+    await expect(panel(page)).toContainText('Scene B is back as it was');
+    await expect(undo(page)).toBeHidden();
+  });
+
+  // The editor's window is 1160 by 760 pixels.
+  test('the header keeps to one line in the editor\'s window', async ({ page }) => {
+    await page.setViewportSize({ width: 1160, height: 760 });
+    await open(page);
+    const tops = await page.locator('#chrome button:visible').evaluateAll((all) =>
+      all.map((b) => { const r = b.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(6);
+    const load = await page.locator('#loadBtn').boundingBox();
+    expect(load.x + load.width).toBeLessThanOrEqual(1160);
   });
 });
 

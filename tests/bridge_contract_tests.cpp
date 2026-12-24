@@ -712,13 +712,12 @@ TEST(BridgeActionContract, AllSchemaActionsHaveCppHandler) {
     auto actionNames = schema["definitions"]["msgAction"]["properties"]["name"]["enum"];
 
     std::set<std::string> cppHandlers = {
-        "toggleStep",     "setEuclid",        "setCells",     "setFixedStep",  "setMicroTiming",
-        "setEnvelope",    "selectScene",      "applyPreset",  "exportRequest", "setAccent",
-        "chainAddEntry",  "chainRemoveEntry", "resetNoteMap", "setNoteMap",    "setLaneName",
-        "setCaptureBars", "beginMidiDrag",    "fitMidi",      "revertImport",
+        "toggleStep",   "setEuclid",   "setCells",      "setFixedStep",   "setMicroTiming", "setEnvelope",
+        "selectScene",  "applyPreset", "exportRequest", "setAccent",      "chainAddEntry",  "chainRemoveEntry",
+        "resetNoteMap", "setNoteMap",  "setLaneName",   "setCaptureBars", "beginMidiDrag",  "fitMidi",
+        "revertImport", "loadSpec",    "undoSpec",
     };
-    // loadSpec and undoSpec are web-only until groove-spec M003 gives them a handler.
-    std::set<std::string> webOnly = {"togglePlay", "loadSpec", "undoSpec"};
+    std::set<std::string> webOnly = {"togglePlay"};
 
     for (const auto& name : actionNames) {
         std::string n = name.get<std::string>();
@@ -726,4 +725,46 @@ TEST(BridgeActionContract, AllSchemaActionsHaveCppHandler) {
             continue;
         EXPECT_TRUE(cppHandlers.count(n) > 0) << "Schema action '" << n << "' has no C++ handler in handleAction()";
     }
+}
+
+// groove-spec M003/S01: what the page is told about a load. The words can come from a
+// person's file, so any of them must arrive as they were written.
+TEST(BridgeSpecResult, CarriesEveryFieldWhateverTheText) {
+    const std::string awkward = "a \"quote\", a \\, a\nline, a\ttab, \x01, </script> and \xE2\x80\xA8";
+    poly::SpecOutcome outcome;
+    poly::SpecRefusal first;
+    first.kind = "malformed";
+    first.reason = awkward;
+    first.line = 3;
+    first.column = 14;
+    poly::SpecRefusal second;
+    second.kind = "missing-capability";
+    second.lane = "sieve";
+    outcome.refusals = {first, second};
+    const auto refused = nlohmann::json::parse(poly::specResultToJson("load", false, -1, outcome, awkward));
+    EXPECT_EQ(
+        refused,
+        nlohmann::json(
+            {{"type", "specResult"},
+             {"result",
+              {{"ok", false},
+               {"action", "load"},
+               {"name", awkward},
+               {"scene", ""},
+               {"laneNames", nlohmann::json::array()},
+               {"notices", nlohmann::json::array()},
+               {"refusals",
+                {{{"kind", "malformed"}, {"reason", awkward}, {"lane", ""}, {"line", 3}, {"column", 14}},
+                 {{"kind", "missing-capability"}, {"reason", ""}, {"lane", "sieve"}, {"line", 0}, {"column", 0}}}}}}}));
+
+    poly::SpecOutcome loaded;
+    loaded.laneNames[0] = "kick";
+    loaded.laneNames[1] = "hat";
+    loaded.notices = {awkward, "two"};
+    const auto result = nlohmann::json::parse(poly::specResultToJson("load", true, 1, loaded, "x.json"))["result"];
+    EXPECT_EQ(result["ok"], true);
+    EXPECT_EQ(result["scene"], "B");
+    EXPECT_EQ(result["laneNames"], nlohmann::json({"kick", "hat"}));
+    EXPECT_EQ(result["notices"], nlohmann::json({awkward, "two"}));
+    EXPECT_EQ(nlohmann::json::parse(poly::specResultToJson("undo", true, 0, {}, ""))["result"]["scene"], "A");
 }

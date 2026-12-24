@@ -11,19 +11,19 @@ in the plugin*, *Refusals are shown in words*, *One step back*
 - [x] 1. The audio thread takes a whole scene at once
 - [x] 2. Choosing a preset keeps every lane
 - [x] 3. The controller loads a spec and goes back
-- [ ] 4. The editor offers it, and both surfaces agree
+- [x] 4. The editor offers it, and both surfaces agree
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] The plugin loads a spec, shows refusals and goes back through the same interface as
+- [x] The plugin loads a spec, shows refusals and goes back through the same interface as
       the preview
-- [ ] For every document in a shared set, the preview and the plugin hold the same groove
+- [x] For every document in a shared set, the preview and the plugin hold the same groove
       or show the same reasons
-- [ ] After a load, the audio thread plays the new groove without a block that mixes old
+- [x] After a load, the audio thread plays the new groove without a block that mixes old
       and new lanes
-- [ ] Choosing any factory preset in the plugin gives the audio thread every lane of it
+- [x] Choosing any factory preset in the plugin gives the audio thread every lane of it
 
 ## Validation
 

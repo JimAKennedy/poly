@@ -572,6 +572,30 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
         return;
     }
 
+    if (name == "loadSpec") {
+        if (!payload.hasObjectMember("bytes") || !payload["bytes"].isArray() || !payload.hasObjectMember("name"))
+            return;
+        const auto& bytes = payload["bytes"];
+        std::string document;
+        document.reserve(bytes.size());
+        for (uint32_t i = 0; i < bytes.size(); ++i)
+            document.push_back(static_cast<char>(bytes[i].get<int32_t>() & 0xFF));
+        const std::string fileName(payload["name"].toString());
+        const auto result = controller_->loadSpec(document, fileName);
+        if (result.ok)
+            importSnapshots_ = {}; // the lanes they would restore are gone
+        pushSpecResult("load", result, fileName);
+        return;
+    }
+
+    if (name == "undoSpec") {
+        const auto result = controller_->undoSpec();
+        if (result.ok)
+            importSnapshots_ = {};
+        pushSpecResult("undo", result, "");
+        return;
+    }
+
     if (name == "applyPreset") {
         int index = payload["index"].get<int32_t>();
 
@@ -1250,6 +1274,14 @@ void WebUIView::pushExportResult(const std::string& savedPath) {
     }
     js += "})";
     webview_->evaluateJavascript(js);
+}
+
+void WebUIView::pushSpecResult(const char* action, const SpecResult& result, const std::string& fileName) {
+    if (!webview_ || !webviewReady_)
+        return;
+    pushState();
+    webview_->evaluateJavascript("window.polyHostPush(" +
+                                 specResultToJson(action, result.ok, result.scene, result.outcome, fileName) + ")");
 }
 
 void WebUIView::openMidiExportDialog(const std::vector<uint8_t>& bytes) {

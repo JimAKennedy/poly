@@ -30,6 +30,7 @@ class ValueView;
 namespace poly {
 
 class PolyController;
+struct SpecResult;
 
 class WebUIView : public Steinberg::CPluginView {
 public:
@@ -72,6 +73,8 @@ private:
     // path = cancelled. Shared by the Save-As completion callback and the
     // POLY_EXPORT_SINK test path.
     void pushExportResult(const std::string& savedPath);
+    // Shows the changed scene, then tells the page what a load or a going back came to.
+    void pushSpecResult(const char* action, const SpecResult& result, const std::string& fileName);
 
     PolyController* controller_ = nullptr;
     std::unique_ptr<choc::ui::WebView> webview_;

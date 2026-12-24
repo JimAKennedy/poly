@@ -225,21 +225,21 @@ and finds it in the project when they come back.
 **Validation:** format, unit, rt-safety, webui-e2e, guards, doc-discipline
 **Plan:** M003-S01-plan.md
 **Evidence:** evidence/M003-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The plugin loads a spec, shows refusals and goes back through the same interface as
+- [x] The plugin loads a spec, shows refusals and goes back through the same interface as
       the preview
-- [ ] For every document in a shared set, the preview and the plugin hold the same groove
+- [x] For every document in a shared set, the preview and the plugin hold the same groove
       or show the same reasons
-- [ ] After a load, the audio thread plays the new groove without a block that mixes old
+- [x] After a load, the audio thread plays the new groove without a block that mixes old
       and new lanes
-- [ ] Choosing any factory preset in the plugin gives the audio thread every lane of it
+- [x] Choosing any factory preset in the plugin gives the audio thread every lane of it
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS24 | The plugin has no way to load a spec. Every lane parameter has to reach the host as well as the engine, and the subdivision parameter rounds values it does not have | groove-spec-loading: Loading a file in the plugin | `capability` | `plugin/source/webui/web_ui_view.cpp`, `plugin/source/processor.cpp`, `webui/plugin-host.js`, `tests/bridge_contract_tests.cpp`, `tests/host/` | A host test loads each document of the set through the plugin and compares the notes it renders with the engine's own | `open` |
+| PS24 | The plugin has no way to load a spec. Every lane parameter has to reach the host as well as the engine, and the subdivision parameter rounds values it does not have | groove-spec-loading: Loading a file in the plugin | `capability` | `plugin/source/webui/web_ui_view.cpp`, `plugin/source/processor.cpp`, `webui/plugin-host.js`, `tests/bridge_contract_tests.cpp`, `tests/host/` | A host test loads each document of the set through the plugin and compares the notes it renders with the engine's own | `done` |
 | PS28 | Choosing a preset in the plugin sends one message per lane through a slot that holds one. When they arrive between two audio blocks only the last lane's survives: 22 of 62 fixed-pattern lanes were wrong, in 16 of 56 presets. Found while planning; seen at the processor, not in Cubase | groove-spec-loading: Loading a file in the plugin | `bug` | `plugin/source/webui/web_ui_view.cpp`, `plugin/source/controller_base.cpp`, `tests/host/` | A host test applies every factory preset with no block between its messages and compares the whole scene | `done` |
 
 ### Slice M003/S02 — Cubase keeps it, and the guide explains it

@@ -110,6 +110,12 @@ Freeze is primarily useful for audio instruments. Since Poly outputs MIDI only, 
 2. Edit → Render in Place → Render Settings
 3. This renders the drum instrument's audio output, not Poly's MIDI
 
+## Loading a Groove Spec
+
+`Load` in the plugin window reads a groove-spec file into the selected scene. The new groove is heard from the next audio block, even while the transport is running. It is not recorded as automation. Automation you have already drawn for a lane still applies to the new groove.
+
+While a scene chain plays, the selected scene is the one being heard. Stop the transport first to choose which scene is replaced.
+
 ## Scene Chaining
 
 Scene chaining automates transitions between Scene A and Scene B at bar boundaries, removing the need to manually automate the Scene Select parameter.

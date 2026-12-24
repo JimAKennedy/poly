@@ -89,11 +89,11 @@ test.describe('M006/S03 — controls the browser cannot honour', () => {
 });
 
 test.describe('groove-spec M002/S02 — which hosts load a groove spec', () => {
-  test('only the WASM host does; the plugin waits for M003 and the mock has no engine', async ({ page }) => {
+  test('the WASM host and the plugin do; the mock has no engine', async ({ page }) => {
     await openWasmHost(page, baseUrl);
     const flags = await page.evaluate(() =>
       [window.PolyWasmHost, window.PolyMockHost, window.PolyPluginHost].map((h) => h.capabilities.canLoadSpec));
-    expect(flags).toEqual([true, false, false]);
+    expect(flags).toEqual([true, false, true]);
   });
 });
 

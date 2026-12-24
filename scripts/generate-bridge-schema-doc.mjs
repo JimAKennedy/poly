@@ -59,13 +59,14 @@ const actionsTable = [
 
 // ---------------- messages table ----------------
 // Columns: msg type | direction | fields | required
-const messageOrder = ['msgReady', 'msgEdit', 'msgAction', 'msgState', 'msgFrame'];
+const messageOrder = ['msgReady', 'msgEdit', 'msgAction', 'msgState', 'msgFrame', 'msgSpecResult'];
 const directions = {
   msgReady: 'JS → C++',
   msgEdit: 'JS → C++',
   msgAction: 'JS → C++',
   msgState: 'C++ → JS',
   msgFrame: 'C++ → JS',
+  msgSpecResult: 'C++ → JS',
 };
 
 function propFieldSummary(propDef) {

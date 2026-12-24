@@ -90,7 +90,7 @@
  *     canCapture: boolean,         // Capture bars + Arm record MIDI
  *     canRouteChannels: boolean,   // per-lane MIDI channel
  *     canSetDuration: boolean,     // per-lane note length
- *     // groove-spec M002: true only in the WASM host until the plugin gets it.
+ *     // groove-spec M002, M003: true in the WASM host and the plugin.
  *     canLoadSpec: boolean,        // loadSpec and undoSpec
  *   }
  *
