@@ -196,13 +196,34 @@ and read why not.
 and finds it in the project when they come back.
 
 **Branch:** milestone/M003-plugin-loads-specs
-**Status:** planned
+**Status:** in-progress
 **Demo:** Load a spec in Cubase, save, reopen, and hear the same accented rhythm.
+
+### Slice M003/S03 — Poly reads version 2 of the language
+
+**Depends:** M002/S02
+**Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
+**Plan:** M003-S03-plan.md
+**Evidence:** evidence/M003-S03.md
+**Status:** in-progress
+
+**Definition of Done**
+
+- [ ] The library is pinned at the commit `v2.1.0` names
+- [ ] In the browser, a small file with a very long name is refused with its place, and the
+      engine still plays
+- [ ] Every groove-spec case that performs either plays exactly in Poly, or is refused for a
+      pulse, a number of accent levels or an arrangement that Poly does not declare
+
+| ID | Item | Source | Kind | Lands in | Verification | Status |
+|---|---|---|---|---|---|---|
+| PS27 | A file of 32 KB with a pattern name of 16,000 characters runs the browser's engine out of memory, and it never plays again. groove-spec `v2.1.0` limits a name to 128 characters. It also reads version 2, so the declaration and the conformance test have to say what Poly does with it. Added on 2026-12-24 | groove-spec-performance: Declared capabilities, Refusal instead of approximation | `bug` | `CMakeLists.txt`, `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/tests/spec-engine.spec.mjs`, `docs/groove-spec-parameters.md` | A browser test loads such a file, reads the refusal and then plays; the conformance test covers every case that performs | `open` |
 
 ### Slice M003/S01 — The plugin loads the same file with the same result
 
-**Depends:** M002/S02
+**Depends:** M003/S03
 **Validation:** format, unit, rt-safety, webui-e2e, guards, doc-discipline
+**Plan:** M003-S01-plan.md
 **Evidence:** evidence/M003-S01.md
 **Status:** open
 
@@ -214,10 +235,12 @@ and finds it in the project when they come back.
       or show the same reasons
 - [ ] After a load, the audio thread plays the new groove without a block that mixes old
       and new lanes
+- [ ] Choosing any factory preset in the plugin gives the audio thread every lane of it
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
 | PS24 | The plugin has no way to load a spec. Every lane parameter has to reach the host as well as the engine, and the subdivision parameter rounds values it does not have | groove-spec-loading: Loading a file in the plugin | `capability` | `plugin/source/webui/web_ui_view.cpp`, `plugin/source/processor.cpp`, `webui/plugin-host.js`, `tests/bridge_contract_tests.cpp`, `tests/host/` | A host test loads each document of the set through the plugin and compares the notes it renders with the engine's own | `open` |
+| PS28 | Choosing a preset in the plugin sends one message per lane through a slot that holds one. When they arrive between two audio blocks only the last lane's survives: 22 of 62 fixed-pattern lanes were wrong, in 16 of 56 presets. Found while planning; seen at the processor, not in Cubase | groove-spec-loading: Loading a file in the plugin | `bug` | `plugin/source/webui/web_ui_view.cpp`, `plugin/source/controller_base.cpp`, `tests/host/` | A host test applies every factory preset with no block between its messages and compares the whole scene | `open` |
 
 ### Slice M003/S02 — Cubase keeps it, and the guide explains it
 
@@ -251,7 +274,8 @@ on S03**, which provides the groove it renders.
 Within it, S02 needs S01's exports.
 
 **M003 depends on M002/S02** because it reuses the interaction and the messages settled
-there.
+there. Within it, S03 comes first although it was added last: S01 puts the reader into a
+person's DAW, and should not put the crash there too.
 
 **groove-spec's own next milestone waits for M001 here**, not for M002 or M003.
 
@@ -260,7 +284,8 @@ there.
 ## Out of scope
 
 - Writing a spec from a groove. Poly's state holds much that the language does not describe
-- Meter, accent levels and arrangements, which are version 2 of the language
+- Accent levels and arrangements, which are version 2 of the language. Poly reads version 2
+  and refuses these by name. A meter changes no hit, so a document that has one loads
 - Editing a spec's formulas in Poly
 - Raising the 8-lane or 64-step limits. The declaration states them
 - Triplet and 1/32 pulses. Reaching them through `tempoMultiplier` needs its rounding
