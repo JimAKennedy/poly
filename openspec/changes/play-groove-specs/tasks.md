@@ -5,10 +5,10 @@ work. A box is ticked only when a milestone ships.
 
 ## 1. The engine plays a spec
 
-- [ ] 1.1 M001/S01 Complement lanes follow what the source plays
-- [ ] 1.2 M001/S02 Poly links groove-spec and states what it can play
-- [ ] 1.3 M001/S03 A spec becomes a groove, or a list of refusals
-- [ ] 1.4 M001/S04 The rendered output is proven
+- [x] 1.1 M001/S01 Complement lanes follow what the source plays
+- [x] 1.2 M001/S02 Poly links groove-spec and states what it can play
+- [x] 1.3 M001/S03 A spec becomes a groove, or a list of refusals
+- [x] 1.4 M001/S04 The rendered output is proven
 
 ## 2. The web preview loads a spec
 

@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2024-2026 Jim Kennedy
+#include "poly/groove_spec.h"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+#include <groovespec/capabilities.h>
+#include <groovespec/evaluate.h>
+#include <groovespec/perform.h>
+
+#include "poly/lane_name.h"
+
+namespace poly {
+
+namespace {
+
+// An unaccented hit. An accented one is raised by the engine's own accent boost, to
+// about 108.
+constexpr uint8_t kSpecVelocity = 80;
+
+SpecRefusal copyRefusal(const groovespec::Refusal& refusal) {
+    SpecRefusal copy;
+    copy.kind = refusal.kind;
+    copy.reason = refusal.reason;
+    copy.lane = refusal.lane;
+    copy.pointer = refusal.pointer.value_or("");
+    copy.hasPointer = refusal.pointer.has_value();
+    copy.line = static_cast<int64_t>(refusal.line);
+    copy.column = static_cast<int64_t>(refusal.column);
+    return copy;
+}
+
+// One note for each drum name in lane_name.cpp. The names themselves stay there.
+constexpr std::array<int16_t, 19> kNamedNotes = {36, 37, 38, 39, 42, 45, 46, 49, 56, 60,
+                                                 63, 65, 67, 70, 73, 75, 76, 78, 81};
+
+// For lanes whose names say nothing, in the order the Init preset uses. There is one
+// for every lane, so a free one is always left.
+constexpr std::array<int16_t, kMaxLanes> kOtherNotes = {36, 38, 42, 45, 46, 39, 43, 50};
+
+// "Hi-Hat", "hi_hat" and "hihat" are one name to a person. Documents cannot put a
+// space in a name, but laneName() does.
+std::string plainName(std::string_view name) {
+    std::string plain;
+    for (const char c : name) {
+        if (c == ' ' || c == '-' || c == '_')
+            continue;
+        plain.push_back(c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c);
+    }
+    return plain;
+}
+
+// The note of the drum this name names, or -1.
+int16_t namedNote(std::string_view name) {
+    const std::string plain = plainName(name);
+    for (const int16_t note : kNamedNotes)
+        if (plain == plainName(noteLabel(note)) || plain == plainName(laneName(note)))
+            return note;
+    return -1;
+}
+
+// Gives every lane a different note. Lanes named after a drum come first, so an
+// unknown name written earlier cannot take a drum's note. When two lanes name one
+// drum, the first keeps it.
+void assignNotes(GrooveState& groove, const std::vector<groovespec::PerformedLane>& lanes) {
+    std::array<bool, 128> used{};
+    std::vector<size_t> unnamed;
+    const auto give = [&groove, &used](size_t lane, int16_t note) {
+        groove.lanes[lane].midiNote = note;
+        used[static_cast<size_t>(note)] = true;
+    };
+    for (size_t i = 0; i < lanes.size(); ++i) {
+        const int16_t note = namedNote(lanes[i].name);
+        if (note >= 0 && !used[static_cast<size_t>(note)])
+            give(i, note);
+        else
+            unnamed.push_back(i);
+    }
+    size_t next = 0;
+    for (const size_t lane : unnamed) {
+        while (used[static_cast<size_t>(kOtherNotes[next])])
+            ++next;
+        give(lane, kOtherNotes[next]);
+    }
+}
+
+// What the plug-in shows of a lane's name.
+constexpr size_t kLaneNameLength = 15;
+
+// Copies the lanes' names, shortening those too long to show. Names that fit are
+// placed first, so a shortened one can never take the name another lane really has.
+// groove-spec allows only ASCII in a name, so a cut cannot split a character, and no
+// '~', so a numbered name cannot repeat a written one.
+void assignNames(LoadedSpec& loaded, const std::vector<groovespec::PerformedLane>& lanes) {
+    auto& names = loaded.laneNames;
+    for (size_t i = 0; i < lanes.size(); ++i)
+        if (lanes[i].name.size() <= kLaneNameLength)
+            names[i] = lanes[i].name;
+    for (size_t i = 0; i < lanes.size(); ++i) {
+        const std::string& written = lanes[i].name;
+        if (written.size() <= kLaneNameLength)
+            continue;
+        std::string shown = written.substr(0, kLaneNameLength);
+        for (int n = 2; std::find(names.begin(), names.end(), shown) != names.end(); ++n) {
+            const std::string mark = "~" + std::to_string(n);
+            shown = written.substr(0, kLaneNameLength - mark.size()) + mark;
+        }
+        names[i] = shown;
+        loaded.notices.push_back("Lane \"" + written + "\" is shown as \"" + shown + "\", because names are cut to " +
+                                 std::to_string(kLaneNameLength) + " characters.");
+    }
+}
+
+// Fills a lane that holds its defaults. The two values set to 0 are the only
+// defaults that vary a timeline lane's hits.
+void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed) {
+    const auto hits = groovespec::reduce(performed.hits);
+    lane.timeline = true;
+    lane.cycle.steps = static_cast<int>(hits.onsets.period);
+    lane.cycle.subdivision = static_cast<int>(performed.pulse.den);
+    lane.fixedPatternLength = lane.cycle.steps;
+    lane.hitCount = static_cast<int>(hits.onsets.pulses.size()); // for the editor's display
+    lane.baseVelocity = kSpecVelocity;
+    lane.emphasisProb = 0.0f;
+    lane.velocitySpread = 0.0f;
+    for (size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
+        const auto step = static_cast<size_t>(hits.onsets.pulses[i]);
+        lane.fixedPattern[step] = true;
+        lane.accents.steps[step] = hits.accented[i] ? 1.0f : 0.0f;
+    }
+}
+
+} // namespace
+
+// maxLanes and maxPeriod are kMaxLanes and kMaxSteps, and the pulses are the values
+// the plug-in's Subdivision parameter takes. tests/groove_spec_tests.cpp fails when
+// any of them disagree.
+std::string_view grooveSpecCapabilities() {
+    return R"({
+  "capabilitiesVersion": 1,
+  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref"],
+  "accent": true,
+  "maxLanes": 8,
+  "maxPeriod": 64,
+  "pulses": ["1/1", "1/2", "1/4", "1/8", "1/16"]
+})";
+}
+
+std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document) {
+    // The declaration is Poly's own text, and the tests read it, so it always reads.
+    const auto capabilities =
+        std::get<groovespec::Capabilities>(groovespec::readCapabilities(grooveSpecCapabilities()));
+    const auto performed = groovespec::perform(document, capabilities);
+    if (const auto* refused = std::get_if<std::vector<groovespec::Refusal>>(&performed)) {
+        std::vector<SpecRefusal> refusals;
+        refusals.reserve(refused->size());
+        for (const auto& refusal : *refused)
+            refusals.push_back(copyRefusal(refusal));
+        return refusals;
+    }
+
+    // The check above has held the lane count to kMaxLanes, and every reduced period
+    // to kMaxSteps, so what follows cannot run past an array.
+    const auto& lanes = std::get<groovespec::Performance>(performed).lanes;
+    LoadedSpec loaded;
+    for (size_t i = 0; i < loaded.groove.lanes.size(); ++i)
+        loaded.groove.lanes[i].id = static_cast<int>(i);
+    loaded.groove.activeLaneCount = static_cast<int>(lanes.size());
+    if (lanes.empty()) {
+        // Every surface expects a lane to show, so silence is one lane, switched off.
+        loaded.groove.activeLaneCount = 1;
+        loaded.groove.lanes[0].active = false;
+        return loaded;
+    }
+    for (size_t i = 0; i < lanes.size(); ++i)
+        fillLane(loaded.groove.lanes[i], lanes[i]);
+    assignNames(loaded, lanes);
+    assignNotes(loaded.groove, lanes);
+    return loaded;
+}
+
+} // namespace poly

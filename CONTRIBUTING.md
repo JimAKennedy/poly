@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- CMake 3.14+
+- CMake 3.16+
 - C++20 compiler (Clang 14+, GCC 12+, or MSVC 2022)
 - Ninja (recommended)
 - pre-commit (`pip install pre-commit`)

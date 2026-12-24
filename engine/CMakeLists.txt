@@ -5,6 +5,7 @@ add_library(poly_engine STATIC
     src/envelope.cpp
     src/euclidean.cpp
     src/fitter.cpp
+    src/groove_spec.cpp
     src/lane_name.cpp
     src/macro.cpp
     src/midi_capture.cpp
@@ -20,6 +21,12 @@ add_library(poly_engine STATIC
 
 target_include_directories(poly_engine
     PUBLIC include
+)
+
+# PRIVATE: no public engine header names a groove-spec type, so nothing that
+# links the engine needs its headers.
+target_link_libraries(poly_engine
+    PRIVATE groovespec::groovespec_json
 )
 
 jk_target_warnings(poly_engine)

@@ -84,10 +84,14 @@ bool deriveKotekanPattern(const poly::GrooveState& state, int lane, std::array<b
 
     const auto& src = state.lanes[static_cast<size_t>(cfg.kotekanSourceLane)];
     std::array<bool, poly::kMaxSteps> srcPattern{};
-    poly::euclidean(src.hitCount, src.cycle.steps, src.rotation, srcPattern);
-    for (int step = 0; step < cfg.cycle.steps && step < src.cycle.steps; ++step)
+    const int srcSteps = src.timeline && src.fixedPatternLength > 0 ? src.fixedPatternLength : src.cycle.steps;
+    if (src.timeline)
+        srcPattern = src.fixedPattern;
+    else
+        poly::euclidean(src.hitCount, src.cycle.steps, src.rotation, srcPattern);
+    for (int step = 0; step < cfg.cycle.steps && step < srcSteps; ++step)
         out[static_cast<size_t>(step)] = !srcPattern[static_cast<size_t>(step)];
-    for (int step = src.cycle.steps; step < cfg.cycle.steps && step < poly::kMaxSteps; ++step)
+    for (int step = srcSteps; step < cfg.cycle.steps && step < poly::kMaxSteps; ++step)
         out[static_cast<size_t>(step)] = true;
     return true;
 }

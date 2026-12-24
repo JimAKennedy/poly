@@ -105,8 +105,17 @@ static void buildLanePattern(const LaneConfig& cfg, const GrooveState& state, in
         }
         if (useKotekan) {
             const auto& src = state.lanes[static_cast<size_t>(cfg.kotekanSourceLane)];
+            // groove-spec M001/S01 (PS01). What the source plays, not what its
+            // Euclidean settings describe: a timeline lane plays fixedPattern,
+            // over fixedPatternLength when that is set, and ignores the rest.
             std::array<bool, kMaxSteps> srcPattern{};
-            euclidean(src.hitCount, src.cycle.steps, src.rotation, srcPattern);
+            const int srcSteps = src.timeline && src.fixedPatternLength > 0 ? src.fixedPatternLength : src.cycle.steps;
+            if (src.timeline) {
+                for (int s = 0; s < srcSteps && s < kMaxSteps; ++s)
+                    srcPattern[static_cast<size_t>(s)] = src.fixedPattern[static_cast<size_t>(s)];
+            } else {
+                euclidean(src.hitCount, src.cycle.steps, src.rotation, srcPattern);
+            }
             // M002 S01 (EC06). The mode picks which index of the source is
             // complemented. NyogCag reads the source step for step -- the
             // pre-M002 behaviour, byte-identical. Telu and Empat read it modulo
@@ -118,13 +127,13 @@ static void buildLanePattern(const LaneConfig& cfg, const GrooveState& state, in
             else if (cfg.kotekanMode == KotekanMode::Empat)
                 cell = 4;
             int complementHits = 0;
-            for (int s = 0; s < cfg.cycle.steps && s < src.cycle.steps; ++s) {
+            for (int s = 0; s < cfg.cycle.steps && s < srcSteps; ++s) {
                 const int srcStep = cell > 0 ? (s % cell) : s;
                 pattern[static_cast<size_t>(s)] = !srcPattern[static_cast<size_t>(srcStep)];
                 if (pattern[static_cast<size_t>(s)])
                     ++complementHits;
             }
-            for (int s = src.cycle.steps; s < cfg.cycle.steps; ++s) {
+            for (int s = srcSteps; s < cfg.cycle.steps; ++s) {
                 pattern[static_cast<size_t>(s)] = true;
                 ++complementHits;
             }
@@ -138,7 +147,7 @@ static void buildLanePattern(const LaneConfig& cfg, const GrooveState& state, in
             // composite is continuous whatever the mode. NyogCag is already the
             // exact complement and has no gaps to fill.
             if (cell > 0) {
-                for (int s = 0; s < cfg.cycle.steps && s < src.cycle.steps; ++s) {
+                for (int s = 0; s < cfg.cycle.steps && s < srcSteps; ++s) {
                     if (!srcPattern[static_cast<size_t>(s)] && !pattern[static_cast<size_t>(s)]) {
                         pattern[static_cast<size_t>(s)] = true;
                         ++complementHits;

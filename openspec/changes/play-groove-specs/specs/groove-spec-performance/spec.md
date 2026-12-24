@@ -55,12 +55,21 @@ random or over time, whatever groove was loaded before it.
 - **THEN** it renders as it does over an empty groove, with equal velocities for equal stress
 
 ### Requirement: Lane sounds
-Poly SHALL give lanes named `kick`, `snare` and `hat` the notes 36, 38 and 42, and SHALL
-give every other lane an unused note in a fixed order, so no two lanes share a note.
+Poly SHALL give a lane named after one of Poly's own drum names that drum's note, ignoring
+case, `-` and `_`, and SHALL give every other lane an unused note in a fixed order, so no
+two lanes share a note.
 
 #### Scenario: Known and unknown names
 - **WHEN** a spec has lanes `kick`, `b1` and `b2`
 - **THEN** `kick` plays note 36 and the others play two different notes, the same on every load
+
+#### Scenario: A drum name in another spelling
+- **WHEN** a spec has a lane `Hi-Hat`
+- **THEN** it plays note 42
+
+#### Scenario: Two lanes name one drum
+- **WHEN** a spec has lanes `hat` and `hihat`, in that order
+- **THEN** `hat` plays note 42 and `hihat` plays a different note
 
 ### Requirement: Long lane names
 Poly SHALL load a spec whose lane name exceeds 15 characters, showing a shortened name

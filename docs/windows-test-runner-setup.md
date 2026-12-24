@@ -177,7 +177,7 @@ what `.github/workflows/ci.yml` runs.
   ```
   (If you prefer the full IDE for debugging fixture `.cpr` issues later, install
   `Microsoft.VisualStudio.2022.Community` with the same `--add` instead.)
-- ☐ **CMake** (3.14+ required; get current):
+- ☐ **CMake** (3.16+ required; get current):
   ```powershell
   winget install --id Kitware.CMake -e --source winget
   ```

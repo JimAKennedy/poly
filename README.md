@@ -105,14 +105,14 @@ Maintainers cutting a release: see [RELEASING.md](RELEASING.md).
 
 ## Building
 
-Requires CMake 3.14+ and a C++20 compiler (Clang, GCC, or MSVC).
+Requires CMake 3.16+ and a C++20 compiler (Clang, GCC, or MSVC).
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-The VST3 SDK is fetched automatically via CMake FetchContent.
+The VST3 SDK and [groove-spec](https://github.com/JimAKennedy/groove-spec) are fetched automatically via CMake FetchContent.
 
 ### Run tests
 

@@ -20,6 +20,8 @@ set -euo pipefail
 PKG="${1:-}"
 ID="digital.jk.poly.vst3"
 BUNDLE="poly_plugin.vst3"
+# groove-spec is linked into the plug-in, and its licence must travel with it.
+LICENCE="Contents/Resources/licenses/groove-spec-LICENSE.txt"
 SYSTEM_DIR="/Library/Audio/Plug-Ins/VST3"
 USER_DIR="$HOME/Library/Audio/Plug-Ins/VST3"
 
@@ -67,6 +69,7 @@ check_domain() {
 
   $sudo installer -pkg "$PKG" -target "$target" >/dev/null
   [ -f "$dir/$BUNDLE/Contents/Info.plist" ] || die "$name: no $BUNDLE in $dir after installing"
+  [ -s "$dir/$BUNDLE/$LICENCE" ] || die "$name: the installed bundle has no $LICENCE"
   pkgutil --volume "$volume" --pkg-info "$ID" | grep -q '^location: Library/Audio/Plug-Ins/VST3$' \
     || die "$name: the receipt does not name Library/Audio/Plug-Ins/VST3"
   say "installed: $dir/$BUNDLE, receipt $ID on $volume"

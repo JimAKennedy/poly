@@ -16,7 +16,7 @@ planned work is the delivery ledgers under `docs/plans/`, and shipped work is
 
 - **C++20** (trial before wider jk.digital adoption — C++17 is the current portfolio standard)
 - VST3 SDK 3.7+; the editor is a choc WebView (`webui/`), not VSTGUI, which is switched off in CMake
-- CMake 3.14+, Google Test
+- CMake 3.16+, Google Test
 - clang-tidy, clang-format
 
 ## Key Conventions

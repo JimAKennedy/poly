@@ -6,6 +6,15 @@ FetchContent_Declare(googletest
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
+# In every build: groove-spec's conformance cases are JSON, and they run without
+# the VST3 SDK.
+FetchContent_Declare(nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG        v3.11.3
+)
+set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(nlohmann_json)
+
 enable_testing()
 
 add_executable(poly_tests
@@ -18,6 +27,8 @@ add_executable(poly_tests
     fill_tests.cpp
     fitter_tests.cpp
     golden_tests.cpp
+    groove_spec_conformance_tests.cpp
+    groove_spec_tests.cpp
     kotekan_mode_tests.cpp
     lane_name_tests.cpp
     dynamic_shaping_tests.cpp
@@ -52,7 +63,11 @@ add_executable(poly_tests
 )
 
 target_link_libraries(poly_tests
-    PRIVATE poly_engine GTest::gtest_main
+    PRIVATE poly_engine groovespec::groovespec_json nlohmann_json::nlohmann_json GTest::gtest_main
+)
+
+target_compile_definitions(poly_tests
+    PRIVATE GROOVE_SPEC_DIR="${groovespec_SOURCE_DIR}"
 )
 
 jk_target_warnings(poly_tests)
@@ -92,13 +107,6 @@ endif()
 
 # --- Bridge Contract Tests (require VST3 SDK for ParamID types) ---
 if(NOT POLY_ENGINE_ONLY)
-    FetchContent_Declare(nlohmann_json
-        GIT_REPOSITORY https://github.com/nlohmann/json.git
-        GIT_TAG        v3.11.3
-    )
-    set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
-    FetchContent_MakeAvailable(nlohmann_json)
-
     FetchContent_Declare(choc
         GIT_REPOSITORY https://github.com/Tracktion/choc.git
         GIT_TAG 5685fb59db9e60d31a35df7bff0ce7967beaaf25

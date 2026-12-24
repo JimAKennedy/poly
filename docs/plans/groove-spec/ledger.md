@@ -35,99 +35,103 @@ needs them is planned.
 accents, or as the reasons it cannot be played.
 
 **Branch:** milestone/M001-engine-plays-specs
-**Status:** planned
+**Status:** done
 **Demo:** A test loads groove-spec's own *Psappha* case and finds its published onsets in
 the notes Poly renders.
 
 ### Slice M001/S01 — Complement lanes follow what the source plays
 
+**Plan:** M001-S01-plan.md
 **Validation:** format, unit, engine-isolation, rt-safety, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M001-S01.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The complement of the 40-pulse *Psappha* sieve and of a 16-step son clave, each
+- [x] The complement of the 40-pulse *Psappha* sieve and of a 16-step son clave, each
       played as a fixed pattern, is wrong on no step, by a test seen red on the old code
-- [ ] Every factory preset renders the same events as before the change, at its shipped
+- [x] Every factory preset renders the same events as before the change, at its shipped
       macros and at both ends of density and complexity
-- [ ] `docs/engine-spec.md` says which pattern a complement is taken from, and the
+- [x] `docs/engine-spec.md` says which pattern a complement is taken from, and the
       changelog says which saved projects change
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS01 | `buildLanePattern` derives a complement from the source's Euclidean settings and ignores its `fixedPattern`. Measured: wrong on 25 of 40 steps for the *Psappha* sieve and 5 of 16 for a son clave | complement-lanes: Complement follows the source's played pattern | `defect` | `engine/src/engine.cpp`, `tests/kotekan_mode_tests.cpp`, `docs/engine-spec.md`, `CHANGELOG.md` | The new tests fail before the fix and pass after, in all three complement modes and with a fixed length that differs from `cycle.steps` | `open` |
-| PS02 | All four complement lanes in the factory presets have a fixed-pattern source. A trial fix changed no event, and nothing in the suite would notice if the real one did | complement-lanes: Agreeing sources are unchanged | `coverage` | `tests/kotekan_mode_tests.cpp` | A test requires each such source's fixed pattern to equal its Euclidean pattern, seen red on an altered source; the evidence records a before-and-after comparison of every preset | `open` |
+| PS01 | `buildLanePattern` derives a complement from the source's Euclidean settings and ignores its `fixedPattern`. Measured: wrong on 25 of 40 steps for the *Psappha* sieve and 5 of 16 for a son clave | complement-lanes: Complement follows the source's played pattern | `defect` | `engine/src/engine.cpp`, `tests/kotekan_mode_tests.cpp`, `docs/engine-spec.md`, `CHANGELOG.md` | The new tests fail before the fix and pass after, in all three complement modes and with a fixed length that differs from `cycle.steps` | `done` |
+| PS02 | All four complement lanes in the factory presets have a fixed-pattern source. A trial fix changed no event, and nothing in the suite would notice if the real one did | complement-lanes: Agreeing sources are unchanged | `coverage` | `tests/kotekan_mode_tests.cpp` | A test requires each such source's fixed pattern to equal its Euclidean pattern, seen red on an altered source; the evidence records a before-and-after comparison of every preset | `done` |
 
 ### Slice M001/S02 — Poly links groove-spec and states what it can play
 
+**Plan:** M001-S02-plan.md
 **Validation:** format, unit, engine-isolation, guards, doc-discipline
 **Evidence:** evidence/M001-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Poly's engine builds with groove-spec on macOS, Linux and Windows and for
+- [x] Poly's engine builds with groove-spec on macOS, Linux and Windows and for
       WebAssembly, pinned by full commit SHA, in CI
-- [ ] Poly's capability declaration is one definition in code, and a test fails if it
+- [x] Poly's capability declaration is one definition in code, and a test fails if it
       disagrees with the engine's limits or the plugin's subdivision values
-- [ ] The table of which Poly parameter performs which concept is in Poly's docs
-- [ ] The packages Poly ships carry groove-spec's licence
+- [x] The table of which Poly parameter performs which concept is in Poly's docs
+- [x] The packages Poly ships carry groove-spec's licence
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS03 | Poly does not link groove-spec. Pin commit `3ed9872b5f49bbe7db969b08963bf6f922fa4f2a`, which `v1.0.0` names, and not the tag object's own SHA | Proposal: What Changes | `tooling` | `CMakeLists.txt`, `engine/CMakeLists.txt` | Every CI build job passes, the WebAssembly one included, and `engine-isolation` passes with no VST3 SDK | `open` |
-| PS04 | Poly has no declaration of what it performs | groove-spec-performance: Declared capabilities | `capability` | `engine/include/poly/`, `engine/src/` | A test compares the declaration with `kMaxLanes`, `kMaxSteps` and the values the subdivision parameter keeps unchanged | `open` |
-| PS05 | groove-spec removed its Poly parameter table and left it to Poly: §8 of its language design at commit `dec44962b38c7c42a67920f4418b22356ebbecd1` | Vision: PS1 | `docs` | `docs/`, `.github/docs-drift-map.yml` | `doc-discipline` passes with the new page mapped; its complement warning reflects PS01 | `open` |
-| PS06 | groove-spec is Apache-2.0, and nothing Poly ships carries a third-party notice for it | Proposal: Impact | `packaging` | `CMakeLists.txt`, `scripts/packaging/` | The built packages contain groove-spec's licence text | `open` |
+| PS03 | Poly does not link groove-spec. Pin commit `3ed9872b5f49bbe7db969b08963bf6f922fa4f2a`, which `v1.0.0` names, and not the tag object's own SHA | Proposal: What Changes | `tooling` | `CMakeLists.txt`, `engine/CMakeLists.txt` | Every CI build job passes, the WebAssembly one included, and `engine-isolation` passes with no VST3 SDK | `done` |
+| PS04 | Poly has no declaration of what it performs | groove-spec-performance: Declared capabilities | `capability` | `engine/include/poly/`, `engine/src/` | A test compares the declaration with `kMaxLanes`, `kMaxSteps` and the values the subdivision parameter keeps unchanged | `done` |
+| PS05 | groove-spec removed its Poly parameter table and left it to Poly: §8 of its language design at commit `dec44962b38c7c42a67920f4418b22356ebbecd1` | Vision: PS1 | `docs` | `docs/groove-spec-parameters.md`, `.github/docs-drift-map.yml` | `doc-discipline` passes with the new page mapped; its complement warning reflects PS01 | `done` |
+| PS06 | groove-spec is Apache-2.0, and nothing Poly ships carries a third-party notice for it | Proposal: Impact | `packaging` | `CMakeLists.txt`, `scripts/packaging/` | The built packages contain groove-spec's licence text | `done` |
 
 ### Slice M001/S03 — A spec becomes a groove, or a list of refusals
 
 **Depends:** M001/S02
+**Plan:** M001-S03-plan.md
 **Validation:** format, unit, engine-isolation, rt-safety, doc-discipline
 **Evidence:** evidence/M001-S03.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] One function takes a document and returns a complete groove with lane names and
+- [x] One function takes a document and returns a complete groove with lane names and
       notices, or every refusal
-- [ ] A groove loaded over a busy one equals the same groove loaded over an empty one
-- [ ] A refused document returns no groove
-- [ ] Nothing on the audio thread can reach the loader
+- [x] A groove loaded over a busy one equals the same groove loaded over an empty one
+- [x] A refused document returns no groove
+- [x] Nothing on the audio thread can reach the loader
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS07 | Nothing turns a performance into a `GrooveState` or passes refusals on | groove-spec-performance: Refusal instead of approximation | `capability` | `engine/include/poly/`, `engine/src/`, `tests/` | Tests load a 1/12 lane and a 77-pulse lane, and read the lane, the need and the limit in the reasons | `open` |
-| PS08 | A period may be written longer than its rhythm: hits at 0 and 40 of 80 pass the check and arrive with a period of 80 | groove-spec-performance: Periods are reduced before a lane is filled | `capability` | the loader | A test loads that lane and finds a 40-step pattern | `open` |
-| PS09 | A new lane is not neutral: `emphasisProb` is 0.5 and `velocitySpread` is 0.05, and global envelopes act on timeline lanes | groove-spec-performance: Nothing else changes a hit | `capability` | the loader, `tests/` | Unaccented hits all render at one velocity and accented hits at one higher velocity, over many cycles and several seeds, macros raised | `open` |
-| PS10 | A spec names lanes and says nothing about notes | groove-spec-performance: Lane sounds | `capability` | the loader, `docs/midi-note-mapping.md` | A test loads eight lanes, known and unknown, and finds the documented notes with none repeated | `open` |
-| PS11 | The plugin refuses names over 15 characters, and the language has no limit | groove-spec-performance: Long lane names | `capability` | the loader | A test loads a 20-character name and finds the shortened name and a notice | `open` |
-| PS12 | A spec with no lanes is legal, and the plugin's lane count starts at 1 | groove-spec-performance: A spec with no lanes | `capability` | the loader | A test loads groove-spec's `readme-1` document and renders no events | `open` |
-| PS13 | `period-too-long` and `too-much-work` come from the library's limits, not Poly's declaration | groove-spec-performance: Untrusted documents are bounded | `capability` | the loader | Tests load a document that meets each limit and find that refusal. The WebAssembly half is PS17 | `open` |
-| PS14 | The loader allocates, and the real-time safety check does not know it exists | groove-spec-performance: Loading stays off the audio thread | `tooling` | `scripts/check-realtime-safety.sh` | The check is seen red with a loader call planted in the render path, and passes on the tree | `open` |
+| PS07 | Nothing turns a performance into a `GrooveState` or passes refusals on | groove-spec-performance: Refusal instead of approximation | `capability` | `engine/include/poly/`, `engine/src/`, `tests/` | Tests load a 1/12 lane and a 77-pulse lane, and read the lane, the need and the limit in the reasons | `done` |
+| PS08 | A period may be written longer than its rhythm: hits at 0 and 40 of 80 pass the check and arrive with a period of 80 | groove-spec-performance: Periods are reduced before a lane is filled | `capability` | the loader | A test loads that lane and finds a 40-step pattern | `done` |
+| PS09 | A new lane is not neutral: `emphasisProb` is 0.5 and `velocitySpread` is 0.05, and global envelopes act on timeline lanes | groove-spec-performance: Nothing else changes a hit | `capability` | the loader, `tests/` | Unaccented hits all render at one velocity and accented hits at one higher velocity, over many cycles and several seeds, macros raised | `done` |
+| PS10 | A spec names lanes and says nothing about notes | groove-spec-performance: Lane sounds | `capability` | the loader, `docs/midi-note-mapping.md` | A test loads eight lanes, known and unknown, and finds the documented notes with none repeated | `done` |
+| PS11 | The plugin refuses names over 15 characters, and the language has no limit | groove-spec-performance: Long lane names | `capability` | the loader | A test loads a 20-character name and finds the shortened name and a notice | `done` |
+| PS12 | A spec with no lanes is legal, and the plugin's lane count starts at 1 | groove-spec-performance: A spec with no lanes | `capability` | the loader | A test loads groove-spec's `readme-1` document and renders no events | `done` |
+| PS13 | `period-too-long` and `too-much-work` come from the library's limits, not Poly's declaration | groove-spec-performance: Untrusted documents are bounded | `capability` | the loader | Tests load a document that meets each limit and find that refusal. The WebAssembly half is PS17 | `done` |
+| PS14 | The loader allocates, and the real-time safety check does not know it exists | groove-spec-performance: Loading stays off the audio thread | `tooling` | `scripts/check-realtime-safety.sh` | The check is seen red with a loader call planted in the render path, and passes on the tree | `done` |
 
 ### Slice M001/S04 — The rendered output is proven
 
 **Depends:** M001/S01, M001/S03
+**Plan:** M001-S04-plan.md
 **Validation:** format, unit, engine-isolation, doc-discipline
 **Evidence:** evidence/M001-S04.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every groove-spec case that expects a performance either renders with the case's
+- [x] Every groove-spec case that expects a performance either renders with the case's
       hits and accents or is refused for a pulse Poly does not declare; the test counts
       both, 33 and 4 at `v1.0.0`, so a case cannot be skipped unseen
-- [ ] The test reads rendered notes, and fails when one hit, one accent or one lane's
+- [x] The test reads rendered notes, and fails when one hit, one accent or one lane's
       pulse is altered
-- [ ] groove-spec has an issue for anything awkward found, or the evidence says there
+- [x] groove-spec has an issue for anything awkward found, or the evidence says there
       was nothing
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS15 | Nothing proves that what Poly plays is what the spec says. The cases come from the pinned groove-spec source, not from a copy | groove-spec-performance: Exact performance | `coverage` | `tests/` | The conformance test passes on macOS, Linux and Windows in CI, and each of the three alterations above is recorded red in the evidence | `open` |
-| PS16 | groove-spec's next milestone waits for this one, and nothing here would tell it | Vision: Sequencing | `docs` | `evidence/M001-S04.md`, groove-spec's ledger | The evidence says whether version 1 needs changing. The owner lifts the hold in groove-spec's own repository | `open` |
+| PS15 | Nothing proves that what Poly plays is what the spec says. The cases come from the pinned groove-spec source, not from a copy | groove-spec-performance: Exact performance | `coverage` | `tests/` | The conformance test passes on macOS, Linux and Windows in CI, and each of the three alterations above is recorded red in the evidence | `done` |
+| PS16 | groove-spec's next milestone waits for this one, and nothing here would tell it | Vision: Sequencing | `docs` | `evidence/M001-S04.md`, groove-spec's ledger | The evidence says whether version 1 needs changing. The owner lifts the hold in groove-spec's own repository | `done` |
 
 ## Milestone M002 — The web preview loads a spec
 

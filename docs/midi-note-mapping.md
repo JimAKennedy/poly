@@ -42,6 +42,20 @@ Note names use the Cubase default convention: Middle C (MIDI 60) = C3, MIDI 0 = 
 | 6    | 43   | G1   | High Floor Tom  |
 | 7    | 50   | D2   | High Tom        |
 
+## Notes for a groove-spec Document
+
+A [groove-spec](groove-spec-parameters.md) document names its lanes and gives no notes, so
+`loadGrooveSpec()` chooses them.
+
+- A lane named after a drum gets that drum's note: `kick` 36, `rim` 37, `snare` 38,
+  `clap` 39, `hat` or `hihat` 42, `tom` 45, `openhat` 46, `cymbal` 49, `cowbell` 56,
+  `bongo` 60, `conga` 63, `timbale` 65, `agogo` 67, `shaker` 70, `guiro` 73, `clave` 75,
+  `woodblock` 76, `cuica` 78, `triangle` 81. Case, `-` and `_` are ignored.
+- Every other lane gets the first unused note of 36, 38, 42, 45, 46, 39, 43, 50, in the
+  order the lanes are written.
+- No two lanes share a note. If two lanes name one drum, the first keeps its note and the
+  second is treated as any other lane.
+
 ## MIDI Export Track Naming
 
 MIDI export (the WebUI Export chip, per-lane export, and drag-to-DAW) writes a

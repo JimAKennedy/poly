@@ -15,6 +15,15 @@ target_link_libraries(poly_plugin
         sdk
 )
 
+# groove-spec is linked into the plug-in, and its Apache-2.0 licence must travel
+# with it. The zip, the macOS package and the Windows installer all ship the
+# bundle, so one file inside it covers all three (groove-spec M001/S02, PS06).
+# Both package tests look for it after installing.
+configure_file(${groovespec_SOURCE_DIR}/LICENSE
+    ${CMAKE_CURRENT_BINARY_DIR}/groove-spec-LICENSE.txt COPYONLY)
+smtg_target_add_plugin_resource(poly_plugin
+    ${CMAKE_CURRENT_BINARY_DIR}/groove-spec-LICENSE.txt licenses)
+
 if(APPLE)
     target_sources(poly_plugin PRIVATE
         ${vst3sdk_SOURCE_DIR}/public.sdk/source/main/macmain.cpp
