@@ -10,7 +10,7 @@ in the plugin*, *Refusals are shown in words*, *One step back*
 
 - [x] 1. The audio thread takes a whole scene at once
 - [x] 2. Choosing a preset keeps every lane
-- [ ] 3. The controller loads a spec and goes back
+- [x] 3. The controller loads a spec and goes back
 - [ ] 4. The editor offers it, and both surfaces agree
 
 ## Definition of Done

@@ -187,7 +187,7 @@ A global **Fill Trigger** parameter is also exposed: a momentary control whose 0
 
 ### Load Presets
 
-A preset replaces the whole of the selected scene at once, even while the transport is running.
+A preset chosen in the plugin window replaces the whole of the selected scene at once, even while the transport is running.
 
 1. Use the preset browser in the plugin window
 2. Or use Cubase's MediaBay to browse and load `.vstpreset` files

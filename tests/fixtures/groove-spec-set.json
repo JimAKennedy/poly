@@ -1,0 +1,114 @@
+{
+ "$comment": "SPDX-License-Identifier: GPL-3.0-or-later. Documents loaded through the plugin (tests/host/groove_spec_host_tests.cpp) and the web preview (webui/tests/spec-parity.spec.mjs). Both must give what groove-spec-set.expected.json says. padTo adds spaces up to that many bytes.",
+ "documents": [
+  {
+   "name": "readme",
+   "text": "{\"schemaVersion\": 1,\n \"ensemble\": {\"lanes\": {\n   \"kick\": {\"pulse\": \"1/16\"},\n   \"snare\": {\"pulse\": \"1/16\"},\n   \"hat\": {\"pulse\": \"1/16\"}}},\n \"patterns\": {\n   \"four\": {\"euclid\": [4, 16]},\n   \"backbeat\": {\"fixed\": [4, 12], \"steps\": 16}},\n \"statements\": [\n   {\"play\": {\"lane\": \"kick\", \"pattern\": {\"ref\": \"four\"}, \"accent\": {\"residue\": [16, [0]]}}},\n   {\"play\": {\"lane\": \"snare\", \"pattern\": {\"ref\": \"backbeat\"}}},\n   {\"play\": {\"lane\": \"hat\", \"pattern\": {\"complement\": {\"union\": [{\"ref\": \"four\"}, {\"ref\": \"backbeat\"}]}},\n             \"accent\": {\"residue\": [4, [2]]}}}]}"
+  },
+  {
+   "name": "psappha",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"b1\":{\"pulse\":\"1/16\"},\"b2\":{\"pulse\":\"1/16\"},\"b3\":{\"pulse\":\"1/16\"}}},\"patterns\":{\"sieve\":{\"union\":[{\"intersect\":[{\"residue\":[8,[0,1,7]]},{\"residue\":[5,[1,3]]}]},{\"intersect\":[{\"residue\":[8,[0,1,2]]},{\"residue\":[5,[0]]}]},{\"residue\":[8,[3,4]]},{\"intersect\":[{\"residue\":[8,[5,6]]},{\"residue\":[5,[2,3,4]]}]},{\"intersect\":[{\"residue\":[8,[1]]},{\"residue\":[5,[2]]}]},{\"intersect\":[{\"residue\":[8,[6]]},{\"residue\":[5,[1]]}]}]},\"gap\":{\"complement\":{\"ref\":\"sieve\"}}},\"statements\":[{\"play\":{\"lane\":\"b2\",\"pattern\":{\"ref\":\"sieve\"}}},{\"play\":{\"lane\":\"b1\",\"pattern\":{\"ref\":\"gap\"}}},{\"play\":{\"lane\":\"b3\",\"pattern\":{\"rotate\":[{\"ref\":\"gap\"},-1]}}}]}"
+  },
+  {
+   "name": "every operator",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"euclid\":{\"pulse\":\"1/16\"},\"residue\":{\"pulse\":\"1/16\"},\"cells\":{\"pulse\":\"1/16\"},\"fixed\":{\"pulse\":\"1/16\"},\"union\":{\"pulse\":\"1/16\"},\"intersect\":{\"pulse\":\"1/16\"},\"complement\":{\"pulse\":\"1/16\"},\"rotate\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"euclid\",\"pattern\":{\"euclid\":[5,16]}}},{\"play\":{\"lane\":\"residue\",\"pattern\":{\"residue\":[12,[0,3,7]]}}},{\"play\":{\"lane\":\"cells\",\"pattern\":{\"cells\":[2,2,3]}}},{\"play\":{\"lane\":\"fixed\",\"pattern\":{\"fixed\":[0,3,6,10,12],\"steps\":16}}},{\"play\":{\"lane\":\"union\",\"pattern\":{\"union\":[{\"residue\":[3,[0]]},{\"residue\":[4,[1]]}]}}},{\"play\":{\"lane\":\"intersect\",\"pattern\":{\"intersect\":[{\"residue\":[2,[0]]},{\"residue\":[5,[0,1,2]]}]}}},{\"play\":{\"lane\":\"complement\",\"pattern\":{\"complement\":{\"euclid\":[3,8]}}}},{\"play\":{\"lane\":\"rotate\",\"pattern\":{\"rotate\":[{\"ref\":\"named\"},3]}}}],\"patterns\":{\"named\":{\"euclid\":[7,12]}}}"
+  },
+  {
+   "name": "pulses of every length",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"one\":{\"pulse\":\"1/1\"},\"half\":{\"pulse\":\"1/2\"},\"quarter\":{\"pulse\":\"1/4\"},\"eighth\":{\"pulse\":\"1/8\"},\"sixteenth\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"one\",\"pattern\":{\"euclid\":[1,8]}}},{\"play\":{\"lane\":\"half\",\"pattern\":{\"euclid\":[2,8]}}},{\"play\":{\"lane\":\"quarter\",\"pattern\":{\"euclid\":[3,8]}}},{\"play\":{\"lane\":\"eighth\",\"pattern\":{\"euclid\":[4,8]}}},{\"play\":{\"lane\":\"sixteenth\",\"pattern\":{\"euclid\":[5,8]}}}]}"
+  },
+  {
+   "name": "names of drums and others",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"zebra\":{\"pulse\":\"1/16\"},\"Hi-Hat\":{\"pulse\":\"1/16\"},\"kick\":{\"pulse\":\"1/16\"},\"hihat\":{\"pulse\":\"1/16\"},\"SNARE\":{\"pulse\":\"1/16\"},\"ghost-clap\":{\"pulse\":\"1/16\"},\"ride_cymbal\":{\"pulse\":\"1/16\"},\"tom\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"zebra\",\"pattern\":{\"euclid\":[1,8]}}},{\"play\":{\"lane\":\"Hi-Hat\",\"pattern\":{\"euclid\":[2,8]}}},{\"play\":{\"lane\":\"kick\",\"pattern\":{\"euclid\":[3,8]}}},{\"play\":{\"lane\":\"hihat\",\"pattern\":{\"euclid\":[4,8]}}},{\"play\":{\"lane\":\"SNARE\",\"pattern\":{\"euclid\":[5,8]}}},{\"play\":{\"lane\":\"ghost-clap\",\"pattern\":{\"euclid\":[1,8]}}},{\"play\":{\"lane\":\"ride_cymbal\",\"pattern\":{\"euclid\":[2,8]}}},{\"play\":{\"lane\":\"tom\",\"pattern\":{\"euclid\":[3,8]}}}]}"
+  },
+  {
+   "name": "names too long to show",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"abcdefghijklmno\":{\"pulse\":\"1/16\"},\"abcdefghijklmnopq\":{\"pulse\":\"1/16\"},\"abcdefghijklmnors\":{\"pulse\":\"1/16\"},\"short\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"abcdefghijklmno\",\"pattern\":{\"euclid\":[1,8]}}},{\"play\":{\"lane\":\"abcdefghijklmnopq\",\"pattern\":{\"euclid\":[2,8]}}},{\"play\":{\"lane\":\"abcdefghijklmnors\",\"pattern\":{\"euclid\":[3,8]}}},{\"play\":{\"lane\":\"short\",\"pattern\":{\"euclid\":[4,8]}}}]}"
+  },
+  {
+   "name": "no lanes",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{}},\"statements\":[]}"
+  },
+  {
+   "name": "a silent lane",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"fixed\":[],\"steps\":4}}}]}"
+  },
+  {
+   "name": "the longest period",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"residue\":[64,[0,63]]},\"accent\":{\"residue\":[64,[63]]}}}]}"
+  },
+  {
+   "name": "a meter",
+   "text": "{\"schemaVersion\":2,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"euclid\":[4,16]},\"accent\":{\"meter\":\"bar\"}}}],\"meter\":\"4/4\"}"
+  },
+  {
+   "name": "not JSON",
+   "text": "{\"schemaVersion\": 1,\n  oops"
+  },
+  {
+   "name": "malformed",
+   "text": "{\"schemaVersion\":1,\n \"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/0\"}}},\n \"statements\":[]}"
+  },
+  {
+   "name": "a name with markup",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"<b>\\\"a\\\\\\n</b>\":{\"pulse\":\"1/16\"}}},\"statements\":[]}"
+  },
+  {
+   "name": "a name too long to read",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"patterns\":{\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\":{\"euclid\":[1,4]}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"ref\":\"n\"}}}]}"
+  },
+  {
+   "name": "two reserved words",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"union\":[{\"archetype\":1},{\"archetype\":2}]}}}]}"
+  },
+  {
+   "name": "a later version",
+   "text": "{\"schemaVersion\":3,\"ensemble\":{\"lanes\":{}},\"statements\":[]}"
+  },
+  {
+   "name": "too many hits",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"euclid\":[9,8]}}}]}"
+  },
+  {
+   "name": "a name nobody defined",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"ref\":\"nobody\"}}}]}"
+  },
+  {
+   "name": "names in a circle",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"patterns\":{\"x\":{\"ref\":\"y\"},\"y\":{\"ref\":\"x\"}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"ref\":\"x\"}}}]}"
+  },
+  {
+   "name": "pulses Poly lacks",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"three\":{\"pulse\":\"1/12\"},\"ok\":{\"pulse\":\"1/16\"},\"dotted\":{\"pulse\":\"3/16\"}}},\"statements\":[{\"play\":{\"lane\":\"three\",\"pattern\":{\"euclid\":[1,8]}}},{\"play\":{\"lane\":\"ok\",\"pattern\":{\"euclid\":[2,8]}}},{\"play\":{\"lane\":\"dotted\",\"pattern\":{\"euclid\":[3,8]}}}]}"
+  },
+  {
+   "name": "a period of 77",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"sieve\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"sieve\",\"pattern\":{\"union\":[{\"residue\":[7,[0]]},{\"residue\":[11,[0]]}]}}}]}"
+  },
+  {
+   "name": "nine lanes",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"l0\":{\"pulse\":\"1/16\"},\"l1\":{\"pulse\":\"1/16\"},\"l2\":{\"pulse\":\"1/16\"},\"l3\":{\"pulse\":\"1/16\"},\"l4\":{\"pulse\":\"1/16\"},\"l5\":{\"pulse\":\"1/16\"},\"l6\":{\"pulse\":\"1/16\"},\"l7\":{\"pulse\":\"1/16\"},\"l8\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"l0\",\"pattern\":{\"euclid\":[1,8]}}},{\"play\":{\"lane\":\"l1\",\"pattern\":{\"euclid\":[2,8]}}},{\"play\":{\"lane\":\"l2\",\"pattern\":{\"euclid\":[3,8]}}},{\"play\":{\"lane\":\"l3\",\"pattern\":{\"euclid\":[4,8]}}},{\"play\":{\"lane\":\"l4\",\"pattern\":{\"euclid\":[5,8]}}},{\"play\":{\"lane\":\"l5\",\"pattern\":{\"euclid\":[1,8]}}},{\"play\":{\"lane\":\"l6\",\"pattern\":{\"euclid\":[2,8]}}},{\"play\":{\"lane\":\"l7\",\"pattern\":{\"euclid\":[3,8]}}},{\"play\":{\"lane\":\"l8\",\"pattern\":{\"euclid\":[4,8]}}}]}"
+  },
+  {
+   "name": "two accent levels",
+   "text": "{\"schemaVersion\":2,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"euclid\":[4,16]},\"accent\":[{\"residue\":[16,[0]]},{\"residue\":[16,[8]]}]}}]}"
+  },
+  {
+   "name": "an arrangement",
+   "text": "{\"schemaVersion\":2,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"meter\":\"4/4\",\"passages\":{\"p\":{\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"euclid\":[4,16]}}}]}},\"arrangement\":[{\"passage\":\"p\",\"bars\":2}]}"
+  },
+  {
+   "name": "a period past the limit",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"union\":[{\"residue\":[65536,[0]]},{\"residue\":[65535,[0]]}]}}}]}"
+  },
+  {
+   "name": "too much work",
+   "text": "{\"schemaVersion\":1,\"ensemble\":{\"lanes\":{\"a\":{\"pulse\":\"1/16\"}}},\"patterns\":{\"n0\":{\"euclid\":[65536,65536]},\"n1\":{\"rotate\":[{\"ref\":\"n0\"},1]},\"n2\":{\"rotate\":[{\"ref\":\"n1\"},1]},\"n3\":{\"rotate\":[{\"ref\":\"n2\"},1]},\"n4\":{\"rotate\":[{\"ref\":\"n3\"},1]},\"n5\":{\"rotate\":[{\"ref\":\"n4\"},1]},\"n6\":{\"rotate\":[{\"ref\":\"n5\"},1]},\"n7\":{\"rotate\":[{\"ref\":\"n6\"},1]},\"n8\":{\"rotate\":[{\"ref\":\"n7\"},1]},\"n9\":{\"rotate\":[{\"ref\":\"n8\"},1]},\"n10\":{\"rotate\":[{\"ref\":\"n9\"},1]},\"n11\":{\"rotate\":[{\"ref\":\"n10\"},1]},\"n12\":{\"rotate\":[{\"ref\":\"n11\"},1]},\"n13\":{\"rotate\":[{\"ref\":\"n12\"},1]},\"n14\":{\"rotate\":[{\"ref\":\"n13\"},1]},\"n15\":{\"rotate\":[{\"ref\":\"n14\"},1]},\"n16\":{\"rotate\":[{\"ref\":\"n15\"},1]},\"n17\":{\"rotate\":[{\"ref\":\"n16\"},1]},\"n18\":{\"rotate\":[{\"ref\":\"n17\"},1]},\"n19\":{\"rotate\":[{\"ref\":\"n18\"},1]},\"n20\":{\"rotate\":[{\"ref\":\"n19\"},1]},\"n21\":{\"rotate\":[{\"ref\":\"n20\"},1]},\"n22\":{\"rotate\":[{\"ref\":\"n21\"},1]},\"n23\":{\"rotate\":[{\"ref\":\"n22\"},1]},\"n24\":{\"rotate\":[{\"ref\":\"n23\"},1]},\"n25\":{\"rotate\":[{\"ref\":\"n24\"},1]},\"n26\":{\"rotate\":[{\"ref\":\"n25\"},1]},\"n27\":{\"rotate\":[{\"ref\":\"n26\"},1]},\"n28\":{\"rotate\":[{\"ref\":\"n27\"},1]},\"n29\":{\"rotate\":[{\"ref\":\"n28\"},1]},\"n30\":{\"rotate\":[{\"ref\":\"n29\"},1]},\"n31\":{\"rotate\":[{\"ref\":\"n30\"},1]},\"n32\":{\"rotate\":[{\"ref\":\"n31\"},1]},\"n33\":{\"rotate\":[{\"ref\":\"n32\"},1]},\"n34\":{\"rotate\":[{\"ref\":\"n33\"},1]},\"n35\":{\"rotate\":[{\"ref\":\"n34\"},1]},\"n36\":{\"rotate\":[{\"ref\":\"n35\"},1]},\"n37\":{\"rotate\":[{\"ref\":\"n36\"},1]},\"n38\":{\"rotate\":[{\"ref\":\"n37\"},1]},\"n39\":{\"rotate\":[{\"ref\":\"n38\"},1]},\"n40\":{\"rotate\":[{\"ref\":\"n39\"},1]},\"n41\":{\"rotate\":[{\"ref\":\"n40\"},1]},\"n42\":{\"rotate\":[{\"ref\":\"n41\"},1]},\"n43\":{\"rotate\":[{\"ref\":\"n42\"},1]},\"n44\":{\"rotate\":[{\"ref\":\"n43\"},1]},\"n45\":{\"rotate\":[{\"ref\":\"n44\"},1]},\"n46\":{\"rotate\":[{\"ref\":\"n45\"},1]},\"n47\":{\"rotate\":[{\"ref\":\"n46\"},1]},\"n48\":{\"rotate\":[{\"ref\":\"n47\"},1]},\"n49\":{\"rotate\":[{\"ref\":\"n48\"},1]},\"n50\":{\"rotate\":[{\"ref\":\"n49\"},1]},\"n51\":{\"rotate\":[{\"ref\":\"n50\"},1]},\"n52\":{\"rotate\":[{\"ref\":\"n51\"},1]},\"n53\":{\"rotate\":[{\"ref\":\"n52\"},1]},\"n54\":{\"rotate\":[{\"ref\":\"n53\"},1]},\"n55\":{\"rotate\":[{\"ref\":\"n54\"},1]},\"n56\":{\"rotate\":[{\"ref\":\"n55\"},1]},\"n57\":{\"rotate\":[{\"ref\":\"n56\"},1]},\"n58\":{\"rotate\":[{\"ref\":\"n57\"},1]},\"n59\":{\"rotate\":[{\"ref\":\"n58\"},1]},\"n60\":{\"rotate\":[{\"ref\":\"n59\"},1]},\"n61\":{\"rotate\":[{\"ref\":\"n60\"},1]},\"n62\":{\"rotate\":[{\"ref\":\"n61\"},1]},\"n63\":{\"rotate\":[{\"ref\":\"n62\"},1]},\"n64\":{\"rotate\":[{\"ref\":\"n63\"},1]},\"n65\":{\"rotate\":[{\"ref\":\"n64\"},1]},\"n66\":{\"rotate\":[{\"ref\":\"n65\"},1]},\"n67\":{\"rotate\":[{\"ref\":\"n66\"},1]},\"n68\":{\"rotate\":[{\"ref\":\"n67\"},1]},\"n69\":{\"rotate\":[{\"ref\":\"n68\"},1]},\"n70\":{\"rotate\":[{\"ref\":\"n69\"},1]},\"n71\":{\"rotate\":[{\"ref\":\"n70\"},1]},\"n72\":{\"rotate\":[{\"ref\":\"n71\"},1]},\"n73\":{\"rotate\":[{\"ref\":\"n72\"},1]},\"n74\":{\"rotate\":[{\"ref\":\"n73\"},1]},\"n75\":{\"rotate\":[{\"ref\":\"n74\"},1]},\"n76\":{\"rotate\":[{\"ref\":\"n75\"},1]},\"n77\":{\"rotate\":[{\"ref\":\"n76\"},1]},\"n78\":{\"rotate\":[{\"ref\":\"n77\"},1]},\"n79\":{\"rotate\":[{\"ref\":\"n78\"},1]},\"n80\":{\"rotate\":[{\"ref\":\"n79\"},1]},\"n81\":{\"rotate\":[{\"ref\":\"n80\"},1]},\"n82\":{\"rotate\":[{\"ref\":\"n81\"},1]},\"n83\":{\"rotate\":[{\"ref\":\"n82\"},1]},\"n84\":{\"rotate\":[{\"ref\":\"n83\"},1]},\"n85\":{\"rotate\":[{\"ref\":\"n84\"},1]},\"n86\":{\"rotate\":[{\"ref\":\"n85\"},1]},\"n87\":{\"rotate\":[{\"ref\":\"n86\"},1]},\"n88\":{\"rotate\":[{\"ref\":\"n87\"},1]},\"n89\":{\"rotate\":[{\"ref\":\"n88\"},1]},\"n90\":{\"rotate\":[{\"ref\":\"n89\"},1]},\"n91\":{\"rotate\":[{\"ref\":\"n90\"},1]},\"n92\":{\"rotate\":[{\"ref\":\"n91\"},1]},\"n93\":{\"rotate\":[{\"ref\":\"n92\"},1]},\"n94\":{\"rotate\":[{\"ref\":\"n93\"},1]},\"n95\":{\"rotate\":[{\"ref\":\"n94\"},1]},\"n96\":{\"rotate\":[{\"ref\":\"n95\"},1]},\"n97\":{\"rotate\":[{\"ref\":\"n96\"},1]},\"n98\":{\"rotate\":[{\"ref\":\"n97\"},1]},\"n99\":{\"rotate\":[{\"ref\":\"n98\"},1]},\"n100\":{\"rotate\":[{\"ref\":\"n99\"},1]},\"n101\":{\"rotate\":[{\"ref\":\"n100\"},1]},\"n102\":{\"rotate\":[{\"ref\":\"n101\"},1]},\"n103\":{\"rotate\":[{\"ref\":\"n102\"},1]},\"n104\":{\"rotate\":[{\"ref\":\"n103\"},1]},\"n105\":{\"rotate\":[{\"ref\":\"n104\"},1]},\"n106\":{\"rotate\":[{\"ref\":\"n105\"},1]},\"n107\":{\"rotate\":[{\"ref\":\"n106\"},1]},\"n108\":{\"rotate\":[{\"ref\":\"n107\"},1]},\"n109\":{\"rotate\":[{\"ref\":\"n108\"},1]},\"n110\":{\"rotate\":[{\"ref\":\"n109\"},1]},\"n111\":{\"rotate\":[{\"ref\":\"n110\"},1]},\"n112\":{\"rotate\":[{\"ref\":\"n111\"},1]},\"n113\":{\"rotate\":[{\"ref\":\"n112\"},1]},\"n114\":{\"rotate\":[{\"ref\":\"n113\"},1]},\"n115\":{\"rotate\":[{\"ref\":\"n114\"},1]},\"n116\":{\"rotate\":[{\"ref\":\"n115\"},1]},\"n117\":{\"rotate\":[{\"ref\":\"n116\"},1]},\"n118\":{\"rotate\":[{\"ref\":\"n117\"},1]},\"n119\":{\"rotate\":[{\"ref\":\"n118\"},1]},\"n120\":{\"rotate\":[{\"ref\":\"n119\"},1]},\"n121\":{\"rotate\":[{\"ref\":\"n120\"},1]},\"n122\":{\"rotate\":[{\"ref\":\"n121\"},1]},\"n123\":{\"rotate\":[{\"ref\":\"n122\"},1]},\"n124\":{\"rotate\":[{\"ref\":\"n123\"},1]},\"n125\":{\"rotate\":[{\"ref\":\"n124\"},1]},\"n126\":{\"rotate\":[{\"ref\":\"n125\"},1]},\"n127\":{\"rotate\":[{\"ref\":\"n126\"},1]}},\"statements\":[{\"play\":{\"lane\":\"a\",\"pattern\":{\"ref\":\"n127\"}}}]}"
+  },
+  {
+   "name": "larger than Poly reads",
+   "text": "{\"schemaVersion\": 1,\n \"ensemble\": {\"lanes\": {\n   \"kick\": {\"pulse\": \"1/16\"},\n   \"snare\": {\"pulse\": \"1/16\"},\n   \"hat\": {\"pulse\": \"1/16\"}}},\n \"patterns\": {\n   \"four\": {\"euclid\": [4, 16]},\n   \"backbeat\": {\"fixed\": [4, 12], \"steps\": 16}},\n \"statements\": [\n   {\"play\": {\"lane\": \"kick\", \"pattern\": {\"ref\": \"four\"}, \"accent\": {\"residue\": [16, [0]]}}},\n   {\"play\": {\"lane\": \"snare\", \"pattern\": {\"ref\": \"backbeat\"}}},\n   {\"play\": {\"lane\": \"hat\", \"pattern\": {\"complement\": {\"union\": [{\"ref\": \"four\"}, {\"ref\": \"backbeat\"}]}},\n             \"accent\": {\"residue\": [4, [2]]}}}]}",
+   "padTo": 65537
+  }
+ ]
+}
