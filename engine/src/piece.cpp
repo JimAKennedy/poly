@@ -3,7 +3,9 @@
 #include "poly/piece.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 #include "poly/engine.h"
 
@@ -35,17 +37,44 @@ void renderEntry(const TransportContext& tc, const GrooveState& passage, double 
     }
 }
 
+// Whether anything in the piece can sound. A piece that can is at least a sixteenth note
+// long; one of silence alone can be so short that a block holds billions of repeats.
+bool canSound(const Piece& piece) {
+    for (int i = 0; i < piece.entryCount; ++i) {
+        const auto passage = static_cast<size_t>(piece.entries[static_cast<size_t>(i)].passage);
+        const GrooveState& groove = piece.passages[passage];
+        for (int lane = 0; lane < groove.activeLaneCount; ++lane)
+            if (groove.lanes[static_cast<size_t>(lane)].active)
+                return true;
+    }
+    return false;
+}
+
 } // namespace
 
-void renderPiece(const TransportContext& tc, const Piece& piece, const PiecePlayback&, NoteEventBuffer& out) {
+void renderPiece(const TransportContext& tc, const Piece& piece, const PiecePlayback& playback, NoteEventBuffer& out) {
     out.clear();
-    if (!tc.playing || tc.ppqEnd <= tc.ppqStart)
+    if (!tc.playing || tc.ppqEnd <= tc.ppqStart || !canSound(piece))
         return;
+    const double start = playback.startPpq();
+    int64_t firstPass = 0;
+    int64_t lastPass = 0;
+    if (playback.repeat) {
+        const auto passAt = [&](double ppq) {
+            return std::max<int64_t>(0, static_cast<int64_t>(std::floor((ppq - start) / piece.lengthPpq)));
+        };
+        firstPass = passAt(tc.ppqStart - kEdge);
+        lastPass = passAt(tc.ppqEnd + kEdge);
+    }
     NoteEventBuffer notes;
-    for (int i = 0; i < piece.entryCount; ++i) {
-        const PieceEntry& entry = piece.entries[static_cast<size_t>(i)];
-        renderEntry(tc, piece.passages[static_cast<size_t>(entry.passage)], entry.startPpq, entry.lengthPpq, notes,
-                    out);
+    for (int64_t pass = firstPass; pass <= lastPass; ++pass) {
+        // Multiplied and never added up, so the thousandth pass starts as exactly as the first.
+        const double passStart = start + static_cast<double>(pass) * piece.lengthPpq;
+        for (int i = 0; i < piece.entryCount; ++i) {
+            const PieceEntry& entry = piece.entries[static_cast<size_t>(i)];
+            renderEntry(tc, piece.passages[static_cast<size_t>(entry.passage)], passStart + entry.startPpq,
+                        entry.lengthPpq, notes, out);
+        }
     }
 }
 

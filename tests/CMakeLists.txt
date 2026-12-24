@@ -45,6 +45,7 @@ add_executable(poly_tests
     note_sequence_tests.cpp
     offline_render_tests.cpp
     params_def_tests.cpp
+    piece_render_tests.cpp
     plugin_tests.cpp
     preset_tests.cpp
     preset_conformance_tests.cpp
