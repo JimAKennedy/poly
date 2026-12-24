@@ -56,6 +56,10 @@ without it no Developer ID certificate exists to sign the macOS package
 (M007/S02, OS36). No status changed: M011/S01 stays `in-progress` with none of
 its eight tasks started, and work resumes where it stopped.
 
+**On hold from 2026-12-23:** the owner put M011 on hold to work on the
+[groove-spec programme](../groove-spec/vision.md) first. No status changed, and
+none of M011/S01's eight tasks is ticked; work resumes at its task 1.
+
 Every count below was measured on `main` at `412020d`, not carried over from
 the vision.
 
