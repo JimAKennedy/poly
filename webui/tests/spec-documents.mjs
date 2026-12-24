@@ -55,6 +55,43 @@ export const longName = (characters, uses) =>
     patterns: { ['n'.repeat(characters)]: { union: Array.from({ length: uses }, () => ({ archetype: 1 })) } },
   });
 
+// Lanes of 65,536 pulses, all sounding. groove-spec works all of them out before it checks
+// an engine's limits, so a few of these once ran the engine out of memory.
+const heavyLanes = (lanes) => Array.from({ length: lanes }, (_, i) => `l${i}`);
+const heavyStatements = (lanes) =>
+  heavyLanes(lanes).map((lane) => ({ play: { lane, pattern: { euclid: [65536, 65536] } } }));
+const heavyEnsemble = (lanes) => ({
+  lanes: Object.fromEntries(heavyLanes(lanes).map((lane) => [lane, { pulse: '1/16' }])),
+});
+export const heavyGroove = (lanes) =>
+  JSON.stringify({ schemaVersion: 1, ensemble: heavyEnsemble(lanes), statements: heavyStatements(lanes) });
+export const heavyArrangement = (passages, lanes) =>
+  JSON.stringify({
+    schemaVersion: 2,
+    ensemble: heavyEnsemble(lanes),
+    passages: Object.fromEntries(
+      Array.from({ length: passages }, (_, i) => [`p${i}`, { statements: heavyStatements(lanes) }]),
+    ),
+    arrangement: [{ passage: 'p0', pulses: 16, of: 'l0' }],
+  });
+
+// An arrangement that meets every limit Poly has: 8 passages of 8 lanes, 64 pulses long
+// with 4 accent levels, in 64 entries that last 4,096 whole notes, in 64 KB of text.
+export function pieceAtTheLimits() {
+  const lanes = heavyLanes(8);
+  const accent = [0, 1, 2, 3].map((level) => ({ residue: [64, [level, level + 32]] }));
+  const statements = (turn) =>
+    lanes.map((lane, i) => ({ play: { lane, pattern: { complement: { fixed: [63 - i - turn], steps: 64 } }, accent } }));
+  const names = Array.from({ length: 8 }, (_, i) => `passage-${i}`);
+  const document = JSON.stringify({
+    schemaVersion: 2,
+    ensemble: heavyEnsemble(8),
+    passages: Object.fromEntries(names.map((name, i) => [name, { statements: statements(i) }])),
+    arrangement: Array.from({ length: 64 }, (_, i) => ({ passage: names[i % 8], pulses: 64 * 16, of: 'l0' })),
+  });
+  return document.padEnd(65536);
+}
+
 // Drop a file on the first element matching `target`, as a person would.
 export const drop = (page, target, content, name) =>
   page.evaluate(

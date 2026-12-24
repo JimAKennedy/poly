@@ -5,7 +5,11 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
 
 #include "poly/constraint.h"
 #include "poly/engine.h"
@@ -14,6 +18,7 @@
 #include "poly/groove_spec.h"
 #include "poly/macro.h"
 #include "poly/midi_reader.h"
+#include "poly/piece.h"
 #include "poly/presets.h"
 #include "poly/sanitize.h"
 #include "poly/scene.h"
@@ -54,6 +59,8 @@ struct Context {
     // load said. The page reads the text through pointers into `spec`.
     poly::SpecUndo specUndo{};
     poly::SpecOutcome spec{};
+    // groove-spec-v2 M002/S01: the piece the last loaded arrangement made, or null.
+    std::unique_ptr<poly::Piece> piece;
 
     const poly::SpecRefusal* refusal(int index) const {
         if (index < 0 || static_cast<size_t>(index) >= spec.refusals.size())
@@ -147,6 +154,14 @@ enum class LaneFieldFloat {
     TempoMultiplier,
     EmphasisProb,
 };
+
+// A document's text, as the page gives it. Not among the C functions below: MSVC refuses
+// one of those that returns a C++ type.
+std::string_view documentAt(const uint8_t* data, int size) {
+    if (!data || size <= 0)
+        return {};
+    return {reinterpret_cast<const char*>(data), static_cast<size_t>(size)};
+}
 
 } // namespace
 
@@ -939,14 +954,26 @@ int poly_chain_entry_bars(PolyContext ctx, int index) {
 // page must still not copy a huge file into the heap: see poly_spec_max_bytes.
 int poly_load_spec(PolyContext ctx, const uint8_t* data, int size) {
     auto* c = static_cast<Context*>(ctx);
-    const std::string_view document =
-        data && size > 0 ? std::string_view(reinterpret_cast<const char*>(data), static_cast<size_t>(size))
-                         : std::string_view();
-    c->spec = poly::loadGrooveSpecIntoScene(c->scenes, c->specUndo, document);
+    c->spec = poly::loadGrooveSpecIntoScene(c->scenes, c->specUndo, documentAt(data, size));
     if (!c->spec.refusals.empty())
         return 0;
     // A lane kept from before a .mid was dropped belongs to the groove that is gone.
     c->importSnapshots.fill(poly::LaneSnapshot{});
+    return 1;
+}
+
+int poly_load_piece(PolyContext ctx, const uint8_t* data, int size) {
+    auto* c = static_cast<Context*>(ctx);
+    c->spec = {};
+    auto result = poly::loadGroovePiece(documentAt(data, size));
+    if (auto* refusals = std::get_if<std::vector<poly::SpecRefusal>>(&result)) {
+        c->spec.refusals = std::move(*refusals);
+        return 0;
+    }
+    auto& loaded = std::get<poly::LoadedPiece>(result);
+    c->piece = std::move(loaded.piece);
+    c->spec.laneNames = std::move(loaded.laneNames);
+    c->spec.notices = std::move(loaded.notices);
     return 1;
 }
 

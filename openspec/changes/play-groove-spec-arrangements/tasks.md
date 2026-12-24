@@ -10,8 +10,8 @@ work. A box is ticked only when a milestone ships.
 
 ## 2. The engine plays an arrangement exactly
 
-- [ ] 2.1 M002/S01 A file becomes a piece, or a list of reasons
-- [ ] 2.2 M002/S02 The piece renders exactly from any position
+- [x] 2.1 M002/S01 A file becomes a piece, or a list of reasons
+- [x] 2.2 M002/S02 The piece renders exactly from any position
 
 ## 3. A person loads and follows a piece
 

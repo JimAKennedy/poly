@@ -348,3 +348,27 @@ TEST(WasmSpec, CopiesOneScene) {
     poly_destroy(from);
     poly_destroy(to);
 }
+
+// groove-spec-v2 M002/S01. A piece loads beside the scenes, and says what it says through
+// the same functions as a groove.
+TEST(WasmSpec, LoadsAPieceAndLeavesTheScenes) {
+    PolyContext ctx = poly_create();
+    const auto load = [ctx](const std::string& text) {
+        return poly_load_piece(ctx, reinterpret_cast<const uint8_t*>(text.data()), static_cast<int>(text.size()));
+    };
+    const auto lanes = poly_active_lane_count(ctx);
+    EXPECT_EQ(load(R"({"schemaVersion":2,"ensemble":{"lanes":{"bell":{"pulse":"1/8"}}},
+        "passages":{"A":{"statements":[{"play":{"lane":"bell","pattern":{"euclid":[3,8]}}}]}},
+        "arrangement":[{"passage":"A","pulses":16,"of":"bell"}]})"),
+              1);
+    EXPECT_STREQ(poly_spec_lane_name(ctx, 0), "bell");
+    EXPECT_EQ(poly_spec_refusal_count(ctx), 0);
+    EXPECT_EQ(poly_active_lane_count(ctx), lanes);
+    EXPECT_EQ(poly_spec_undo_scene(ctx), -1);
+
+    EXPECT_EQ(load(kReadme), 0);
+    ASSERT_EQ(poly_spec_refusal_count(ctx), 1);
+    EXPECT_STREQ(poly_spec_refusal_kind(ctx, 0), "no-arrangement");
+    EXPECT_EQ(poly_load_piece(ctx, nullptr, 0), 0);
+    poly_destroy(ctx);
+}

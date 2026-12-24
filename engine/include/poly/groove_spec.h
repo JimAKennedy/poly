@@ -5,11 +5,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
 
+#include "poly/piece.h"
 #include "poly/scene.h"
 #include "poly/types.h"
 
@@ -51,6 +53,22 @@ inline constexpr std::size_t kMaxSpecBytes = 64 * 1024;
 // Loads the text of a groove-spec document. The result is either the whole groove or
 // every reason it cannot be played; a refused document gives no groove at all.
 std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document);
+
+// A document with an arrangement, as a piece.
+struct LoadedPiece {
+    std::unique_ptr<Piece> piece;                 // never null
+    std::array<std::string, kMaxLanes> laneNames; // empty past the last lane
+    std::vector<std::string> passageNames;        // one for each passage
+    std::vector<std::string> notices;             // changes made to fit, for a person
+};
+
+// Loads the text of a groove-spec document that has an arrangement. The result is either
+// the whole piece or every reason it cannot be played, Poly's own limits on passages,
+// entries and length included: groove-spec's declaration cannot state those.
+//
+// Nothing plays a piece yet, so grooveSpecCapabilities() still says that Poly performs no
+// arrangement, and loadGrooveSpec() refuses one.
+std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_view document);
 
 // The groove a loaded spec replaced, so that a person can go back to it.
 struct SpecUndo {

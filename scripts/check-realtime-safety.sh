@@ -12,6 +12,8 @@ ERRORS=0
 #   process() -> renderRange() -> euclidean(), deterministicRand()
 #   process() -> resolveMacros(), resolveConstraints(), interpolateGrooveState(),
 #                SceneChainState::update()  (plugin/source/processor.cpp process())
+#   renderPiece() -> renderRange()  (engine/src/piece.cpp; no host calls it before
+#                groove-spec-v2 M003)
 #   renderRange() -> computeEnvelopePhase(), evaluateShapeFull()  (engine.cpp per-envelope loop)
 # M049 S07 (E8): scene/macro/constraint/envelope added — all four are live on the
 # audio thread but were previously ungated.
@@ -24,8 +26,10 @@ RT_FILES=(
     engine/src/macro.cpp
     engine/src/constraint.cpp
     engine/src/envelope.cpp
+    engine/src/piece.cpp
     engine/include/poly/engine.h
     engine/include/poly/euclidean.h
+    engine/include/poly/piece.h
     engine/include/poly/rng.h
     engine/include/poly/types.h
 )
@@ -58,6 +62,7 @@ PATTERNS=(
     '\bsendMessage\b'
     # Loading a groove-spec document allocates in proportion to its period.
     '\bloadGrooveSpec\b'
+    '\bloadGroovePiece\b'
     '\bgroovespec\b'
 )
 # endregion:rt-scope

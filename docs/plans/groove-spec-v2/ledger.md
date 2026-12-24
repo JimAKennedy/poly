@@ -89,7 +89,7 @@ both in the plugin.
 limits, wherever playback starts and whatever the size of the audio blocks.
 
 **Branch:** milestone/M002-engine-plays-pieces
-**Status:** planned
+**Status:** done
 **Demo:** A test renders the README's three entries and finds each passage starting on its own
 pulse 0, at sixteenths 0, 128 and 320.
 
@@ -97,48 +97,50 @@ pulse 0, at sixteenths 0, 128 and 320.
 
 **Depends:** M001/S01
 **Validation:** format, unit, engine-isolation, rt-safety, webui-e2e, doc-discipline
+**Plan:** M002-S01-plan.md
 **Evidence:** evidence/M002-S01.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] One function turns a document with an arrangement into a piece with lane names and notices,
+- [x] One function turns a document with an arrangement into a piece with lane names and notices,
       or every reason it cannot
-- [ ] Nine passages, 65 entries and a piece over the greatest length are each refused with the
+- [x] Nine passages, 65 entries and a piece over the greatest length are each refused with the
       need and the limit
-- [ ] A piece at every limit loads in the browser's engine, which still renders afterwards
-- [ ] A person who loads an arrangement is still told that Poly does not play one
+- [x] A piece at every limit loads in the browser's engine, which still renders afterwards
+- [x] A person who loads an arrangement is still told that Poly does not play one
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV05 | The loader reads a performance's lanes and ignores its passages and arrangement | groove-spec-arrangements: Exact arrangement | `capability` | `engine/include/poly/`, `engine/src/groove_spec.cpp`, `tests/` | A test loads the README's piece and compares its passages, starts and lengths with groove-spec's | `open` |
-| GV06 | groove-spec's declaration says whether an engine performs arrangements and not how many passages, entries or bars it holds, so Poly has to check them | groove-spec-arrangements: Stated limits | `capability` | the loader, `docs/groove-spec-parameters.md` | Tests meet each limit and pass it by one | `open` |
-| GV07 | Notes and names are given out once for a whole groove. In a piece they have to agree across passages | groove-spec-arrangements: A lane is one lane throughout | `capability` | the loader | A test loads a lane into two passages and finds one note and one name | `open` |
-| GV08 | Eight grooves are about 150 KB, in a browser engine whose memory cannot grow | Vision: Decision 9 | `coverage` | `webui/tests/spec-engine.spec.mjs` | The browser test loads a piece at the limits and then renders; the evidence records peak memory | `open` |
+| GV05 | The loader reads a performance's lanes and ignores its passages and arrangement | groove-spec-arrangements: Exact arrangement | `capability` | `engine/include/poly/`, `engine/src/groove_spec.cpp`, `tests/` | A test loads the README's piece and compares its passages, starts and lengths with groove-spec's | `done` |
+| GV06 | groove-spec's declaration says whether an engine performs arrangements and not how many passages, entries or bars it holds, so Poly has to check them | groove-spec-arrangements: Stated limits | `capability` | the loader, `docs/groove-spec-parameters.md` | Tests meet each limit and pass it by one | `done` |
+| GV07 | Notes and names are given out once for a whole groove. In a piece they have to agree across passages | groove-spec-arrangements: A lane is one lane throughout | `capability` | the loader | A test loads a lane into two passages and finds one note and one name | `done` |
+| GV08 | Eight grooves are about 150 KB, in a browser engine whose memory cannot grow | Vision: Decision 9 | `coverage` | `webui/tests/spec-engine.spec.mjs` | The browser test loads a piece at the limits and then renders; the evidence records peak memory | `done` |
 
 ### Slice M002/S02 — The piece renders exactly from any position
 
 **Depends:** M002/S01
 **Validation:** format, unit, engine-isolation, rt-safety, doc-discipline
+**Plan:** M002-S02-plan.md
 **Evidence:** evidence/M002-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Of the 26 cases that need an arrangement and use Poly's pulses, 23 render exactly and three
+- [x] Of the 26 cases that need an arrangement and use Poly's pulses, 23 render exactly and three
       are refused for their length; the test asserts both counts
-- [ ] Random block sizes and random starting points give the notes that one pass from the start
+- [x] Random block sizes and random starting points give the notes that one pass from the start
       gives, with repeat off and on
-- [ ] The test fails when an entry's start, a cut-off or one accent is altered
-- [ ] groove-spec has an issue for anything awkward found, its undeclared limits included
+- [x] The test fails when an entry's start, a cut-off or one accent is altered
+- [x] groove-spec has an issue for anything awkward found, its undeclared limits included
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV09 | A lane's position comes from the song's. Nothing makes a pattern start afresh at an entry | groove-spec-arrangements: Exact arrangement | `capability` | `engine/include/poly/`, `engine/src/`, `tests/groove_spec_conformance_tests.cpp` | The conformance test over every case with an arrangement | `open` |
-| GV10 | The scene chain starts from wherever playback began and changes only between blocks. A piece must do neither | groove-spec-arrangements: The song position decides | `capability` | `engine/src/`, `tests/` | A property test over random blocks and starts, seen red with the change of entry delayed to a block's edge | `open` |
-| GV11 | A piece needs a start other than the song's own | groove-spec-arrangements: A chosen start | `capability` | `engine/src/`, `tests/` | A test starts a piece at bar 3, in 4/4 and in 7/8, and finds silence and then the first entry | `open` |
-| GV12 | The language leaves the end to the engine | groove-spec-arrangements: The end of a piece | `capability` | `engine/src/`, `tests/` | Tests render past the end with repeat off and on, for a piece whose length is not whole bars | `open` |
-| GV13 | groove-spec has no way to declare limits on passages, entries or length | Vision: Traps | `docs` | an issue in groove-spec | The evidence links the issue | `open` |
+| GV09 | A lane's position comes from the song's. Nothing makes a pattern start afresh at an entry | groove-spec-arrangements: Exact arrangement | `capability` | `engine/include/poly/`, `engine/src/`, `tests/groove_spec_conformance_tests.cpp` | The conformance test over every case with an arrangement | `done` |
+| GV10 | The scene chain starts from wherever playback began and changes only between blocks. A piece must do neither | groove-spec-arrangements: The song position decides | `capability` | `engine/src/`, `tests/` | A property test over random blocks and starts, seen red with the change of entry delayed to a block's edge | `done` |
+| GV11 | A piece needs a start other than the song's own | groove-spec-arrangements: A chosen start | `capability` | `engine/src/`, `tests/` | A test starts a piece at bar 3, in 4/4 and in 7/8, and finds silence and then the first entry | `done` |
+| GV12 | The language leaves the end to the engine | groove-spec-arrangements: The end of a piece | `capability` | `engine/src/`, `tests/` | Tests render past the end with repeat off and on, for a piece whose length is not whole bars | `done` |
+| GV13 | groove-spec has no way to declare limits on passages, entries or length | Vision: Traps | `docs` | an issue in groove-spec | The evidence links the issue | `done` |
 
 ## Milestone M003 — A person loads and follows a piece
 

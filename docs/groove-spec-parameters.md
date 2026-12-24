@@ -62,10 +62,43 @@ document that needs more is refused, never approximated.
 | Accent levels | 4 | A lane's accent may be a list, strongest first, from version 2. With more than four, neighbouring levels would be too close to tell apart |
 | Arrangements | None | From version 2, a document may order passages of given lengths. Poly plays one groove that repeats |
 
+### Pieces
+
+An arrangement becomes a `Piece` (`engine/include/poly/piece.h`): its passages, each an ordinary
+groove, and its entries, each with a start and a length in quarter notes. `loadGroovePiece()` makes
+one, or gives every reason it cannot. **No person can load a piece yet**, so the declaration still
+says that Poly plays no arrangement.
+
+A lane has one place, note and name in every passage, and is switched off in a passage that does not
+play it. The limit of 8 lanes counts every lane of the document. A piece has three more limits. A
+groove-spec declaration cannot state them, so the loader checks them itself:
+
+| Limit | Value | Refused as |
+|---|---|---|
+| Passages, used or not | 8 | `too-many-passages` |
+| Entries | 64 | `too-many-entries` |
+| Length | 4,096 whole notes | `too-long` |
+
+`renderPiece()` gives the notes of one audio block. Each entry is rendered in its own time, so its
+patterns start at pulse 0 and are cut off at its end. The result depends on the song position and
+on nothing before it. `PiecePlayback` says where the piece starts and whether it repeats:
+
+- **The start** is a bar, with the length of a bar when it was chosen. It does not move when the
+  time signature changes later.
+- **At its end** a piece stops, or starts again exactly there.
+
+Of the 31 groove-spec cases with an arrangement, 23 render exactly. Three are longer than Poly
+plays, and five use a pulse it does not have.
+
 A document over 64 KB is refused before it is read, whatever it holds. Reading takes memory in
 proportion to the text, and the browser's engine has 16 MB in all. That holds only because
 groove-spec limits a name to 128 characters: until `v2.1.0` it did not, and 32 KB with one very
 long name was enough to run the engine out of memory.
+
+The library works out every lane of every passage before it checks these limits, so a small file
+could ask for more memory than the browser has. Poly therefore stops it after 2^20 pulses of work,
+about 6 MB, when a document has an arrangement or more than 8 lanes. Such a file is refused as
+`too-much-work`. One groove of up to 8 lanes keeps the library's own limit, which fits.
 
 ## Every concept, including those later versions may add
 
