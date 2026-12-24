@@ -31,3 +31,10 @@ every choice made on the owner's behalf.
   them a native handler and removes the mark.
 - **Decision:** S02 also runs `unit` — **Why:** that contract test is C++, and the slice's own
   tokens would not run it.
+
+## 2026-12-23 — executing M002/S01
+
+- **Judgment call:** loading into a scene and going back are functions of the engine library,
+  `loadGrooveSpecIntoScene` and `undoGrooveSpec`, which the WebAssembly entry points call —
+  **Why:** a test can then compare whole scenes by the bytes they save, and the plugin can use
+  the same rules in M003.

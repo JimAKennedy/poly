@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 #include "poly/constraint.h"
 #include "poly/engine.h"
 #include "poly/euclidean.h"
 #include "poly/fitter.h"
+#include "poly/groove_spec.h"
 #include "poly/macro.h"
 #include "poly/midi_reader.h"
 #include "poly/presets.h"
@@ -48,6 +50,21 @@ struct Context {
     // import succeeds — a rejected drop leaves no stale snapshot to revert into.
     // Keyed by lane index so the export stays {lane}-only.
     std::array<poly::LaneSnapshot, poly::kMaxLanes> importSnapshots{};
+    // groove-spec M002/S01: the groove the last loaded spec replaced, and what that
+    // load said. The page reads the text through pointers into `spec`.
+    poly::SpecUndo specUndo{};
+    poly::SpecOutcome spec{};
+
+    const poly::SpecRefusal* refusal(int index) const {
+        if (index < 0 || static_cast<size_t>(index) >= spec.refusals.size())
+            return nullptr;
+        return &spec.refusals[static_cast<size_t>(index)];
+    }
+    // Going back past a preset would discard the preset, not the spec.
+    void endSpecUndoIn(int scene) {
+        if (specUndo.scene == scene)
+            specUndo.scene = -1;
+    }
 
     // Scratch buffer used by readState() to hand out an interpolated GrooveState
     // view under SceneSelect::Morph. Owning it on the Context keeps returned
@@ -171,6 +188,7 @@ void poly_load_preset(PolyContext ctx, int index) {
     if (index < 0 || index >= poly::kFactoryPresetCount)
         return;
     c->state() = poly::makeFactoryPreset(index);
+    c->endSpecUndoIn(c->scenes.select == poly::SceneSelect::B ? 1 : 0);
 }
 
 int poly_render(PolyContext ctx, double ppqStart, double ppqEnd, double tempo, double sampleRate, int blockSize,
@@ -680,6 +698,7 @@ void poly_action_apply_preset_to_scene(PolyContext ctx, int index, int targetSce
                               : (targetScene == 0) ? c->scenes.sceneA
                                                    : c->state();
     dest = poly::makeFactoryPreset(index);
+    c->endSpecUndoIn(&dest == &c->scenes.sceneB ? 1 : 0);
 }
 
 // M043 S14 T01: JS-side scene selection reaches the engine so subsequent
@@ -724,6 +743,7 @@ void poly_copy_scenes(PolyContext dst, PolyContext src) {
     // Context (typically the fresh playbackCtx seeded on Play) starts chain
     // execution from bar 0.
     d->chainState.reset();
+    d->specUndo.scene = -1; // its way back led to the scenes just overwritten
 }
 
 void poly_action_set_fixed_step(PolyContext ctx, int lane, int step, int on) {
@@ -913,6 +933,92 @@ int poly_chain_entry_bars(PolyContext ctx, int index) {
     if (index < 0 || index >= c->scenes.chain.entryCount)
         return 0;
     return c->scenes.chain.entries[static_cast<size_t>(index)].bars;
+}
+
+// A document is text from anywhere, so the loader bounds what it costs to read. The
+// page must still not copy a huge file into the heap: see poly_spec_max_bytes.
+int poly_load_spec(PolyContext ctx, const uint8_t* data, int size) {
+    auto* c = static_cast<Context*>(ctx);
+    const std::string_view document =
+        data && size > 0 ? std::string_view(reinterpret_cast<const char*>(data), static_cast<size_t>(size))
+                         : std::string_view();
+    c->spec = poly::loadGrooveSpecIntoScene(c->scenes, c->specUndo, document);
+    if (!c->spec.refusals.empty())
+        return 0;
+    // A lane kept from before a .mid was dropped belongs to the groove that is gone.
+    c->importSnapshots.fill(poly::LaneSnapshot{});
+    return 1;
+}
+
+int poly_spec_max_bytes() {
+    return static_cast<int>(poly::kMaxSpecBytes);
+}
+
+const char* poly_spec_lane_name(PolyContext ctx, int lane) {
+    const auto& names = static_cast<Context*>(ctx)->spec.laneNames;
+    return lane < 0 || lane >= poly::kMaxLanes ? "" : names[static_cast<size_t>(lane)].c_str();
+}
+
+int poly_spec_notice_count(PolyContext ctx) {
+    return static_cast<int>(static_cast<Context*>(ctx)->spec.notices.size());
+}
+
+const char* poly_spec_notice(PolyContext ctx, int index) {
+    if (index < 0 || index >= poly_spec_notice_count(ctx))
+        return "";
+    return static_cast<Context*>(ctx)->spec.notices[static_cast<size_t>(index)].c_str();
+}
+
+int poly_spec_refusal_count(PolyContext ctx) {
+    return static_cast<int>(static_cast<Context*>(ctx)->spec.refusals.size());
+}
+
+const char* poly_spec_refusal_kind(PolyContext ctx, int index) {
+    const auto* refusal = static_cast<Context*>(ctx)->refusal(index);
+    return refusal ? refusal->kind.c_str() : "";
+}
+
+const char* poly_spec_refusal_reason(PolyContext ctx, int index) {
+    const auto* refusal = static_cast<Context*>(ctx)->refusal(index);
+    return refusal ? refusal->reason.c_str() : "";
+}
+
+const char* poly_spec_refusal_lane(PolyContext ctx, int index) {
+    const auto* refusal = static_cast<Context*>(ctx)->refusal(index);
+    return refusal ? refusal->lane.c_str() : "";
+}
+
+int poly_spec_refusal_line(PolyContext ctx, int index) {
+    const auto* refusal = static_cast<Context*>(ctx)->refusal(index);
+    return refusal ? static_cast<int>(refusal->line) : 0;
+}
+
+int poly_spec_refusal_column(PolyContext ctx, int index) {
+    const auto* refusal = static_cast<Context*>(ctx)->refusal(index);
+    return refusal ? static_cast<int>(refusal->column) : 0;
+}
+
+int poly_spec_undo_scene(PolyContext ctx) {
+    return static_cast<Context*>(ctx)->specUndo.scene;
+}
+
+int poly_undo_spec(PolyContext ctx) {
+    auto* c = static_cast<Context*>(ctx);
+    if (!poly::undoGrooveSpec(c->scenes, c->specUndo))
+        return 0;
+    c->importSnapshots.fill(poly::LaneSnapshot{});
+    return 1;
+}
+
+void poly_copy_scene(PolyContext dst, PolyContext src, int scene) {
+    if (!dst || !src)
+        return;
+    auto& to = static_cast<Context*>(dst)->scenes;
+    const auto& from = static_cast<Context*>(src)->scenes;
+    if (scene == 0)
+        to.sceneA = from.sceneA;
+    else if (scene == 1)
+        to.sceneB = from.sceneB;
 }
 
 } // extern "C"

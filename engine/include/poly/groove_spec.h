@@ -10,6 +10,7 @@
 #include <variant>
 #include <vector>
 
+#include "poly/scene.h"
 #include "poly/types.h"
 
 // Playing groove-spec documents (https://github.com/JimAKennedy/groove-spec).
@@ -50,5 +51,27 @@ inline constexpr std::size_t kMaxSpecBytes = 64 * 1024;
 // Loads the text of a groove-spec document. The result is either the whole groove or
 // every reason it cannot be played; a refused document gives no groove at all.
 std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_view document);
+
+// The groove a loaded spec replaced, so that a person can go back to it.
+struct SpecUndo {
+    int scene = -1; // 0 is A, 1 is B, -1 is nothing to go back to
+    GrooveState groove;
+};
+
+// What loading a spec into a scene came to. It loaded when there are no refusals.
+struct SpecOutcome {
+    std::array<std::string, kMaxLanes> laneNames;
+    std::vector<std::string> notices;
+    std::vector<SpecRefusal> refusals;
+};
+
+// Loads a spec into the selected scene and keeps the groove it replaces in `undo`.
+// Nothing else in `scenes` changes, and a refused document changes neither. Morph
+// blends both scenes, so there is no one scene to replace and the load is refused.
+SpecOutcome loadGrooveSpecIntoScene(SceneState& scenes, SpecUndo& undo, std::string_view document);
+
+// Puts back the groove the last load replaced, in the scene it came from, whichever is
+// selected now. Returns false, and changes nothing, when there is none.
+bool undoGrooveSpec(SceneState& scenes, SpecUndo& undo);
 
 } // namespace poly

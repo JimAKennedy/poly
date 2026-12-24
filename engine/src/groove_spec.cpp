@@ -193,4 +193,37 @@ std::variant<LoadedSpec, std::vector<SpecRefusal>> loadGrooveSpec(std::string_vi
     return loaded;
 }
 
+SpecOutcome loadGrooveSpecIntoScene(SceneState& scenes, SpecUndo& undo, std::string_view document) {
+    SpecOutcome outcome;
+    if (scenes.select == SceneSelect::Morph) {
+        SpecRefusal refusal;
+        refusal.kind = "no-single-scene";
+        refusal.reason = "Morph blends scenes A and B, and a spec replaces one of them. Choose scene A or B first";
+        outcome.refusals.push_back(std::move(refusal));
+        return outcome;
+    }
+    auto result = loadGrooveSpec(document);
+    if (auto* refusals = std::get_if<std::vector<SpecRefusal>>(&result)) {
+        outcome.refusals = std::move(*refusals);
+        return outcome;
+    }
+    auto& loaded = std::get<LoadedSpec>(result);
+    const bool isB = scenes.select == SceneSelect::B;
+    GrooveState& scene = isB ? scenes.sceneB : scenes.sceneA;
+    undo.scene = isB ? 1 : 0;
+    undo.groove = scene;
+    scene = loaded.groove;
+    outcome.laneNames = std::move(loaded.laneNames);
+    outcome.notices = std::move(loaded.notices);
+    return outcome;
+}
+
+bool undoGrooveSpec(SceneState& scenes, SpecUndo& undo) {
+    if (undo.scene < 0)
+        return false;
+    (undo.scene == 1 ? scenes.sceneB : scenes.sceneA) = undo.groove;
+    undo.scene = -1;
+    return true;
+}
+
 } // namespace poly

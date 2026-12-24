@@ -10,7 +10,7 @@ active scene only* and *A refused file changes nothing*
 ## Task status
 
 - [x] 1. The loader refuses a document that is too large
-- [ ] 2. The engine loads, refuses and goes back
+- [x] 2. The engine loads, refuses and goes back
 - [ ] 3. The page and the committed engine carry it
 
 ## Definition of Done

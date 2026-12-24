@@ -27,8 +27,9 @@ Every pattern becomes a fixed pattern, whichever operator wrote it. A timeline l
 left alone by the macros, so nothing but the document decides when it sounds.
 
 `loadGrooveSpec()` in `engine/include/poly/groove_spec.h` does this. It gives a whole new
-groove, or every reason the document was refused. It allocates, so it must never run on the
-audio thread.
+groove, or every reason the document was refused. `loadGrooveSpecIntoScene()` puts that groove
+in the selected scene and keeps the one it replaced, which `undoGrooveSpec()` puts back. All of
+them allocate, so they must never run on the audio thread.
 
 ## What Poly declares
 

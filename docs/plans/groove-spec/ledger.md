@@ -165,7 +165,7 @@ and read why not.
 |---|---|---|---|---|---|---|
 | PS17 | The WebAssembly engine exports no way to load a spec, and has 16 MB of memory that cannot grow | groove-spec-performance: Untrusted documents are bounded | `capability` | `engine/src/groove_spec.cpp`, `engine/src/wasm_api.cpp`, `CMakeLists.txt`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | A browser test loads a document at the work limit, then renders a preset; the evidence records the peak memory | `open` |
 | PS18 | Nothing holds a whole groove to go back to; the only revert is per lane | groove-spec-loading: One step back | `capability` | `engine/src/wasm_api.cpp`, `webui/wasm-host.js`, `tests/`, `webui/tests/` | A test loads over an edited groove, goes back, and compares every field and lane name | `open` |
-| PS19 | A load could reach beyond the active scene | groove-spec-loading: Loading replaces the active scene only | `coverage` | `tests/` | A test loads into each scene in turn and finds the other scene and the chain unchanged | `open` |
+| PS19 | A load could reach beyond the active scene | groove-spec-loading: Loading replaces the active scene only | `coverage` | `tests/` | A test loads into each scene in turn and finds the other scene and the chain unchanged | `done` |
 | PS20 | A half-applied load would break the promise that a refusal changes nothing | groove-spec-loading: A refused file changes nothing | `coverage` | `tests/`, `webui/tests/` | A test refuses one document of each refusal kind, and state and rendered notes are identical before and after | `open` |
 
 ### Slice M002/S02 — A person loads a file and reads what happened
