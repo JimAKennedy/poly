@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 import { startServer, openWasmHost, applyPresetByName, play, installProbes, renderSignature } from './wasm-playback-helpers.mjs';
 import { pageUrl } from './test-helpers.mjs';
-import { README, README_HITS, drop, midiLoop } from './spec-documents.mjs';
+import { README, README_HITS, SIEVE_77, oneLane, drop, midiLoop } from './spec-documents.mjs';
 
 const MANIFEST = readFileSync(new URL('../../site/public/samples/manifest.json', import.meta.url), 'utf8');
 
@@ -131,5 +131,184 @@ test.describe('groove-spec M002/S02 — loading a file', () => {
     await page.addInitScript(() => { window.__POLY_EMBEDDED__ = true; });
     await page.goto(pageUrl);
     await expect(page.locator('#loadBtn')).toBeHidden();
+  });
+});
+
+const panel = (page) => page.locator('#specPanel');
+const lines = (page) => page.locator('#specPanel .spec-lines li');
+const undo = (page) => page.locator('#specPanel .spec-undo');
+
+test.describe('groove-spec M002/S02 — reading what happened', () => {
+  test('a load says so, and a refusal says why and changes nothing', async ({ page }) => {
+    await open(page);
+    await expect(panel(page)).toBeHidden();
+    const before = await renderSignature(page, 'engine');
+    await drop(page, '#chrome', SIEVE_77, 'sieve.json');
+    await expect(panel(page)).toContainText('sieve.json was not loaded. Nothing has changed.');
+    await expect(lines(page)).toHaveCount(1);
+    await expect(lines(page)).toContainText(/Lane 'sieve' .*77.*64/);
+    await expect(undo(page)).toBeHidden();
+    expect(await renderSignature(page, 'engine')).toBe(before);
+
+    await drop(page, '#chrome', README, 'readme.json');
+    await expect(panel(page)).toContainText('Loaded readme.json into scene A.');
+    await expect(lines(page)).toHaveCount(0);
+    await expect(undo(page)).toBeVisible();
+  });
+
+  test('a file that is not JSON gives its line and column', async ({ page }) => {
+    await open(page);
+    await drop(page, '#chrome', '{"schemaVersion": 1,\n  oops}', 'broken.json');
+    await expect(lines(page)).toHaveText([/^Line 2, column 3: /]);
+  });
+
+  test('every reason is listed, and one with no words for its lane names it', async ({ page }) => {
+    await open(page);
+    const two = JSON.parse(README);
+    two.ensemble.lanes.kick.pulse = '1/12';
+    two.ensemble.lanes.hat.pulse = '1/3';
+    await drop(page, '#chrome', JSON.stringify(two), 'two.json');
+    await expect(lines(page)).toHaveCount(2);
+    await expect(lines(page).nth(0)).toContainText(/kick.*1\/12/);
+    await expect(lines(page).nth(1)).toContainText(/hat.*1\/3/);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('polySpecResult', { detail: {
+      ok: false, action: 'load', name: 'x.json', scene: '', laneNames: [], notices: [],
+      refusals: [{ kind: 'too-much-work', reason: 'this takes too much work', lane: 'bell', line: 0, column: 0 }],
+    } })));
+    await expect(lines(page)).toHaveText(["Lane 'bell': this takes too much work"]);
+  });
+
+  test('a shortened name is mentioned', async ({ page }) => {
+    await open(page);
+    await drop(page, '#chrome', oneLane({ euclid: [3, 8] }, { lane: 'a-very-long-name' }), 'long.json');
+    await waitForNames(page, ['a-very-long-nam']);
+    await expect(lines(page)).toContainText(['a-very-long-name']);
+  });
+
+  test('text from a file is never markup', async ({ page }) => {
+    const markup = '<img src=x onerror="window.__ran=1">';
+    await open(page);
+    const documents = [oneLane({ euclid: [3, 8] }, { lane: markup }), oneLane({ ref: markup }),
+      oneLane({ ref: 'a' }, { patterns: { [markup]: { euclid: [1, 2] } } }), oneLane({ [markup]: 1 })];
+    for (const text of documents) {
+      await drop(page, '#chrome', text, `${markup}.json`);
+      await expect(panel(page)).toContainText(`${markup}.json was not loaded`);
+      await expect(lines(page)).not.toHaveCount(0);
+      expect(await page.locator('#specPanel img').count()).toBe(0);
+    }
+    await drop(page, '#chrome', README, `${markup}.json`);
+    await expect(page.locator('#presetName')).toHaveText(markup);
+    await page.waitForTimeout(100);
+    expect(await page.locator('#win img').count()).toBe(0);
+    expect(await page.evaluate(() => window.__ran)).toBeUndefined();
+  });
+
+  test('Morph is refused in words', async ({ page }) => {
+    await open(page);
+    await page.locator('#scM').click();
+    await drop(page, '#chrome', README, 'readme.json');
+    await expect(lines(page)).toContainText(['Choose scene A or B first']);
+  });
+
+  test('a .mid dropped off a lane is told where to go', async ({ page }) => {
+    await open(page);
+    await drop(page, '#chrome', midiLoop(), 'loop.mid');
+    await expect(panel(page)).toContainText('loop.mid is a MIDI file. Drop it on a lane.');
+  });
+
+  test('a long list scrolls and stays inside the window', async ({ page }) => {
+    await open(page);
+    const lanes = {};
+    const statements = [];
+    for (let i = 0; i < 60; i++) {
+      lanes[`lane${i}`] = { pulse: '1/12' };
+      statements.push({ play: { lane: `lane${i}`, pattern: { euclid: [1, 4] } } });
+    }
+    await drop(page, '#chrome', JSON.stringify({ schemaVersion: 1, ensemble: { lanes }, statements }), 'many.json');
+    await expect.poll(() => lines(page).count()).toBeGreaterThan(50);
+    const [win, box] = [await page.locator('#win').boundingBox(), await panel(page).boundingBox()];
+    expect(box.y + box.height).toBeLessThan(win.y + win.height);
+    await expect(page.locator('#specPanel .spec-close')).toBeInViewport();
+  });
+});
+
+test.describe('groove-spec M002/S02 — going back', () => {
+  const load = async (page) => {
+    await drop(page, '#chrome', README, 'readme.json');
+    await waitForNames(page, ['kick', 'snare', 'hat']);
+  };
+
+  for (const key of ['Enter', 'Space', 'mouse']) {
+    test(`Go back works with ${key}`, async ({ page }) => {
+      await open(page);
+      await page.evaluate(() => window.PolyHost.action('setLaneName', { lane: 0, name: 'Mine' }));
+      const [before, sound] = [await names(page), await renderSignature(page, 'engine')];
+      await load(page);
+      await page.evaluate(() => window.PolyHost.action('setFixedStep', { lane: 0, step: 1, on: true }));
+      if (key === 'mouse') await undo(page).click();
+      else {
+        await undo(page).focus();
+        await page.keyboard.press(key);
+      }
+      await waitForNames(page, before);
+      expect(await renderSignature(page, 'engine')).toBe(sound);
+      await expect(page.locator('#presetName')).toHaveText('Deep House');
+      await expect(undo(page)).toBeHidden();
+      await expect(panel(page)).toContainText('Scene A is back as it was.');
+      if (key !== 'mouse') await expect(page.locator('#specPanel .spec-close')).toBeFocused();
+      expect(await page.evaluate(() => window.__polyAudioProbe.playing)).toBe(false);
+    });
+  }
+
+  test('a load ends the question about a .mid on a lane that is gone', async ({ page }) => {
+    await open(page);
+    await drop(page, '.strip[data-lane="1"]', midiLoop(), 'loop.mid');
+    await expect(page.locator('.import-confirm')).toHaveCount(1);
+    await drop(page, '#chrome', '{', 'broken.json');
+    await expect(panel(page)).toBeVisible();
+    await expect(page.locator('.import-confirm')).toHaveCount(1);
+    await load(page);
+    await expect(panel(page)).toContainText('Loaded');
+    await expect(page.locator('.import-confirm')).toHaveCount(0);
+  });
+
+  test('a refused file leaves the offer standing', async ({ page }) => {
+    await open(page);
+    const before = await names(page);
+    await load(page);
+    await drop(page, '#chrome', '{', 'broken.json');
+    await expect(panel(page)).toContainText('broken.json was not loaded');
+    await undo(page).click();
+    await waitForNames(page, before);
+  });
+
+  test('Close and Escape end the offer, and give the focus back', async ({ page }) => {
+    await open(page);
+    for (const how of ['Close', 'Escape']) {
+      await load(page);
+      await undo(page).focus();
+      if (how === 'Close') await page.locator('#specPanel .spec-close').click();
+      else await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeHidden();
+      await expect(page.locator('#loadBtn')).toBeFocused();
+      await drop(page, '#chrome', '{', 'broken.json');
+      await expect(panel(page)).toBeVisible();
+      await expect(undo(page)).toBeHidden();
+    }
+  });
+
+  test('a preset ends the offer in its own scene only', async ({ page }) => {
+    await open(page);
+    const choose = async () => {
+      await page.locator('#presetName').click();
+      await page.locator('#presetMenu [data-index="3"]').click();
+    };
+    await load(page);
+    await page.locator('#scB').click();
+    await choose();
+    await expect(undo(page)).toBeVisible();
+    await page.locator('#scA').click();
+    await choose();
+    await expect(panel(page)).toBeHidden();
   });
 });

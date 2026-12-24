@@ -599,6 +599,7 @@
       const opt = e.target.closest('[role="option"]');
       if (!opt) return;
       host.action('applyPreset', { index: parseInt(opt.dataset.index, 10) });
+      if (specOffer === (S.scene === 'B' ? 'B' : 'A')) closeSpecPanel();
       closePresetMenu();
     });
     applyPresetCategoryFilter();
@@ -754,14 +755,74 @@
     try {
       const midi = !LOADS_SPECS || (await looksLikeMidi(file));
       if (midi && li !== null) importMidi(li, await readBytes(file));
-      else if (!midi) {
+      else if (midi) showSpecPanel(`${file.name} is a MIDI file. Drop it on a lane.`, [], true);
+      else {
         const bytes = Array.from(new Uint8Array(await readBytes(file.slice(0, SPEC_READ_BYTES))));
         host.action('loadSpec', { bytes, name: file.name });
       }
     } catch (err) {
       console.warn('[ui] could not read the file', err);
+      if (LOADS_SPECS) showSpecPanel(`${file.name} could not be read.`, [], true);
     }
   }
+
+  // What the last file came to. The text can come from the file, so it is only ever set
+  // as text. `specOffer` is the scene Go back would restore, or null; it lasts until the
+  // panel is closed, another spec loads, or a preset replaces that scene.
+  const specPanel = document.getElementById('specPanel');
+  const specUndoBtn = specPanel.querySelector('.spec-undo');
+  const specCloseBtn = specPanel.querySelector('.spec-close');
+  let specOffer = null;
+
+  function showSpecPanel(headline, lines, refused) {
+    specPanel.hidden = false;
+    specPanel.style.top = `${document.getElementById('chrome').offsetHeight + 8}px`;
+    specPanel.classList.toggle('refused', refused);
+    specPanel.querySelector('.spec-headline').textContent = headline;
+    specPanel.querySelector('.spec-lines').replaceChildren(...lines.map((line) => {
+      const li = document.createElement('li');
+      li.textContent = line;
+      return li;
+    }));
+    if (!specOffer && document.activeElement === specUndoBtn) specCloseBtn.focus();
+    specUndoBtn.hidden = !specOffer;
+    specUndoBtn.title = specOffer ? `Put scene ${specOffer} back as it was before the last file loaded` : '';
+  }
+
+  function closeSpecPanel() {
+    specOffer = null;
+    if (specPanel.contains(document.activeElement)) document.getElementById('loadBtn').focus();
+    specPanel.hidden = true;
+  }
+
+  // One refusal as a sentence: its place in the file, or its lane, then the reason.
+  function refusalText(r) {
+    if (r.line > 0) return `Line ${r.line}, column ${r.column}: ${r.reason}`;
+    if (r.lane && !r.reason.includes(r.lane)) return `Lane '${r.lane}': ${r.reason}`;
+    return r.reason.charAt(0).toUpperCase() + r.reason.slice(1);
+  }
+
+  addEventListener('polySpecResult', (e) => {
+    const { ok, action, name, scene, notices, refusals } = e.detail;
+    if (action === 'undo') {
+      specOffer = null;
+      showSpecPanel(ok ? `Scene ${scene} is back as it was.` : 'There is nothing to go back to.', [], !ok);
+    } else if (ok) {
+      specOffer = scene;
+      dismissImportConfirm(); // the lane it asked about is gone
+      showSpecPanel(`Loaded ${name} into scene ${scene}.`, notices, false);
+    } else {
+      showSpecPanel(`${name} was not loaded. Nothing has changed.`, refusals.map(refusalText), true);
+    }
+  });
+  specUndoBtn.addEventListener('click', () => host.action('undoSpec', {}));
+  specCloseBtn.addEventListener('click', closeSpecPanel);
+  specPanel.addEventListener('keydown', (e) => {
+    keepSpace(e);
+    if (e.key !== 'Escape') return;
+    e.stopPropagation(); // Escape elsewhere closes the open lane
+    closeSpecPanel();
+  });
 
   const loadBtn = document.getElementById('loadBtn');
   const specFile = document.getElementById('specFile');
