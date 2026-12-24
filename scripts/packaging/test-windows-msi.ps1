@@ -73,6 +73,9 @@ $logDir = Split-Path -Parent $Msi
 Run-Msiexec @('/i', "`"$Msi`"", '/qn', '/l*v', "`"$(Join-Path $logDir 'install.log')`"") 'install'
 $dll = Get-ChildItem -LiteralPath $bundle -Recurse -File -Filter '*.vst3' -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $dll) { Fail "no plugin binary under $bundle after installing" }
+# groove-spec is linked into the plug-in, and its licence must travel with it.
+$licence = Join-Path $bundle 'Contents/Resources/licenses/groove-spec-LICENSE.txt'
+if (-not (Test-Path -LiteralPath $licence)) { Fail "the installed bundle has no $licence" }
 $entry = Uninstall-Entry
 if (-not $entry) { Fail 'Apps & features does not list Poly after installing' }
 if ($entry.Publisher -ne 'jk.digital') { Fail "Apps & features lists Poly with publisher '$($entry.Publisher)', not jk.digital" }
