@@ -8,9 +8,11 @@
 // complete by construction, so no mutation of a static patch could make either
 // predicate fail.
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <iterator>
 #include <set>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -84,6 +86,66 @@ std::vector<int> sharedSteps(const poly::GrooveState& state) {
     std::set_intersection(polos.begin(), polos.end(), sangsih.begin(), sangsih.end(), std::back_inserter(shared));
     return shared;
 }
+
+// groove-spec M001/S01 (PS01). A source that plays a fixed pattern. Its Euclidean
+// settings are left at values that describe a different rhythm, so a complement
+// taken from them cannot pass by accident.
+poly::GrooveState makeFixedPair(const std::vector<int>& onsets, int length, int fixedLength, int cycleSteps,
+                                poly::KotekanMode mode) {
+    poly::GrooveState state{};
+    state.activeLaneCount = 2;
+    state.seed = 42;
+
+    auto& source = state.lanes[0];
+    source.id = 0;
+    source.midiNote = 60;
+    source.cycle = {.steps = cycleSteps, .subdivision = 16};
+    source.hitCount = 2;
+    source.timeline = true;
+    source.fixedPatternLength = fixedLength;
+    for (const int onset : onsets)
+        source.fixedPattern[static_cast<size_t>(onset)] = true;
+
+    auto& derived = state.lanes[1];
+    derived.id = 1;
+    derived.midiNote = 62;
+    derived.cycle = {.steps = length, .subdivision = 16};
+    derived.hitCount = 2;
+    derived.kotekanSourceLane = 0;
+    derived.kotekanMode = mode;
+    return state;
+}
+
+// The steps of one cycle of `length` sixteenths on which a lane sounds, read from
+// the rendered notes and in blocks small enough to drop none.
+std::set<int> renderedSteps(const poly::GrooveState& state, int lane, int length) {
+    poly::Engine engine;
+    poly::NoteEventBuffer notes;
+    std::set<int> steps;
+    for (int step = 0; step < length; ++step) {
+        poly::TransportContext tc{};
+        tc.ppqStart = step * 0.25;
+        tc.ppqEnd = (step + 1) * 0.25;
+        tc.playing = true;
+        engine.renderRange(tc, state, notes);
+        for (size_t i = 0; i < notes.count; ++i)
+            if (notes.events[i].laneIndex == lane)
+                steps.insert(static_cast<int>(std::lround(notes.events[i].ppqPosition / 0.25)));
+    }
+    return steps;
+}
+
+// Every step sounds in exactly one of the pair.
+void expectExactComplement(const poly::GrooveState& state, int length) {
+    const auto source = renderedSteps(state, 0, length);
+    const auto derived = renderedSteps(state, 1, length);
+    int wrong = 0;
+    for (int step = 0; step < length; ++step)
+        wrong += source.count(step) == derived.count(step) ? 1 : 0;
+    EXPECT_EQ(wrong, 0) << "of " << length << " steps sound in both lanes or in neither";
+}
+
+const std::vector<int> kSonClave = {0, 3, 6, 10, 12};
 
 } // namespace
 
@@ -178,4 +240,37 @@ TEST(KotekanMode, BalineseKotekanShipsALiveInterlockStyle) {
     // The property Rule 4 is about: the pair strike together somewhere.
     const auto shared = sharedSteps(state);
     EXPECT_FALSE(shared.empty()) << "polos and sangsih must share at least one structural strike";
+}
+
+// groove-spec M001/S01 (PS01). A complement follows what its source plays. Before
+// this slice it followed the source's Euclidean settings even when the source
+// played a fixed pattern, which was wrong on 25 of 40 steps for this sieve.
+TEST(KotekanMode, FixedSourceSieveIsComplementedExactly) {
+    const std::vector<int> sieve = {0,  1,  3,  4,  6,  8,  10, 11, 12, 13, 14, 16, 17, 19,
+                                    20, 22, 23, 25, 27, 28, 29, 31, 33, 35, 36, 37, 38};
+    expectExactComplement(makeFixedPair(sieve, 40, 40, 40, poly::KotekanMode::NyogCag), 40);
+}
+
+TEST(KotekanMode, FixedSourceClaveIsComplementedExactly) {
+    expectExactComplement(makeFixedPair(kSonClave, 16, 16, 16, poly::KotekanMode::NyogCag), 16);
+}
+
+TEST(KotekanMode, FixedLengthGovernsWhenItDiffersFromCycleSteps) {
+    expectExactComplement(makeFixedPair(kSonClave, 16, 16, 4, poly::KotekanMode::NyogCag), 16);
+}
+
+TEST(KotekanMode, ZeroFixedLengthFallsBackToCycleSteps) {
+    expectExactComplement(makeFixedPair(kSonClave, 16, 0, 16, poly::KotekanMode::NyogCag), 16);
+}
+
+TEST(KotekanMode, CellModesReadTheFixedPattern) {
+    const std::set<int> clave(kSonClave.begin(), kSonClave.end());
+    for (const auto& [mode, cell] : {std::pair{poly::KotekanMode::Telu, 3}, std::pair{poly::KotekanMode::Empat, 4}}) {
+        const auto derived = renderedSteps(makeFixedPair(kSonClave, 16, 16, 16, mode), 1, 16);
+        for (int step = 0; step < 16; ++step) {
+            // Struck where the cell says so, and filled where the source is silent.
+            const bool expected = clave.count(step % cell) == 0 || clave.count(step) == 0;
+            EXPECT_EQ(derived.count(step) == 1, expected) << "cell of " << cell << ", step " << step;
+        }
+    }
 }

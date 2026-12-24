@@ -57,7 +57,7 @@ the notes Poly renders.
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS01 | `buildLanePattern` derives a complement from the source's Euclidean settings and ignores its `fixedPattern`. Measured: wrong on 25 of 40 steps for the *Psappha* sieve and 5 of 16 for a son clave | complement-lanes: Complement follows the source's played pattern | `defect` | `engine/src/engine.cpp`, `tests/kotekan_mode_tests.cpp`, `docs/engine-spec.md`, `CHANGELOG.md` | The new tests fail before the fix and pass after, in all three complement modes and with a fixed length that differs from `cycle.steps` | `open` |
+| PS01 | `buildLanePattern` derives a complement from the source's Euclidean settings and ignores its `fixedPattern`. Measured: wrong on 25 of 40 steps for the *Psappha* sieve and 5 of 16 for a son clave | complement-lanes: Complement follows the source's played pattern | `defect` | `engine/src/engine.cpp`, `tests/kotekan_mode_tests.cpp`, `docs/engine-spec.md`, `CHANGELOG.md` | The new tests fail before the fix and pass after, in all three complement modes and with a fixed length that differs from `cycle.steps` | `done` |
 | PS02 | All four complement lanes in the factory presets have a fixed-pattern source. A trial fix changed no event, and nothing in the suite would notice if the real one did | complement-lanes: Agreeing sources are unchanged | `coverage` | `tests/kotekan_mode_tests.cpp` | A test requires each such source's fixed pattern to equal its Euclidean pattern, seen red on an altered source; the evidence records a before-and-after comparison of every preset | `open` |
 
 ### Slice M001/S02 — Poly links groove-spec and states what it can play

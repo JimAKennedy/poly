@@ -300,6 +300,10 @@ instead, and `kotekanMode` selects how:
 | `Telu` | `pattern[s] = !src[s % 3]` | the interlock repeats on a three-pulse cell |
 | `Empat` | `pattern[s] = !src[s % 4]` | the interlock repeats on a four-pulse cell |
 
+`src` is the pattern the source lane plays: its `fixedPattern` when it is a
+timeline lane, over `fixedPatternLength` steps when that is set and over
+`cycle.steps` when it is 0, and its Euclidean pattern otherwise.
+
 The cell modes are then **filled** at any step neither part would strike:
 `theory-gamelan` Rule 1 makes gaps in the composite errors, and a periodic
 complement of an unrelated Euclidean source does not preserve continuity by

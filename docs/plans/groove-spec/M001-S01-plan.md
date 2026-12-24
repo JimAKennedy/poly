@@ -8,7 +8,7 @@ follows the source's played pattern*; *Agreeing sources are unchanged*
 
 ## Task status
 
-- [ ] 1. A complement is taken from the pattern its source plays
+- [x] 1. A complement is taken from the pattern its source plays
 - [ ] 2. The presets are held to sources that agree, and shown unchanged
 
 ## Definition of Done

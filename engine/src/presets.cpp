@@ -2703,9 +2703,10 @@ bool isReferentLocked(const LaneConfig& cfg) {
 
 // Freeze one referent lane: bake its resolved Euclidean pattern into the timeline
 // slots and clear macro/mutation/probability/phrase state. hitCount, cycle, and
-// rotation are deliberately preserved so kotekan complement lanes (D020) keep
-// deriving from this source (buildLanePattern reads the source's hitCount/steps/
-// rotation, not its fixedPattern). For additive/aksak lanes cycle.steps ==
+// rotation are deliberately preserved, so the lane's Euclidean settings still
+// describe the pattern it plays. A kotekan complement lane (D020) reads the baked
+// fixedPattern; KotekanMode.EveryPresetSourceAgreesWithItsEuclideanSettings holds
+// the two together. For additive/aksak lanes cycle.steps ==
 // cellCount, so the baked pattern indexes identically to the cell path.
 void lockReferentLane(LaneConfig& cfg) {
     std::array<bool, kMaxSteps> pattern{};

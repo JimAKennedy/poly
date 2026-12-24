@@ -1,7 +1,3 @@
----
-class: gated
----
-
 # M001 — decisions
 
 Append-only. Every question asked while planning and executing M001, its answer, and
