@@ -37,15 +37,16 @@ them are still proposals.
 it in the editor.
 
 **Branch:** milestone/M001-accent-levels
-**Status:** planned
+**Status:** in-progress
 **Demo:** Load a hat with a major accent on beat 1 and a minor one on beat 3, and hear and see
 both in the plugin.
 
 ### Slice M001/S01 — A spec's accent levels are heard
 
-**Validation:** format, unit, engine-isolation, webui-e2e, guards, doc-discipline
+**Plan:** M001-S01-plan.md
+**Validation:** format, unit, engine-isolation, webui-e2e, guards, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M001-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -65,6 +66,7 @@ both in the plugin.
 
 **Depends:** M001/S01
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
+**Plan:** M001-S02-plan.md
 **Evidence:** evidence/M001-S02.md
 **Status:** open
 
