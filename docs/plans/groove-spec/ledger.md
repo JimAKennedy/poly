@@ -196,7 +196,7 @@ and read why not.
 and finds it in the project when they come back.
 
 **Branch:** milestone/M003-plugin-loads-specs
-**Status:** in-progress
+**Status:** done
 **Demo:** Load a spec in Cubase, save, reopen, and hear the same accented rhythm.
 
 ### Slice M003/S03 — Poly reads version 2 of the language
