@@ -35,7 +35,7 @@ needs them is planned.
 accents, or as the reasons it cannot be played.
 
 **Branch:** milestone/M001-engine-plays-specs
-**Status:** in-progress
+**Status:** done
 **Demo:** A test loads groove-spec's own *Psappha* case and finds its published onsets in
 the notes Poly renders.
 
