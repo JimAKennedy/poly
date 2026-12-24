@@ -21,14 +21,24 @@
 // deterministic, git-tracked, and free of the host-endianness hazards a
 // committed binary blob would carry.
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "poly/euclidean.h"
 #include "poly/offline_render.h"
+#include "poly/piece.h"
+#include "poly/presets.h"
+#include "poly/sanitize.h"
 #include "poly/scene.h"
 #include "poly/state_io.h"
 #include "poly/state_io_envelope.h"
@@ -620,4 +630,196 @@ TEST(StateMigration, PreV22StateLoadsAsSinglePitch) {
     for (int i = 0; i < kMaxLanes; ++i)
         EXPECT_EQ(loaded.sceneA.lanes[static_cast<size_t>(i)].noteSequenceLength, 0)
             << "lane " << i << ": a pre-v22 state must load single-pitched";
+}
+
+// groove-spec-v2 M003/S01 (GV15). A piece and its settings are saved after the scenes.
+namespace {
+
+// A preset as a project gives it back: reading puts the fields it does not use in order.
+GrooveState presetAsRead(int index) {
+    GrooveState groove = makeFactoryPreset(index);
+    sanitizeGrooveState(groove);
+    return groove;
+}
+
+// Every limit reached, and every passage and entry different.
+std::unique_ptr<Piece> fullPiece() {
+    auto piece = std::make_unique<Piece>();
+    piece->passageCount = kMaxPassages;
+    for (int p = 0; p < kMaxPassages; ++p)
+        piece->passages[static_cast<size_t>(p)] = presetAsRead(p + 1);
+    piece->entryCount = kMaxPieceEntries;
+    for (int i = 0; i < kMaxPieceEntries; ++i) {
+        piece->entries[static_cast<size_t>(i)] = {(i * 3) % kMaxPassages, piece->lengthPpq, 0.25 * (i + 1)};
+        piece->lengthPpq += 0.25 * (i + 1);
+    }
+    return piece;
+}
+
+SceneState scenesWithSettings() {
+    SceneState scene{};
+    scene.sceneA = presetAsRead(2);
+    scene.sceneB = presetAsRead(5);
+    scene.piece = {true, {9, 3.5, true}};
+    return scene;
+}
+
+std::vector<uint8_t> savedWith(const SceneState& scene, const Piece* piece, int32_t version = kCurrentStateVersion) {
+    std::vector<uint8_t> bytes;
+    EXPECT_TRUE(writeSceneState(
+        [&bytes](const void* data, size_t size) {
+            const auto* from = static_cast<const uint8_t*>(data);
+            bytes.insert(bytes.end(), from, from + size);
+            return true;
+        },
+        scene, version, piece));
+    return bytes;
+}
+
+struct Opened {
+    bool ok = false;
+    SceneState scene{};
+    std::unique_ptr<Piece> piece = std::make_unique<Piece>();
+
+    explicit Opened(const std::vector<uint8_t>& bytes) {
+        piece->passageCount = 7; // as if one had been there before
+        size_t at = 0;
+        ok = readSceneState(
+            [&](void* data, size_t size) {
+                if (at + size > bytes.size())
+                    return false;
+                std::memcpy(data, bytes.data() + at, size);
+                at += size;
+                return true;
+            },
+            scene, piece.get());
+    }
+};
+
+// The bytes a state is saved as, less its piece and settings, to compare scenes by.
+std::vector<uint8_t> scenesOf(const SceneState& scene) {
+    return savedWith(scene, nullptr, kPieceStateVersion - 1);
+}
+
+std::vector<NoteEvent> notesOf(const Piece& piece) {
+    std::vector<NoteEvent> notes;
+    NoteEventBuffer block;
+    TransportContext tc{};
+    tc.playing = true;
+    for (double at = 0.0; at < piece.lengthPpq; at += 0.5) {
+        tc.ppqStart = at;
+        tc.ppqEnd = at + 0.5;
+        renderPiece(tc, piece, {}, block);
+        notes.insert(notes.end(), block.events.begin(),
+                     block.events.begin() + static_cast<std::ptrdiff_t>(block.count));
+    }
+    return notes;
+}
+
+} // namespace
+
+TEST(StateMigration, APieceAtEveryLimitRoundTrips) {
+    const auto piece = fullPiece();
+    const auto scene = scenesWithSettings();
+    const auto bytes = savedWith(scene, piece.get());
+    const Opened opened(bytes);
+    ASSERT_TRUE(opened.ok);
+    EXPECT_EQ(savedWith(opened.scene, opened.piece.get()), bytes);
+    EXPECT_TRUE(opened.scene.piece.chosen);
+    EXPECT_EQ(opened.scene.piece.playback.startBar, 9);
+    EXPECT_EQ(opened.scene.piece.playback.barPpq, 3.5);
+    EXPECT_TRUE(opened.scene.piece.playback.repeat);
+    ASSERT_EQ(opened.piece->entryCount, kMaxPieceEntries);
+    EXPECT_EQ(opened.piece->lengthPpq, piece->lengthPpq);
+    for (size_t i = 0; i < piece->entries.size(); ++i)
+        EXPECT_EQ(opened.piece->entries[i].startPpq, piece->entries[i].startPpq) << i;
+    const auto before = notesOf(*piece);
+    const auto after = notesOf(*opened.piece);
+    ASSERT_GT(before.size(), 1000u);
+    ASSERT_EQ(after.size(), before.size());
+    for (size_t i = 0; i < before.size(); ++i) {
+        EXPECT_EQ(after[i].ppqPosition, before[i].ppqPosition);
+        EXPECT_EQ(after[i].pitch, before[i].pitch);
+        EXPECT_EQ(after[i].velocity, before[i].velocity);
+    }
+}
+
+TEST(StateMigration, StateFromBeforePiecesOpensWithTheScenesChosen) {
+    const auto authored = scenesWithSettings();
+    for (int32_t version = 18; version < kPieceStateVersion; ++version) {
+        SCOPED_TRACE(version);
+        const Opened opened(savedWith(authored, nullptr, version));
+        ASSERT_TRUE(opened.ok);
+        EXPECT_EQ(opened.piece->passageCount, 0) << "a piece from the project before stayed";
+        EXPECT_FALSE(opened.scene.piece.chosen);
+        EXPECT_EQ(opened.scene.piece.playback.startBar, 1);
+        EXPECT_FALSE(opened.scene.piece.playback.repeat);
+        EXPECT_EQ(renderPatternToSMF(opened.scene, 8, 120.0), renderPatternToSMF(authored, 8, 120.0));
+    }
+}
+
+TEST(StateMigration, AReaderThatAsksForNoPieceStillGetsTheScenes) {
+    const auto piece = fullPiece();
+    const auto scene = scenesWithSettings();
+    const SceneState read = deserializeScene(savedWith(scene, piece.get()));
+    EXPECT_EQ(scenesOf(read), scenesOf(scene));
+    EXPECT_TRUE(read.piece.chosen);
+}
+
+// Damage in the piece costs the piece. The scenes, which come first, are kept.
+TEST(StateMigration, ADamagedPieceIsDroppedAndTheScenesAreKept) {
+    const auto scene = scenesWithSettings();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const std::vector<std::pair<const char*, void (*)(Piece&, double)>> damage = {
+        {"a passage that is not there", [](Piece& p, double) { p.entries[5].passage = kMaxPassages; }},
+        {"a passage below 0", [](Piece& p, double) { p.entries[5].passage = -1; }},
+        {"an entry of no length", [](Piece& p, double) { p.entries[5].lengthPpq = 0.0; }},
+        {"a length below 0", [](Piece& p, double) { p.entries[5].lengthPpq = -4.0; }},
+        {"a length that is not a number", [](Piece& p, double n) { p.entries[5].lengthPpq = n; }},
+        {"a sounding entry too short", [](Piece& p, double) { p.entries[5].lengthPpq = 1e-9; }},
+        {"a piece too long", [](Piece& p, double) { p.entries[5].lengthPpq = 4.0 * kMaxPieceWholeNotes; }},
+    };
+    for (const auto& [name, breakIt] : damage) {
+        SCOPED_TRACE(name);
+        const auto piece = fullPiece();
+        breakIt(*piece, nan);
+        const Opened opened(savedWith(scene, piece.get()));
+        ASSERT_TRUE(opened.ok);
+        EXPECT_EQ(opened.piece->passageCount, 0);
+        EXPECT_EQ(opened.piece->entryCount, 0);
+        EXPECT_EQ(scenesOf(opened.scene), scenesOf(scene));
+    }
+
+    const auto whole = savedWith(scene, fullPiece().get());
+    const auto noPiece = savedWith(scene, nullptr);
+    const size_t counts = noPiece.size() - sizeof(int32_t);
+    for (const int32_t wrong : {-1, 0, kMaxPassages + 1, std::numeric_limits<int32_t>::max()}) {
+        for (const size_t at : {counts, counts + sizeof(int32_t)}) {
+            auto bytes = whole;
+            const int32_t value = at == counts || wrong != kMaxPassages + 1 ? wrong : kMaxPieceEntries + 1;
+            std::memcpy(bytes.data() + at, &value, sizeof(value));
+            const Opened opened(bytes);
+            ASSERT_TRUE(opened.ok) << wrong;
+            EXPECT_EQ(opened.piece->passageCount, 0) << wrong;
+        }
+    }
+    for (const size_t cut : {size_t{1}, size_t{700}, whole.size() - noPiece.size()}) {
+        const Opened opened({whole.begin(), whole.end() - static_cast<std::ptrdiff_t>(cut)});
+        ASSERT_TRUE(opened.ok) << cut;
+        EXPECT_EQ(opened.piece->passageCount, 0) << cut;
+        EXPECT_EQ(scenesOf(opened.scene), scenesOf(scene));
+    }
+}
+
+TEST(StateMigration, SettingsOutOfRangeAreMadeSafe) {
+    SceneState scene{};
+    for (const double bar : {0.0, -4.0, 1e9, std::numeric_limits<double>::quiet_NaN()}) {
+        scene.piece.playback = {-3, bar, false};
+        const Opened opened(savedWith(scene, nullptr));
+        ASSERT_TRUE(opened.ok);
+        EXPECT_EQ(opened.scene.piece.playback.startBar, 1);
+        EXPECT_EQ(opened.scene.piece.playback.barPpq, 4.0);
+    }
+    scene.piece.playback.startBar = std::numeric_limits<int>::max();
+    EXPECT_EQ(Opened(savedWith(scene, nullptr)).scene.piece.playback.startBar, kMaxPieceStartBar);
 }

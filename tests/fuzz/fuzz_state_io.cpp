@@ -34,7 +34,18 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 
     pos = 0;
     poly::SceneState scene{};
-    (void)poly::readSceneState(read, scene);
+    static poly::Piece piece; // too large for the stack
+    if (poly::readSceneState(read, scene, &piece) && piece.passageCount > 0) {
+        poly::NoteEventBuffer buf;
+        poly::TransportContext tc{};
+        tc.playing = true;
+        tc.tempo = 120.0;
+        for (const double at : {0.0, scene.piece.playback.startPpq(), piece.lengthPpq}) {
+            tc.ppqStart = at;
+            tc.ppqEnd = at + 4.0;
+            poly::renderPiece(tc, piece, scene.piece.playback, buf);
+        }
+    }
 
     return 0;
 }

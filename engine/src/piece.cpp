@@ -11,6 +11,13 @@
 
 namespace poly {
 
+bool canSound(const GrooveState& passage) {
+    for (int lane = 0; lane < passage.activeLaneCount; ++lane)
+        if (passage.lanes[static_cast<size_t>(lane)].active)
+            return true;
+    return false;
+}
+
 namespace {
 
 // Moving a time between the song and an entry can round it. The entry is asked for this
@@ -40,13 +47,9 @@ void renderEntry(const TransportContext& tc, const GrooveState& passage, double 
 // Whether anything in the piece can sound. A piece that can is at least a sixteenth note
 // long; one of silence alone can be so short that a block holds billions of repeats.
 bool canSound(const Piece& piece) {
-    for (int i = 0; i < piece.entryCount; ++i) {
-        const auto passage = static_cast<size_t>(piece.entries[static_cast<size_t>(i)].passage);
-        const GrooveState& groove = piece.passages[passage];
-        for (int lane = 0; lane < groove.activeLaneCount; ++lane)
-            if (groove.lanes[static_cast<size_t>(lane)].active)
-                return true;
-    }
+    for (int i = 0; i < piece.entryCount; ++i)
+        if (canSound(piece.passages[static_cast<size_t>(piece.entries[static_cast<size_t>(i)].passage)]))
+            return true;
     return false;
 }
 

@@ -14,6 +14,10 @@ namespace poly {
 inline constexpr int kMaxPassages = 8;
 inline constexpr int kMaxPieceEntries = 64;
 inline constexpr int kMaxPieceWholeNotes = 4096;
+inline constexpr int kMaxPieceStartBar = 9999;
+// An entry that can sound lasts at least one pulse of a lane, a sixteenth note or more. A
+// repeating piece could otherwise start any number of times in one audio block.
+inline constexpr double kMinSoundingEntryPpq = 0.25;
 
 // One passage's turn. Times are in quarter notes from the start of the piece, and an entry
 // ends exactly where the next one starts.
@@ -53,6 +57,9 @@ struct PieceSettings {
     bool chosen = false; // the piece plays, and not the scenes; without a piece the scenes do
     PiecePlayback playback{};
 };
+
+// Whether a passage has a lane to play.
+bool canSound(const GrooveState& passage);
 
 // The notes of a piece in one audio block, at song positions. They follow from the
 // arguments alone, so it does not matter where playback started or how long blocks are.

@@ -2,6 +2,7 @@
 // Copyright 2024-2026 Jim Kennedy
 #pragma once
 
+#include "poly/piece.h"
 #include "poly/scene.h"
 #include "poly/types.h"
 
@@ -15,5 +16,10 @@ namespace poly {
 // readSceneState so no caller can forget it.
 void sanitizeGrooveState(GrooveState& state);
 void sanitizeSceneState(SceneState& scene);
+
+// The same for a piece. The start of each entry, and the length of the whole, are worked
+// out again from the entries' lengths. Returns false when a count, a passage or a length
+// is out of range: there is no telling what was meant, so the caller drops the piece.
+[[nodiscard]] bool sanitizePiece(Piece& piece);
 
 } // namespace poly
