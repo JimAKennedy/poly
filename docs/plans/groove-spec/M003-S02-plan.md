@@ -11,17 +11,17 @@ is saved with the project*
 - [x] 1. A loaded groove survives a save, by a host test
 - [x] 2. The Cubase test, ready to run
 - [x] 3. The guide, the README and the changelog
-- [ ] 4. Two runs in Cubase
+- [x] 4. Two runs in Cubase
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] A spec loaded in Cubase plays the same hits and accents after save and reopen, shown
+- [x] A spec loaded in Cubase plays the same hits and accents after save and reopen, shown
       by a named nightly run
-- [ ] The guide says how to load a spec, what Poly refuses, and where the language is
+- [x] The guide says how to load a spec, what Poly refuses, and where the language is
       described
-- [ ] The changelog and README say Poly plays groove specs
+- [x] The changelog and README say Poly plays groove specs
 
 ## Validation
 

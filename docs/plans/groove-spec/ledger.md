@@ -248,19 +248,19 @@ and finds it in the project when they come back.
 **Validation:** format, unit, cubase-harness, site-unit, doc-conformance, doc-discipline
 **Plan:** M003-S02-plan.md
 **Evidence:** evidence/M003-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A spec loaded in Cubase plays the same hits and accents after save and reopen, shown
+- [x] A spec loaded in Cubase plays the same hits and accents after save and reopen, shown
       by a named nightly run
-- [ ] The guide says how to load a spec, what Poly refuses, and where the language is
+- [x] The guide says how to load a spec, what Poly refuses, and where the language is
       described
-- [ ] The changelog and README say Poly plays groove specs
+- [x] The changelog and README say Poly plays groove specs
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| PS25 | Nothing shows that a loaded groove survives the project it is saved in | groove-spec-loading: A loaded groove is saved with the project | `coverage` | `tests/host/`, `tests/cubase/e2e/` | A host test saves and restores a loaded groove; a Cubase spec does so through a project, and the evidence names the nightly run | `open` |
+| PS25 | Nothing shows that a loaded groove survives the project it is saved in | groove-spec-loading: A loaded groove is saved with the project | `coverage` | `tests/host/`, `tests/cubase/e2e/` | A host test saves and restores a loaded groove; a Cubase spec does so through a project, and the evidence names the nightly run | `done` |
 | PS26 | A person with a spec file cannot learn from Poly's own documents that Poly plays it. Added in assessment; the vision does not mention it | Vision: Who it is for | `docs` | `site/src/content/docs/`, `README.md`, `CHANGELOG.md` | `doc-conformance` passes, and the page's example is a document a test loads | `done` |
 
 ## Sequencing
