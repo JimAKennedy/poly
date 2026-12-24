@@ -20,9 +20,9 @@ Confirmed by the owner on 2026-12-24:
   to a scene. The file stays the original. Editing in place can be added later.
 - **A piece is a thing of its own**, beside the scenes and the chain, with its own clock.
   The chain holds two grooves, counts the host's bars, and does not restart a pattern.
-- **Four accent levels**, spread evenly down from velocity 108. The owner judges the
-  loudness by ear before the numbers are fixed.
-- **Clicking an accent steps** through its strengths and then off.
+- **Four accent levels**, at velocities 110, 90, 80 and 72 over plain hits at 64, whatever the
+  document holds. The owner chose them by ear. They replace 108 over 80 for a single accent.
+- **Clicking an accent steps** through those four strengths and then off.
 - **A piece stops at its end** unless repeat is on.
 - **A piece starts at a chosen bar**, bar 1 unless changed.
 - **At most 8 passages and 64 entries.** groove-spec's declaration cannot state these.
@@ -35,8 +35,6 @@ Proposed, and confirmed when the milestone that needs each is planned:
 - **Loading a piece chooses it. Loading a groove chooses the scenes** and leaves the piece
   loaded.
 - **The greatest length is 4,096 whole notes**, over two hours at 120 beats a minute.
-- **The strengths of a lane's accents are set by the longest accent list in the document**,
-  so level 2 sounds the same in every lane.
 
 ## Risks / Trade-offs
 

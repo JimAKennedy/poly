@@ -22,9 +22,17 @@ namespace poly {
 
 namespace {
 
-// An unaccented hit. An accented one is raised by the engine's own accent boost, to
-// about 108.
-constexpr uint8_t kSpecVelocity = 80;
+// The velocity of a plain hit, and of each accent level, strongest first. They are what a
+// person can tell apart by ear, so no step is smaller than the one below it.
+constexpr uint8_t kSpecVelocity = 64;
+constexpr std::array<uint8_t, 4> kSpecAccentVelocities = {110, 90, 80, 72};
+
+// The strength that raises a plain hit to this velocity. It undoes computeStepVelocity().
+constexpr float accentStrength(uint8_t velocity) {
+    return static_cast<float>(velocity - kSpecVelocity) /
+           (kAccentVelocityBoost * static_cast<float>(127 - kSpecVelocity));
+}
+static_assert(accentStrength(kSpecAccentVelocities[0]) <= kMaxAccent);
 
 SpecRefusal copyRefusal(const groovespec::Refusal& refusal) {
     SpecRefusal copy;
@@ -134,7 +142,9 @@ void fillLane(LaneConfig& lane, const groovespec::PerformedLane& performed) {
     for (size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
         const auto step = static_cast<size_t>(hits.onsets.pulses[i]);
         lane.fixedPattern[step] = true;
-        lane.accents.steps[step] = hits.levels[i] != 0 ? 1.0f : 0.0f;
+        // Poly declares as many levels as there are velocities, so a level has one.
+        if (hits.levels[i] != 0)
+            lane.accents.steps[step] = accentStrength(kSpecAccentVelocities[static_cast<size_t>(hits.levels[i] - 1)]);
     }
 }
 
@@ -148,7 +158,7 @@ std::string_view grooveSpecCapabilities() {
   "capabilitiesVersion": 2,
   "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref"],
   "accent": true,
-  "accentLevels": 1,
+  "accentLevels": 4,
   "arrangement": false,
   "maxLanes": 8,
   "maxPeriod": 64,

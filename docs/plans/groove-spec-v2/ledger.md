@@ -37,48 +37,51 @@ them are still proposals.
 it in the editor.
 
 **Branch:** milestone/M001-accent-levels
-**Status:** planned
+**Status:** done
 **Demo:** Load a hat with a major accent on beat 1 and a minor one on beat 3, and hear and see
 both in the plugin.
 
 ### Slice M001/S01 — A spec's accent levels are heard
 
-**Validation:** format, unit, engine-isolation, webui-e2e, guards, doc-discipline
+**Plan:** M001-S01-plan.md
+**Validation:** format, unit, engine-isolation, webui-e2e, guards, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M001-S01.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The 19 groove-spec cases that need only more accent levels render with the right hits and
+- [x] The 19 groove-spec cases that need only more accent levels render with the right hits and
       levels, read from rendered notes, and the count of cases is asserted
-- [ ] Every document that loaded before renders the same notes and velocities as before
-- [ ] A list of five accents is refused, naming 5 and 4
-- [ ] The owner has listened to two, three and four levels in Cubase and agreed the loudness
+- [x] Every document that loaded before renders the same notes as before, at the velocities
+      the owner chose
+- [x] A list of five accents is refused, naming 5 and 4
+- [x] The owner has listened to two, three and four levels in Cubase and agreed the loudness
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV01 | The loader writes every accent at full strength, whatever its level | groove-spec-performance: Accent levels are heard | `capability` | `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | The conformance test compares each hit's level with its velocity, and is seen red with two levels swapped | `open` |
-| GV02 | Poly declares one accent level and refuses more. The shared test set expects that refusal | groove-spec-performance: Refusal instead of approximation | `capability` | `engine/src/groove_spec.cpp`, `tests/fixtures/`, `docs/groove-spec-parameters.md` | Tests load four levels and refuse five; the plugin and the preview agree on the shared set | `open` |
-| GV03 | The velocities, 108 and 94 for two levels, are calculated and nobody has heard them | Vision: Decision 1 | `coverage` | `evidence/M001-S01.md` | The evidence records what the owner heard and the numbers agreed | `open` |
+| GV01 | The loader writes every accent at full strength, whatever its level | groove-spec-performance: Accent levels are heard | `capability` | `engine/src/groove_spec.cpp`, `tests/groove_spec_conformance_tests.cpp`, `webui/poly_engine.js`, `webui/poly_engine.wasm` | The conformance test compares each hit's level with its velocity, and is seen red with two levels swapped | `done` |
+| GV02 | Poly declares one accent level and refuses more. The shared test set expects that refusal | groove-spec-performance: Refusal instead of approximation | `capability` | `engine/src/groove_spec.cpp`, `tests/fixtures/`, `docs/groove-spec-parameters.md` | Tests load four levels and refuse five; the plugin and the preview agree on the shared set | `done` |
+| GV03 | The velocities, 108 and 94 for two levels, are calculated and nobody has heard them | Vision: Decision 1 | `coverage` | `evidence/M001-S01.md` | The evidence records what the owner heard and the numbers agreed | `done` |
 
 ### Slice M001/S02 — The editor shows and sets four strengths
 
 **Depends:** M001/S01
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
+**Plan:** M001-S02-plan.md
 **Evidence:** evidence/M001-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A major and a minor accent look different without relying on colour alone
-- [ ] Mouse and keyboard step an accent through four strengths and off, in the preview and the
+- [x] A major and a minor accent look different without relying on colour alone
+- [x] Mouse and keyboard step an accent through four strengths and off, in the preview and the
       plugin
-- [ ] A loaded strength changes only when a person changes it
-- [ ] The UI guide and the changelog describe the strengths
+- [x] A loaded strength changes only when a person changes it
+- [x] The UI guide and the changelog describe the strengths
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV04 | An accent button is on or off. One click on a minor accent loses it, and the next makes it a major one | groove-spec-loading: Accent strengths are shown and set | `capability` | `webui/ui.js`, `webui/ui.css`, `docs/ui-guide.md`, `CHANGELOG.md` | Browser tests load two levels, read both from the page, and step through every strength by mouse and by keyboard | `open` |
+| GV04 | An accent button is on or off. One click on a minor accent loses it, and the next makes it a major one | groove-spec-loading: Accent strengths are shown and set | `capability` | `webui/ui.js`, `webui/ui.css`, `docs/ui-guide.md`, `CHANGELOG.md` | Browser tests load two levels, read both from the page, and step through every strength by mouse and by keyboard | `done` |
 
 ## Milestone M002 — The engine plays an arrangement exactly
 

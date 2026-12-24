@@ -1197,6 +1197,16 @@
   }
 
   /* ================= deep panes ================= */
+  // The strengths of a groove spec's four accent levels, strongest first: what raises a hit
+  // from velocity 64 to 110, 90, 80 and 72 (kSpecAccentVelocities in groove_spec.cpp).
+  const ACCENT_STRENGTHS = [110, 90, 80, 72].map((velocity) => (velocity - 64) / (0.6 * 63));
+  // Which of them an accent is nearest to, from 1, or 0 for none. Presets and older projects
+  // hold accents of 1, which are nearest to the strongest.
+  function accentLevel(accent) {
+    if (!(accent > 0)) return 0;
+    const away = ACCENT_STRENGTHS.map((strength) => Math.abs(strength - accent));
+    return away.indexOf(Math.min(...away)) + 1;
+  }
   function buildPanes(li) {
     const l = S.lanes[li], s = strips[li];
     const pat = s.querySelector('[data-pane="pattern"]');
@@ -1296,17 +1306,28 @@
 
     /* ACCENTS */
     const accentSteps = l.cells ? l.cells.length : l.steps;
+    const accentName = (i) => {
+      const level = accentLevel(l.accents[i]);
+      return `Accent step ${i + 1}, ${level ? `strength ${level} of ${ACCENT_STRENGTHS.length}` : 'off'}`;
+    };
     const accentHtml = `<div class="section-label">Accents</div>
       <div class="accent-row" data-accents>${Array.from({ length: accentSteps }, (_, i) =>
-        `<button class="accent-btn${l.accents[i] > 0 ? ' on' : ''}" data-acc="${i}" aria-label="Accent step ${i + 1}"></button>`).join('')}</div>
-      <div class="hint">Toggle accent emphasis per step</div>`;
+        `<button class="accent-btn" data-acc="${i}" data-level="${accentLevel(l.accents[i])}" aria-label="${accentName(i)}" title="${accentName(i)}"></button>`).join('')}</div>
+      <div class="hint">Click for strength 1 (strongest) to 4, then off. Shift-click or Delete clears.</div>`;
     pat.insertAdjacentHTML('beforeend', accentHtml);
-    pat.querySelectorAll('[data-acc]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const si = parseInt(b.dataset.acc);
-        const cur = l.accents[si] > 0 ? 0 : 1;
-        host.action('setAccent', { lane: li, step: si, value: cur });
-      }));
+    pat.querySelectorAll('[data-acc]').forEach((b) => {
+      const step = parseInt(b.dataset.acc);
+      const set = (value) => host.action('setAccent', { lane: li, step, value });
+      b.addEventListener('click', (e) =>
+        // Past the last strength there is none, which is off.
+        set(e.shiftKey ? 0 : ACCENT_STRENGTHS[accentLevel(S.lanes[li].accents[step])] || 0));
+      b.addEventListener('keydown', (e) => {
+        keepSpace(e);
+        if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+        e.preventDefault();
+        set(0);
+      });
+    });
 
     /* TIMING */
     const items = l.cells ? l.cells.length : l.steps;
@@ -1818,9 +1839,17 @@ const SUBS = [1, 2, 4, 8, 16];
     }
   }
   function refreshAll() {
+    // The desk is built again, and a button that has the focus with it. An accent takes
+    // several presses, so the same one gets the focus back.
+    const focused = document.activeElement;
+    const accentStep = focused && focused.dataset ? focused.dataset.acc : undefined;
     renderChrome();
     buildDesk();
     if (expanded >= 0) expandStrip(Math.min(expanded, S.lanes.length - 1));
+    if (accentStep !== undefined) {
+      const again = desk.querySelector(`[data-acc="${accentStep}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
     if (noteMapModal) {
       closeNoteMapModal();
       buildNoteMapModal();

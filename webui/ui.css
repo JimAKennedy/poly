@@ -357,9 +357,14 @@
 
   /* ---- accent row ---- */
   .accent-row { display: flex; gap: 3px; width: 100%; }
-  .accent-btn { flex: 1; height: 18px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface2); padding: 0; cursor: pointer; }
+  .accent-btn { flex: 1; height: 18px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface2); padding: 0; cursor: pointer; position: relative; overflow: hidden; }
+  /* Filled from the bottom, so a strength is a height and not only a colour. */
+  .accent-btn::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--accent); opacity: .9; }
+  .accent-btn[data-level="1"]::before { height: 100%; }
+  .accent-btn[data-level="2"]::before { height: 72%; }
+  .accent-btn[data-level="3"]::before { height: 46%; }
+  .accent-btn[data-level="4"]::before { height: 20%; }
   .accent-btn:hover { border-color: var(--dim); }
-  .accent-btn.on { background: var(--accent); border-color: var(--accent); opacity: .9; }
 
   /* ---- note map modal ---- */
   .notemap-modal { position: absolute; inset: 0; background: rgba(0,0,0,.6); z-index: 60; display: none; place-items: center; }

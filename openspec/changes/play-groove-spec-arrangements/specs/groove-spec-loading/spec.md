@@ -4,7 +4,7 @@
 
 ### Requirement: Accent strengths are shown and set
 The editor SHALL show the strength of each accent, and a person SHALL be able to choose any
-of four strengths or none.
+of four strengths, which are those of a spec's four levels, or none.
 
 #### Scenario: A loaded minor accent
 - **WHEN** a spec with a major and a minor accent is loaded

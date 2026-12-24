@@ -19,8 +19,8 @@ people changing the engine or the loader.
 | Its `pulse` | `cycle.subdivision`: `"1/16"` is 16 |
 | Its period, reduced | `cycle.steps` and `fixedPatternLength` |
 | Its hits | `fixedPattern`, on a lane with `timeline` on |
-| Its accents | `accents`, at full strength. Plain hits play at velocity 80, accented ones at about 108 |
-| A meter, from version 2 | Nothing. A meter changes no hit. An accent may name one of its levels, and then plays as any other accent |
+| Its accents | `accents`. From version 2 a lane may list several strengths; see [how loud each is](#how-loud-each-accent-is) |
+| A meter, from version 2 | Nothing. A meter changes no hit. An accent may name its levels, and then plays as any other accent |
 
 A document with no lanes loads as one lane, switched off.
 
@@ -31,6 +31,22 @@ left alone by the macros, so nothing but the document decides when it sounds.
 groove, or every reason the document was refused. `loadGrooveSpecIntoScene()` puts that groove
 in the selected scene and keeps the one it replaced, which `undoGrooveSpec()` puts back. All of
 them allocate, so they must never run on the audio thread.
+
+### How loud each accent is
+
+The language orders accents and leaves their loudness to the engine. In Poly each level has one
+velocity, whatever else the document holds:
+
+| Hit | Velocity |
+|---|---|
+| Level 1, the strongest | 110 |
+| Level 2 | 90 |
+| Level 3 | 80 |
+| Level 4 | 72 |
+| Not accented | 64 |
+
+They were chosen by ear. The loader stores each in `accents` as the strength that raises a hit
+from 64 to it. Level 1 needs about 1.22, so `kMaxAccent` allows an accent a little over 1.
 
 ## What Poly declares
 
@@ -43,7 +59,7 @@ document that needs more is refused, never approximated.
 | Period | 64 pulses, once reduced | `kMaxSteps` |
 | Pulses | 1/1, 1/2, 1/4, 1/8, 1/16 | The values the plug-in's Subdivision parameter keeps. The engine alone could play others, but they would change when a project was saved and loaded |
 | Operators | All nine | Poly plays the result, not the operator |
-| Accent levels | 1 | A lane's accent may be a list, strongest first, from version 2. More than one item needs a loudness for each level, which Poly does not have |
+| Accent levels | 4 | A lane's accent may be a list, strongest first, from version 2. With more than four, neighbouring levels would be too close to tell apart |
 | Arrangements | None | From version 2, a document may order passages of given lengths. Poly plays one groove that repeats |
 
 A document over 64 KB is refused before it is read, whatever it holds. Reading takes memory in

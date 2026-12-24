@@ -5,6 +5,8 @@
 // message and its audio thread. What the page is then shown must match a file of expected
 // results, which webui/tests/spec-parity.spec.mjs holds the web preview to as well.
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -225,7 +227,7 @@ TEST(GrooveSpecInPlugin, PlaysWhatTheEnginePlays) {
             EXPECT_FLOAT_EQ(sorted[i].velocity, wanted[i].velocity);
         }
     }
-    EXPECT_EQ(loaded, 10);
+    EXPECT_EQ(loaded, 11);
 }
 
 TEST(GrooveSpecInPlugin, TheHostSeesTheGrooveAndRecordsNoEdits) {
@@ -376,4 +378,21 @@ TEST(GrooveSpecInPlugin, AnyFileNameSurvivesTheProject) {
         EXPECT_EQ(reopened->presetLabel(), label);
         EXPECT_EQ(reopened->laneName(2), "hat");
     }
+}
+
+// groove-spec-v2 GV04. An accent set in the editor reaches the audio thread in this
+// message. The strongest is a little over 1, and nothing on the way may cut it down.
+TEST(GrooveSpecInPlugin, TheStrongestAccentAPersonSetsIsPlayed) {
+    Host host;
+    ASSERT_TRUE(host->loadSpec(textOf("readme"), "readme.json").ok);
+    playFourBars(host.plugin);
+    std::array<float, poly::kMaxSteps> accents{};
+    accents[4] = (110.0f - 64.0f) / (0.6f * 63.0f);
+    host.plugin.injectAccentMask(0, accents);
+    std::vector<long> kick;
+    for (const auto& note : playFourBars(host.plugin))
+        if (note.pitch == 36)
+            kick.push_back(std::lround(note.velocity * 127.0f));
+    ASSERT_GE(kick.size(), 4u);
+    EXPECT_EQ(std::vector<long>(kick.begin(), kick.begin() + 4), (std::vector<long>{64, 110, 64, 64}));
 }

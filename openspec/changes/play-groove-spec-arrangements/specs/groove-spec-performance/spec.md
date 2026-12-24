@@ -4,8 +4,8 @@
 
 ### Requirement: Accent levels are heard
 Poly SHALL play each accent level of a spec at its own velocity, a stronger level louder
-than a weaker one and every level louder than an unaccented hit. One level SHALL sound the
-same in every lane of a document.
+than a weaker one and every level louder than an unaccented hit. A level SHALL have the same
+velocity in every lane and every document.
 
 #### Scenario: A major and a minor accent
 - **WHEN** a lane has an accent list of two patterns
@@ -13,7 +13,7 @@ same in every lane of a document.
 
 #### Scenario: One level
 - **WHEN** no accent in a document has more than one level
-- **THEN** it plays at the velocities it had before Poly played several levels
+- **THEN** its accents play at the velocity of level 1 in any other document
 
 #### Scenario: Lanes with lists of different lengths
 - **WHEN** one lane has two accent levels and another has one

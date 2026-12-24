@@ -369,7 +369,7 @@ float spread = velocitySpread * (velRand * 2.0f - 1.0f);  // bipolar
 float vel = clamp(velBase + spread + envelope + accent, 0.0f, 1.0f);
 ```
 
-Accent-mask steps add an emphasis boost gated by `emphasisProb`. Envelope evaluation contributes to velocity, density, probability, note length, timing, activation, and fill likelihood — see the `EnvTarget` enum below.
+An accented step is raised by its accent's strength times `kAccentVelocityBoost` (0.6) of the room left above it, on every pass; `emphasisProb` can then add a further nudge. A strength is 0 to `kMaxAccent` (1.25), and `sanitizeGrooveState` holds it there. The editor's four strengths and a groove spec's four accent levels are the same values, up to about 1.22, which raises a hit from velocity 64 to 110. Envelope evaluation contributes to velocity, density, probability, note length, timing, activation, and fill likelihood — see the `EnvTarget` enum below.
 
 ### 5. Event Output
 
@@ -476,7 +476,7 @@ Under `SceneSelect::Morph`, the render path materializes an interpolated `Groove
 | rotation | int | 0 | Pattern rotation offset |
 | probability | float | 100% | Per-step trigger probability |
 | baseVelocity | uint8 | 100 | Nominal velocity (0–127) |
-| accents | AccentMask | all false | Step positions with emphasis |
+| accents | AccentMask | all 0 | Accent strength of each step, 0 to 1.25 |
 | emphasisProb | float | 50% | Accent expression probability |
 | ghostFloor | uint8 | 30 | Minimum ghost-note velocity |
 | velocitySpread | float | 5% | Velocity randomization range |

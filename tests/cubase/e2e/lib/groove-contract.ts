@@ -22,8 +22,8 @@ export const BARS = 4;
 const PULSES_PER_BAR = 16;
 const PPQ_PER_PULSE = 0.25;
 const PPQ_TOLERANCE = 5e-4;
-/** Between Poly's plain hit (80 of 127) and its accented one (108). */
-const ACCENTED_ABOVE = (80 + 108) / 2 / 127;
+/** Between Poly's plain hit (64 of 127) and its strongest accent (110). */
+const ACCENTED_ABOVE = (64 + 110) / 2 / 127;
 
 /** One bar, in sixteenth-note pulses. The pitches are Poly's for these lane names. */
 const ONE_BAR = [

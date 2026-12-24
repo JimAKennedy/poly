@@ -11,7 +11,7 @@ performs all of version 2. The full case is in `docs/plans/groove-spec-v2/vision
 ## What Changes
 
 - Poly plays up to four accent levels, each a different loudness, and the editor shows
-  and sets them.
+  and sets them. A spec with one level stands out more than it did.
 - Poly plays an arrangement exactly, counting each entry from its own start, beside the
   two scenes and the scene chain and without changing either.
 - A person loads a piece in the web preview and the plugin, sees its passages and which

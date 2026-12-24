@@ -22,7 +22,7 @@ const played = (): ProbeNote[] =>
     type: 'noteOn',
     ppq: h.pulse / 4,
     pitch: h.pitch,
-    velocity: (h.accented ? 108 : 80) / 127,
+    velocity: (h.accented ? 110 : 64) / 127,
     channel: 0,
   }));
 const at = (notes: ProbeNote[], ppq: number, pitch: number) =>

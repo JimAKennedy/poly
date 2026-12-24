@@ -38,7 +38,7 @@ async function hits(page, which = 'engine') {
   for (const [ppq, , velocity, lane] of notes) {
     if (ppq >= 4) continue;
     lanes[laneNames[lane]].onsets.push(ppq * 4);
-    if (velocity > (80 + 108) / 2 / 127) lanes[laneNames[lane]].accented.push(ppq * 4);
+    if (velocity > (64 + 110) / 2 / 127) lanes[laneNames[lane]].accented.push(ppq * 4);
   }
   for (const lane of Object.values(lanes)) lane.onsets.sort((a, b) => a - b);
   return lanes;
@@ -388,4 +388,39 @@ test('groove-spec M002/S02 — a step switched on in a loaded lane is heard whil
   // The snare repeats every 8 pulses, so its seventh step sounds on 6 and 14.
   const edited = { ...README_HITS, snare: { onsets: [4, 6, 12, 14], accented: [] } };
   for (const engine of ['engine', 'playback']) expect(await hits(page, engine)).toEqual(edited);
+});
+
+test.describe('groove-spec-v2 M001/S02 — accent strengths', () => {
+  // Four accents on pulses 0 to 3, strongest first, over a hit on every pulse.
+  const FOUR = JSON.stringify({
+    schemaVersion: 2,
+    ensemble: { lanes: { bell: { pulse: '1/16' } } },
+    statements: [{ play: { lane: 'bell', pattern: { euclid: [16, 16] },
+      accent: [0, 1, 2, 3].map((p) => ({ fixed: [p], steps: 16 })) } }],
+  });
+  const accents = (page) => page.evaluate(() => window.PolyHost.getState().lanes[0].accents.slice(0, 5));
+  const levels = (page) => page.locator('[data-acc]').evaluateAll((all) => all.slice(0, 5).map((b) => b.dataset.level));
+  const toggleLane = (page) => page.click('.strip[data-lane="0"] .ex');
+
+  test('loaded strengths are shown, kept, and the ones a click gives', async ({ page }) => {
+    await open(page);
+    await drop(page, '#chrome', FOUR, 'four.json');
+    await waitForNames(page, ['bell']);
+    const loaded = await accents(page);
+    await page.locator('#specPanel .spec-close').click(); // it lies over the lane's button
+    await toggleLane(page);
+    expect(await levels(page)).toEqual(['1', '2', '3', '4', '0']);
+    await toggleLane(page);
+    await toggleLane(page);
+    await play(page);
+    await page.waitForTimeout(300);
+    expect(await accents(page)).toEqual(loaded);
+
+    // Pulse 4 is plain. Four clicks take it through the strengths the engine loaded.
+    for (let i = 0; i < 4; i++) {
+      await page.locator('[data-acc="4"]').click();
+      expect((await accents(page))[4]).toBeCloseTo(loaded[i], 4);
+    }
+    expect((await accents(page)).slice(0, 4)).toEqual(loaded.slice(0, 4));
+  });
 });

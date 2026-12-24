@@ -360,7 +360,7 @@
       "properties": {
         "lane":  { "type": "integer", "minimum": 0, "maximum": 7 },
         "step":  { "type": "integer", "minimum": 0, "maximum": 63 },
-        "value": { "type": "number", "minimum": 0, "maximum": 1 }
+        "value": { "type": "number", "minimum": 0, "maximum": 1.25 }
       },
       "required": ["lane", "step", "value"],
       "additionalProperties": false

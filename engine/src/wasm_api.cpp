@@ -773,7 +773,7 @@ void poly_action_set_accent(PolyContext ctx, int lane, int step, float value) {
     auto& cfg = c->state().lanes[static_cast<size_t>(lane)];
     if (step < 0 || step >= poly::kMaxSteps)
         return;
-    cfg.accents.steps[static_cast<size_t>(step)] = std::clamp(value, 0.0f, 1.0f);
+    cfg.accents.steps[static_cast<size_t>(step)] = std::clamp(value, 0.0f, poly::kMaxAccent);
 }
 
 void poly_action_set_cells(PolyContext ctx, int lane, const int* cells, int count) {

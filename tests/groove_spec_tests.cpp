@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <set>
 #include <string>
 #include <string_view>
@@ -133,7 +134,7 @@ TEST(GrooveSpec, DeclaresTheEnginesLimits) {
     EXPECT_EQ(capabilities.maxLanes, std::int64_t{poly::kMaxLanes});
     EXPECT_EQ(capabilities.maxPeriod, std::int64_t{poly::kMaxSteps});
     EXPECT_TRUE(capabilities.accent);
-    EXPECT_EQ(capabilities.accentLevels, 1);
+    EXPECT_EQ(capabilities.accentLevels, 4);
     EXPECT_FALSE(capabilities.arrangement);
     const std::set<std::string> versionOne = {"euclid",    "residue",    "cells",  "fixed", "union",
                                               "intersect", "complement", "rotate", "ref"};
@@ -236,8 +237,82 @@ TEST(GrooveSpec, KeepsPulseOrderAndAccents) {
     // The accent on step 1 meets no hit, so it marks nothing.
     const std::set<int> accented = {0, 10};
     for (int step = 0; step < 16; ++step)
-        EXPECT_EQ(result.groove.lanes[1].accents.steps[static_cast<size_t>(step)], accented.count(step) ? 1.0f : 0.0f)
+        EXPECT_EQ(result.groove.lanes[1].accents.steps[static_cast<size_t>(step)] > 0.0f, accented.count(step) == 1)
             << "step " << step;
+}
+
+// groove-spec-v2 GV01. The velocities of one bar of a lane that hits every sixteenth and
+// has this accent, with a second lane that has another.
+std::vector<long> velocitiesOf(const std::string& accent, const std::string& other = R"({"residue":[16,[0]]})") {
+    const auto hits = R"("pattern":{"euclid":[16,16]},"accent":)";
+    const auto groove = loaded(R"({"schemaVersion":2,"ensemble":{"lanes":{"a":{"pulse":"1/16"},"b":{"pulse":"1/16"}}},
+                                   "statements":[{"play":{"lane":"a",)" +
+                               (hits + accent) + R"(}},{"play":{"lane":"b",)" + (hits + other) + "}}]}")
+                            .groove;
+    std::vector<long> velocities;
+    for (const auto& note : render(groove, 4.0))
+        if (note.laneIndex == 0)
+            velocities.push_back(std::lround(note.velocity * 127.0f));
+    return velocities;
+}
+
+// A list of accents on pulses 0, 1, 2 and so on, strongest first.
+std::string accentList(int levels) {
+    std::string list;
+    for (int i = 0; i < levels; ++i)
+        list += (i == 0 ? "[" : ",") + (R"({"residue":[16,[)" + std::to_string(i)) + "]]}";
+    return list + "]";
+}
+
+TEST(GrooveSpec, EachAccentLevelHasItsOwnLoudness) {
+    const std::vector<std::vector<long>> wanted = {{110}, {110, 90}, {110, 90, 80}, {110, 90, 80, 72}};
+    for (size_t levels = 1; levels <= wanted.size(); ++levels) {
+        SCOPED_TRACE(levels);
+        auto bar = wanted[levels - 1];
+        bar.resize(16, 64);
+        EXPECT_EQ(velocitiesOf(accentList(static_cast<int>(levels))), bar);
+    }
+}
+
+// A level has one loudness, whatever else the document or the lane's own list holds.
+TEST(GrooveSpec, ALevelSoundsTheSameInEveryLane) {
+    std::vector<long> bar(16, 64);
+    bar[0] = 110;
+    EXPECT_EQ(velocitiesOf(accentList(1), accentList(3)), bar);
+    bar[1] = 90;
+    EXPECT_EQ(velocitiesOf(accentList(2), accentList(3)), bar);
+    EXPECT_EQ(velocitiesOf(R"([{"residue":[16,[0]]},{"residue":[16,[1]]},{"residue":[16,[0]]}])"), bar);
+}
+
+// The strongest accent is stronger than one a person sets, and saving must not cut it down.
+TEST(GrooveSpec, SavingKeepsEveryAccentLevel) {
+    const auto groove = loaded(R"({"schemaVersion":2,"ensemble":{"lanes":{"a":{"pulse":"1/16"}}},
+                                   "statements":[{"play":{"lane":"a","pattern":{"euclid":[16,16]},"accent":)" +
+                               accentList(4) + "}}]}")
+                            .groove;
+    const auto bytes = saved(groove);
+    size_t at = 0;
+    poly::GrooveState opened;
+    ASSERT_TRUE(poly::readGrooveState(
+        [&](void* data, size_t size) {
+            if (size > bytes.size() - at)
+                return false;
+            std::memcpy(data, bytes.data() + at, size);
+            at += size;
+            return true;
+        },
+        opened));
+    EXPECT_EQ(opened.lanes[0].accents.steps, groove.lanes[0].accents.steps);
+}
+
+TEST(GrooveSpec, RefusesAFifthAccentLevel) {
+    const auto found = refusals(R"({"schemaVersion":2,"ensemble":{"lanes":{"bell":{"pulse":"1/16"}}},
+                                    "statements":[{"play":{"lane":"bell","pattern":{"euclid":[16,16]},"accent":)" +
+                                accentList(5) + "}}]}");
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_EQ(found[0].lane, "bell");
+    for (const char* part : {"5 accent levels", "limit is 4"})
+        EXPECT_TRUE(contains(found[0].reason, part)) << found[0].reason;
 }
 
 // PS09. The document decides everything: no seed and no macro moves, adds, drops or
@@ -264,8 +339,8 @@ TEST(GrooveSpec, NothingVariesAHit) {
         }
         ASSERT_EQ(plain.size(), 1u) << "seed " << seed;
         ASSERT_EQ(accented.size(), 1u) << "seed " << seed;
-        EXPECT_EQ(std::lround(*plain.begin() * 127.0f), 80);
-        EXPECT_EQ(std::lround(*accented.begin() * 127.0f), 108);
+        EXPECT_EQ(std::lround(*plain.begin() * 127.0f), 64);
+        EXPECT_EQ(std::lround(*accented.begin() * 127.0f), 110);
     }
 }
 

@@ -111,6 +111,16 @@ Eight drum lanes, each representing an independent rhythmic voice. This is the p
 
 These parameters can be automated from Cubase's automation lanes or adjusted via the VST3 generic editor.
 
+**Accents**, in an open lane's Pattern tab, are one button per step. Each is filled to its strength:
+full for 1, the strongest, down to a thin line for 4, and empty for none.
+
+- **Click**, or press Space or Enter, to step through strengths 1 to 4 and then off.
+- **Shift-click**, or press Delete, to clear an accent at once.
+
+On a lane with a base velocity of 64 the strengths play at about 110, 90, 80 and 72. They are the
+four accent levels of a [groove spec](groove-spec-parameters.md#how-loud-each-accent-is). An accent
+made before Poly had strengths shows as 1 and keeps its loudness until you click it.
+
 ### Scene Bar
 
 A horizontal control strip between the lane grid and macros, providing direct access to the scene system without opening the generic editor.
