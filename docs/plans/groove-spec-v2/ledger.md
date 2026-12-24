@@ -182,9 +182,10 @@ the same piece.
 ### Slice M003/S02 — A person loads a piece and follows it
 
 **Depends:** M003/S01
+**Plan:** M003-S02-plan.md
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
