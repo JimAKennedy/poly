@@ -69,7 +69,7 @@ both in the plugin.
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Plan:** M001-S02-plan.md
 **Evidence:** evidence/M001-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

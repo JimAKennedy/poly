@@ -44,3 +44,9 @@ owner's behalf. Append only.
   Fine. This replaces the promise that a document with one level keeps its velocities.
 - **Q:** May the editor step through these four strengths, numbered 1 to 4, and then off, in place
   of percentages? — **A:** Yes.
+
+## 2026-12-24 — replanning M001/S02
+
+- **Decision:** an accent of strength 1.0, which presets and earlier projects hold, shows as
+  strength 1 and is not changed until a person clicks it — **Why:** 1 is the nearest of the four.
+  Stepping all the way round then gives the slightly louder strength 1 of a spec.
