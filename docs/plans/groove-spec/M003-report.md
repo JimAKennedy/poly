@@ -33,10 +33,9 @@ presets that could lose lane changes in the plugin.
 
 ## Look at these twice
 
-1. **Nobody has tried this by hand, and nothing automatic runs the editor on macOS.** The Cubase
-   test is on Windows and uses the file input directly. The operating system's file chooser, and
-   dropping a file on the plugin's window, are untested in a DAW on either system. Try both on the
-   Mac before shipping.
+1. **The owner tried the plugin on macOS on 2026-12-24 and reported that all looked good.** The
+   individual steps were not recorded. Nothing automatic runs the editor on macOS, or uses the
+   system's file chooser or drops a file on the plugin's window in a DAW.
 2. **How the audio thread takes a groove has changed.** A preset or a spec now arrives as one whole
    scene. It wins over single-lane edits sent before it. Two guards against messages arriving
    nanoseconds apart are in the code, but no test fails without them.
