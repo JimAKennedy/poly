@@ -72,6 +72,9 @@ Perform once on the `cubase`-labelled runner. Prerequisite: Poly and
    left locator to bar 1 and the right locator to the end of the scenario. The
    scenario length is a driver parameter (`tests/cubase/driver/play_scenario.py`
    `--bars`); keep the fixture's arrangement at least that long.
+   In the committed `poly-4bar.cpr` the right locator is at bar 9 (quarter note 32), as
+   `piece.spec.ts` found on the runner on 2026-12-24. That test jumps to it: moving it breaks
+   the test.
 6. **Confirm the probe output path.** The probe reads `POLY_PROBE_OUTPUT` from
    the environment and writes JSONL there from within `process()` during
    playback (so the file lands before the runner hard-kills Cubase) — no

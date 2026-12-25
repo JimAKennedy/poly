@@ -19,16 +19,16 @@ export const EXAMPLE_LABEL = 'groove-spec-piece';
 export const EXPECTED_FILE = 'piece-expected.json';
 
 /** Bars of 4/4 played from the start of the song: past the piece's end, so that it repeats. */
-export const BARS = 10;
+export const BARS = 14;
 /** Bars played after the jump to the right locator. */
 export const BARS_AFTER_JUMP = 2;
 /** The bar the piece starts at. */
-export const START_BAR = 2;
+export const START_BAR = 5;
 
 const QUARTERS_PER_BAR = 4;
 const PIECE_START = (START_BAR - 1) * QUARTERS_PER_BAR;
-/** The fixture's right locator, bar 5: four quarter notes into `turn`, in its second bar. */
-const JUMP_TO = 16;
+/** The fixture's right locator, bar 9: eight quarter notes into `turn`, inside its third bar. */
+const JUMP_TO = 32;
 const PPQ_TOLERANCE = 5e-4;
 const EIGHTH = 0.5;
 
@@ -164,5 +164,5 @@ export function requirePiece(state: object): void {
  */
 export function applyMutation(expected: Hit[], mutate: string | undefined): Hit[] {
   if (!mutationActive('gv28-move-hit', mutate)) return expected;
-  return expected.map((h) => (h.ppq === 17 && h.pitch === KICK ? { ...h, ppq: 17.5 } : h));
+  return expected.map((h) => (h.ppq === 32.5 && h.pitch === KICK ? { ...h, ppq: 33 } : h));
 }

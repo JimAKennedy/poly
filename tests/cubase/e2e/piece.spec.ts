@@ -25,7 +25,7 @@ import { noteOns, parseProbeJsonl } from './lib/probe-assert';
 //
 // Two passes, selected by POLY_SESSION_MODE, as groove-spec.spec.ts has:
 //
-//   save    -- load the guide's piece, set its start to bar 2 and Repeat on, record the native
+//   save    -- load the guide's piece, set its start to bar 5 and Repeat on, record the native
 //              state, and have Cubase save.
 //   reopen  -- in a fresh Cubase on that saved copy: the state must be the one recorded. Then the
 //              song plays past the piece's end, jumps to the right locator while it plays, and

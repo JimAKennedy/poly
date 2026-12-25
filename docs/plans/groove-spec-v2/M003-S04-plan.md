@@ -41,8 +41,9 @@ with the trailers `Plan:`, `Slice:` and `Rows:`.
 
 `site/public/examples/groove-spec-piece.json`: `verse` for 2 bars of 4/4, `turn` for 4 bars of 7/8,
 `verse` for 2 bars. The guide shows and offers it, the shared set holds it for both hosts, and Cubase
-loads it. In Cubase it starts at bar 2, so its entries begin at quarter notes 4, 12 and 26, and it ends
-at 34. The fixture's right locator is at bar 5, quarter note 16: four into `turn`, and inside a bar of 7/8.
+loads it. In Cubase it starts at bar 5, so its entries begin at quarter notes 16, 24 and 38, and it ends
+at 50. The fixture's right locator is at bar 9, quarter note 32: eight into `turn`, and inside a bar of 7/8.
+(Corrected after the first run in Cubase. The plan had the locator at bar 5 and the piece at bar 2.)
 
 ## Task 1 — The example, and the Cubase test ready to run
 
@@ -55,7 +56,7 @@ and `README.md`; `tests/cubase/e2e/piece.spec.ts`; `tests/cubase/e2e/lib/piece-c
   after the passage it jumps there with the transport rolling, and plays that many bars more.
 - `polyEditors()` knows an editor that shows a piece, which has no lanes in sight.
 - `piece.spec.ts` has two passes, as `groove-spec.spec.ts` has. *save* loads the example, sets the start
-  to bar 2 and Repeat on, records the state and saves. *reopen* compares the state, plays 10 bars, jumps
+  to bar 5 and Repeat on, records the state and saves. *reopen* compares the state, plays 14 bars, jumps
   to the right locator, and plays 2 bars more.
 - `piece-contract.ts` writes out every hit and velocity by hand from the document, never from Poly. It
   fails unless the second pass begins inside the second entry. `gv28-move-hit` expects one hit of the

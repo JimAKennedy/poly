@@ -74,5 +74,8 @@ owner's behalf. Append only.
 - **Decision:** Cubase jumps to its right locator, by one new command of the test's remote — **Why:** the
   remote could only go to the left locator, where the song starts. The right one lies inside the second
   entry.
-- **Decision:** the piece starts at bar 2 there, with Repeat on — **Why:** the project then has to keep
+- **Decision:** the piece starts at a bar other than the first there, with Repeat on — **Why:** the project then has to keep
   settings that are not the defaults.
+- **Decision:** after the first Cubase run, the piece starts there at bar 5 and not at bar 2 — **Why:** the
+  fixture's right locator turned out to be at bar 9, not at bar 5 as planned. From bar 5, bar 9 lies in
+  the second entry again.
