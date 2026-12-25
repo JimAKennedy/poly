@@ -4,7 +4,7 @@ class: gated
 
 # Groove spec version 2 — delivery ledger
 
-**Source:** openspec/changes/play-groove-spec-arrangements/
+**Source:** openspec/changes/archive/2026-12-24-play-groove-spec-arrangements/
 **Slug:** groove-spec-v2
 
 Poly plays the two parts of [groove-spec](https://github.com/JimAKennedy/groove-spec)
