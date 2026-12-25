@@ -27,6 +27,7 @@
 #include "host_ear.h"
 #include "plugids.h"
 #include "poly/groove_spec.h"
+#include "poly/offline_render.h"
 #include "poly/piece.h"
 #include "poly/presets.h"
 #include "poly/scene.h"
@@ -717,4 +718,131 @@ TEST(PieceInController, AProjectShowsItsPieceByName) {
     Host second;
     ASSERT_TRUE(second.plugin.loadFullPluginState(projectOf(first)));
     EXPECT_EQ(second.plugin.controller().pieceJson(), first.plugin.controller().pieceJson());
+}
+
+// groove-spec-v2 M003/S03.
+namespace {
+
+// A DAW that gives the audio thread what a person's edits set, as a real one does.
+struct Daw : HostEar {
+    PolyTestHost& plugin;
+    explicit Daw(PolyTestHost& host) : plugin(host) { plugin.controller().setComponentHandler(this); }
+    ~Daw() { plugin.controller().setComponentHandler(nullptr); }
+    Steinberg::tresult PLUGIN_API performEdit(Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue value) override {
+        plugin.injectParamChangeThroughProcess(id, value);
+        return HostEar::performEdit(id, value);
+    }
+};
+
+// What a groove plays in a host that has nothing else.
+std::vector<Note> aloneFor(const poly::GrooveState& groove, double quarters) {
+    Host host;
+    SceneState scenes{};
+    scenes.sceneA = groove;
+    host.open(scenes);
+    host.plugin.clearEvents();
+    host.playTo(quarters);
+    return heard(host.plugin);
+}
+
+} // namespace
+
+TEST(CopiedPassage, PlaysInItsSceneAndCanBeEdited) {
+    for (const int passage : {0, 1}) {
+        for (const int scene : {0, 1}) {
+            for (const auto select : {poly::SceneSelect::A, poly::SceneSelect::B, poly::SceneSelect::Morph}) {
+                SCOPED_TRACE(std::to_string(passage) + " to " + std::to_string(scene));
+                Host host;
+                const Daw daw(host.plugin);
+                auto& controller = host.plugin.controller();
+                controller.chooseScene(select);
+                ASSERT_TRUE(controller.loadSpec(kDocument, "my.song.json").ok);
+                const auto piece = seenIn(host);
+                EXPECT_TRUE(piece.chosen);
+
+                const auto result = controller.copyPassage(passage, scene);
+                ASSERT_TRUE(result.ok);
+                EXPECT_FALSE(result.isPiece);
+                EXPECT_EQ(result.scene, scene);
+                const auto copied = seenIn(host);
+                EXPECT_FALSE(copied.chosen);
+                EXPECT_EQ(copied.notes,
+                          aloneFor(controller.heldPiece().piece->passages[static_cast<std::size_t>(passage)], 8.0));
+                EXPECT_GT(copied.notes.size(), 5u);
+                EXPECT_EQ(controller.presetLabel(), passage == 0 ? "my.song: A" : "my.song: B");
+                EXPECT_EQ(controller.laneName(0), "kick");
+                EXPECT_EQ(controller.laneName(1), "hat");
+                EXPECT_DOUBLE_EQ(controller.getParamNormalized(poly::ParamIDs::kSceneSelect), scene * 0.5);
+                host.play(1); // a plug-in saves once for each block, and seenIn() has saved
+                EXPECT_EQ(static_cast<int>(host.plugin.savedScenes().select), scene);
+
+                // An edit of the scene is heard, and the piece plays what it did.
+                auto& step = controller.mutableActiveScene().lanes[0].fixedPattern[1];
+                step = !step;
+                controller.sendTimelinePattern(0);
+                EXPECT_NE(seenIn(host).notes, copied.notes);
+                controller.choosePiece(true);
+                EXPECT_EQ(seenIn(host).notes, piece.notes);
+            }
+        }
+    }
+}
+
+TEST(CopiedPassage, GoingBackRestoresTheSceneAndThePiece) {
+    Host host;
+    const Daw daw(host.plugin);
+    auto& controller = host.plugin.controller();
+    ASSERT_TRUE(controller.loadSpec(grooveOf(3), "groove.json").ok);
+    const auto groove = seenIn(host);
+    ASSERT_TRUE(controller.loadSpec(kDocument, "song.json").ok);
+    const auto piece = seenIn(host);
+    ASSERT_TRUE(controller.copyPassage(1, 0).ok);
+    const auto back = controller.undoSpec();
+    ASSERT_TRUE(back.ok);
+    EXPECT_EQ(back.scene, 0);
+    EXPECT_EQ(seenIn(host), piece);
+    controller.choosePiece(false);
+    const auto now = seenIn(host);
+    EXPECT_EQ(now.notes, groove.notes);
+    EXPECT_EQ(now.scenes, groove.scenes);
+    EXPECT_FALSE(now.chosen);
+    EXPECT_FALSE(controller.undoSpec().ok);
+}
+
+TEST(CopiedPassage, WithoutThatPassageNothingChanges) {
+    Host host;
+    HostEar ear;
+    auto& controller = host.plugin.controller();
+    controller.setComponentHandler(&ear);
+    EXPECT_FALSE(controller.copyPassage(0, 0).ok);
+    ASSERT_TRUE(controller.loadSpec(kDocument, "song.json").ok);
+    const auto before = seenIn(host);
+    for (const auto& [passage, scene] : {std::pair{2, 0}, {-1, 1}, {0, 2}})
+        EXPECT_FALSE(controller.copyPassage(passage, scene).ok);
+    EXPECT_EQ(seenIn(host), before);
+    EXPECT_EQ(ear.edits, 0);
+    controller.setComponentHandler(nullptr);
+}
+
+TEST(ExportedPiece, IsTheWholePieceWhereverItStarts) {
+    Host host;
+    auto& controller = host.plugin.controller();
+    const auto scenes = [&](int lane) {
+        const auto* seen = controller.uiSnapshot();
+        return poly::renderPatternToSMF(controller.cachedState(), seen->captureBars.load(), 97.5, 4, 4, lane);
+    };
+    host.plugin.processBlock(0.0, 97.5, true);
+    EXPECT_EQ(controller.renderExport(-1), scenes(-1));
+    EXPECT_EQ(controller.renderExport(1), scenes(1));
+    EXPECT_NE(scenes(1), scenes(-1));
+
+    ASSERT_TRUE(controller.loadSpec(kDocument, "song.json").ok);
+    const auto whole = poly::renderPieceToSMF(*controller.heldPiece().piece, controller.heldPiece().laneNames, 97.5);
+    EXPECT_NE(whole, scenes(-1));
+    EXPECT_EQ(controller.renderExport(-1), whole);
+    controller.setPieceStart(9);
+    controller.setPieceRepeat(true);
+    EXPECT_EQ(controller.renderExport(-1), whole);
+    controller.choosePiece(false);
+    EXPECT_EQ(controller.renderExport(-1), scenes(-1)) << "a piece that is loaded and not chosen";
 }

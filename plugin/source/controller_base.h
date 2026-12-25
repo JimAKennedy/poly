@@ -68,9 +68,18 @@ public:
     // scenes are chosen. A refused one changes nothing. `fileName`, without its ending,
     // becomes the label of what it replaced. All of this allocates: message thread only.
     SpecResult loadSpec(std::string_view document, const std::string& fileName);
-    // Puts back what the last load replaced, its label and names, and which was chosen. The
+    // Puts back what the last load, or copy, replaced, its label and names, and which was chosen. The
     // scenes share their lane names, so names a preset has set since are left alone.
     SpecResult undoSpec();
+    // Copies a passage of the piece to a scene, 0 for A and 1 for B, and chooses that scene.
+    // It is an ordinary groove there, and undoSpec() puts back what it replaced.
+    SpecResult copyPassage(int passage, int scene);
+    // Selects A, B or Morph, as an edit a host can record. It does not choose the scenes
+    // over a piece.
+    void chooseScene(SceneSelect scene);
+    // What Export writes: the whole piece while it is chosen, and otherwise the scenes for the
+    // bars of the capture length, or one lane of them (-1 for all). Message thread only.
+    std::vector<uint8_t> renderExport(int laneFilter) const;
     // The piece last loaded, with its names, or none. Loading a groove leaves it here.
     const LoadedPiece& heldPiece() const { return heldPiece_; }
     const std::string& pieceLabel() const { return pieceLabel_; }
@@ -144,6 +153,8 @@ protected:
     // Gives every lane, macro and groove parameter its value in the selected scene.
     void publishActiveScene();
     void sceneReplaced(int scene);
+    // Names, labels and messages after a load or a copy has replaced the selected scene.
+    void grooveReplaced(SpecResult& result, const std::string& label);
     // v1: version + lane names.
     // v2: v1 + writable-param snapshot (pluginval save/restore round-trip). Bumped in M046 S01a.
     // v3: v2 + per-scene preset label strings (header label survives reload). Bumped in M051 S06.

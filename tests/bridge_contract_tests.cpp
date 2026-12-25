@@ -712,10 +712,11 @@ TEST(BridgeActionContract, AllSchemaActionsHaveCppHandler) {
     auto actionNames = schema["definitions"]["msgAction"]["properties"]["name"]["enum"];
 
     std::set<std::string> cppHandlers = {
-        "toggleStep",   "setEuclid",   "setCells",      "setFixedStep",   "setMicroTiming", "setEnvelope",
-        "selectScene",  "applyPreset", "exportRequest", "setAccent",      "chainAddEntry",  "chainRemoveEntry",
-        "resetNoteMap", "setNoteMap",  "setLaneName",   "setCaptureBars", "beginMidiDrag",  "fitMidi",
-        "revertImport", "loadSpec",    "undoSpec",      "choosePiece",    "setPieceStart",  "setPieceRepeat",
+        "toggleStep",     "setEuclid",        "setCells",      "setFixedStep",   "setMicroTiming",
+        "setEnvelope",    "selectScene",      "applyPreset",   "exportRequest",  "setAccent",
+        "chainAddEntry",  "chainRemoveEntry", "resetNoteMap",  "setNoteMap",     "setLaneName",
+        "setCaptureBars", "beginMidiDrag",    "fitMidi",       "revertImport",   "loadSpec",
+        "undoSpec",       "choosePiece",      "setPieceStart", "setPieceRepeat", "copyPassage",
     };
     std::set<std::string> webOnly = {"togglePlay"};
 

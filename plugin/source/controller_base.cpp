@@ -13,6 +13,7 @@
 #include "pluginterfaces/base/ustring.h"
 
 #include "plugids.h"
+#include "poly/offline_render.h"
 #include "poly/params_def.h"
 #include "poly/piece_json.h"
 #include "poly/scene.h"
@@ -123,10 +124,7 @@ void nameByNumber(LoadedPiece& held) {
 
 // A file's name without its ending, as the preview shows it. A project keeps labels of up
 // to 255 bytes, so a longer one is cut, never inside a character.
-std::string specLabel(const std::string& fileName) {
-    std::string label = fileName.substr(0, fileName.rfind('.'));
-    if (label.empty())
-        return "Groove spec";
+std::string cutLabel(std::string label) {
     if (label.size() > kMaxLabelBytes) {
         std::size_t end = kMaxLabelBytes;
         while (end > 0 && (static_cast<unsigned char>(label[end]) & 0xC0) == 0x80)
@@ -134,6 +132,11 @@ std::string specLabel(const std::string& fileName) {
         label.resize(end);
     }
     return label;
+}
+
+std::string specLabel(const std::string& fileName) {
+    const std::string label = fileName.substr(0, fileName.rfind('.'));
+    return label.empty() ? "Groove spec" : cutLabel(label);
 }
 
 } // namespace
@@ -727,7 +730,6 @@ void PolyControllerBase::sceneReplaced(int scene) {
 SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::string& fileName) {
     SpecResult result;
     followPlaysParameter();
-    const bool wasChosen = cachedState_.piece.chosen;
     result.outcome = loadSpecDocument(cachedState_, heldPiece_, specUndo_, document);
     if (!result.outcome.refusals.empty())
         return result;
@@ -738,8 +740,26 @@ SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::st
         pieceReplaced();
         return result;
     }
-    result.scene = specUndo_.scene;
+    grooveReplaced(result, specLabel(fileName));
+    return result;
+}
 
+SpecResult PolyControllerBase::copyPassage(int passage, int scene) {
+    SpecResult result;
+    followPlaysParameter();
+    const SceneSelect selected = cachedState_.select;
+    if (!poly::copyPassage(cachedState_, heldPiece_, specUndo_, passage, scene))
+        return result;
+    result.ok = true;
+    result.outcome.laneNames = heldPiece_.laneNames;
+    if (cachedState_.select != selected)
+        chooseScene(cachedState_.select);
+    grooveReplaced(result, cutLabel(pieceLabel_ + ": " + heldPiece_.passageNames[static_cast<std::size_t>(passage)]));
+    return result;
+}
+
+void PolyControllerBase::grooveReplaced(SpecResult& result, const std::string& label) {
+    result.scene = specUndo_.scene;
     specUndoNames_ = laneNames_;
     resetLaneNames();
     const auto lanes = static_cast<std::size_t>(activeScene().activeLaneCount);
@@ -752,11 +772,32 @@ SpecResult PolyControllerBase::loadSpec(std::string_view document, const std::st
     specNamesShown_ = true;
 
     specUndoLabel_ = presetLabel();
-    setPresetLabel(specLabel(fileName));
-    if (wasChosen)
+    setPresetLabel(label);
+    if (specUndo_.chosen)
         sendPieceSettings();
     sceneReplaced(result.scene);
-    return result;
+}
+
+void PolyControllerBase::chooseScene(SceneSelect scene) {
+    const double value = static_cast<double>(static_cast<uint8_t>(scene)) / 2.0;
+    cachedState_.select = scene;
+    beginEdit(ParamIDs::kSceneSelect);
+    setParamNormalized(ParamIDs::kSceneSelect, value);
+    performEdit(ParamIDs::kSceneSelect, value);
+    endEdit(ParamIDs::kSceneSelect);
+}
+
+std::vector<uint8_t> PolyControllerBase::renderExport(int laneFilter) const {
+    // The song's tempo and meter are those the plug-in last saw, and only the tempo mark
+    // depends on the tempo.
+    const auto* song = uiSnapshot_;
+    const double tempo = song ? song->tempoBpm.load(std::memory_order_relaxed) : 120.0;
+    if (playsPiece())
+        return renderPieceToSMF(*heldPiece_.piece, heldPiece_.laneNames, tempo);
+    const int bars = song ? song->captureBars.load(std::memory_order_relaxed) : 8;
+    const int numerator = song ? song->timeSigNumerator.load(std::memory_order_relaxed) : 4;
+    const int denominator = song ? song->timeSigDenominator.load(std::memory_order_relaxed) : 4;
+    return renderPatternToSMF(cachedState_, bars, tempo, numerator, denominator, laneFilter);
 }
 
 SpecResult PolyControllerBase::undoSpec() {
