@@ -11,16 +11,15 @@
     <div id="chrome">
       <span class="logo">POLY</span>
       <button id="play" aria-label="Play or stop"><svg width="12" height="12" viewBox="0 0 14 14"><path id="picon" d="M3 2 L12 7 L3 12 Z" fill="currentColor"/></svg></button>
-      <div class="tempo"><span id="tempoVal">126.0</span><small>BPM · <span id="timeSigVal">4/4</span></small></div>
+      <div class="tempo"><span id="tempoVal">—</span><small>BPM · <span id="timeSigVal">4/4</span></small></div>
       <div class="preset" id="presetTrigger">
-        <span class="label">Preset</span>
-        <button id="presetName" aria-haspopup="listbox" aria-expanded="false">—</button>
-        <span class="seed">seed <span id="seedVal">—</span>
+        <button id="presetName" title="Preset" aria-haspopup="listbox" aria-expanded="false">—</button>
+        <span class="seed">
+          <span class="seed-read"><span id="seedVal">—</span><small>seed <span id="seedHistPos" class="seed-pos" aria-live="polite"></span></small></span>
           <span class="seed-nav" role="group" aria-label="Seed controls">
             <button id="seedBack" aria-label="Previous seed in history" title="Previous seed">‹</button>
             <button id="seedDice" aria-label="Randomize seed" title="Randomize seed">⚄</button>
             <button id="seedFwd" aria-label="Next seed in history" title="Next seed">›</button>
-            <span id="seedHistPos" class="seed-pos" aria-live="polite"></span>
           </span>
         </span>
       </div>

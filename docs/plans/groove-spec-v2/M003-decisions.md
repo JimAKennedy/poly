@@ -46,3 +46,13 @@ owner's behalf. Append only.
   the keyboard for good, at "8 bars" in the header, so Repeat could not be reached. This was so before.
 - **Decision:** the preview picks a piece's samples by its lanes' names, as it does a groove's — **Why:**
   by note alone, a piece's kick was played by a cajon.
+
+## 2026-12-24 — the pause at the end of M003/S02
+
+- **The owner said**, with a picture of the plugin in Cubase: the top of the screen is untidy, and is to be
+  tidied before going on.
+- **Decision:** the header stays one row where it fits and takes a second where it does not —
+  **Why:** the lanes keep their height in the plugin, and a wider font, as on Windows, cannot push one
+  control over another.
+- **Decision:** the plugin's frames carry the song's tempo — **Why:** the same picture showed 0.0 BPM.
+  The state message always said 0.

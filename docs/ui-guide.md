@@ -62,7 +62,7 @@ The plugin window is 600 x 870 pixels, laid out top to bottom:
 
 ### Header
 
-Displays the plugin name **POLY** (blue), a **preset selector dropdown**, and the version number **1.0.0** (gray).
+From left to right: the play button, the song's tempo and time signature, the **preset selector**, the seed, then what plays (**A**, **B**, **Morph**, **Piece**), what sets it up (**Chain**, **Note Map**, **Load**), what gets it out (capture and **Export**), and the bars until all the lanes align. In a plugin the play button is dimmed: the DAW starts and stops the song. When the window is too narrow for one row, the header takes two.
 
 **Preset selector:** Click the dropdown in the center of the header bar. The menu offers:
 

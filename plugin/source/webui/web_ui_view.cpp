@@ -1102,6 +1102,11 @@ void WebUIView::pushFrame() {
                   t8, playing ? "true" : "false", convLeft, tsNum, tsDen, capState, capBars, capProg);
     js += buf;
 
+    // The song's tempo. The state message cannot carry it: it is sent only when an edit is made.
+    const double tempo = snap ? snap->tempoBpm.load(std::memory_order_relaxed) : 0.0;
+    std::snprintf(buf, sizeof(buf), ",\"tempo\":%.2f", std::isfinite(tempo) ? std::clamp(tempo, 0.0, 9999.0) : 0.0);
+    js += buf;
+
     const auto& gs = controller_->activeScene();
     js += ",\"lanes\":[";
     for (int i = 0; i < gs.activeLaneCount; ++i) {

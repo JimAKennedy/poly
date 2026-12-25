@@ -1817,10 +1817,15 @@ const SUBS = [1, 2, 4, 8, 16];
   }
 
   /* ================= state + frame wiring ================= */
+  // The browser's state knows the tempo. The plugin's says 0, and its frames carry the song's.
+  function showTempo(bpm) {
+    if (bpm > 0) document.getElementById('tempoVal').textContent = bpm.toFixed(1);
+  }
   function renderChrome() {
-    document.getElementById('presetName').textContent = S.preset;
+    presetBtn.textContent = S.preset;
+    presetBtn.title = `Preset: ${S.preset}`; // a long name is cut off
     document.getElementById('seedVal').textContent = S.seed;
-    document.getElementById('tempoVal').textContent = S.tempo.toFixed(1);
+    showTempo(S.tempo);
     const inPiece = playsPiece();
     for (const [id, scene] of [['scA', 'A'], ['scB', 'B'], ['scM', 'Morph']])
       document.getElementById(id).classList.toggle('on', !inPiece && S.scene === scene);
@@ -2115,6 +2120,7 @@ const SUBS = [1, 2, 4, 8, 16];
     document.getElementById('picon').setAttribute('d',
       frame.playing ? 'M2.5 2 H5.5 V12 H2.5 Z M8.5 2 H11.5 V12 H8.5 Z' : 'M3 2 L12 7 L3 12 Z');
     document.querySelector('#conv b').textContent = Math.ceil(frame.convLeft / 12);
+    showTempo(frame.tempo);
     // M051 S02: reflect host time signature next to BPM. tsNum/tsDen absent
     // on legacy hosts or older plugin builds — fall back to 4/4 silently.
     if (typeof frame.tsNum === 'number' && typeof frame.tsDen === 'number') {

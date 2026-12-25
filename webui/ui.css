@@ -13,7 +13,7 @@
     width: min(1160px, 100%); height: min(760px, 92vh); background: var(--ground);
     border: 1px solid rgba(240,234,223,.14); border-radius: 12px;
     box-shadow: 0 30px 80px rgba(0,0,0,.65);
-    display: grid; grid-template-rows: 54px 1fr; overflow: hidden; position: relative;
+    display: grid; grid-template-rows: auto 1fr; overflow: hidden; position: relative;
   }
 
   /* Embedded in the DAW plugin iframe: fill the whole viewport with no
@@ -25,23 +25,26 @@
   }
 
   /* ---- chrome ---- */
-  #chrome { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); z-index: 5; }
+  /* One row where it fits, which it does at the plugin's 1160 with macOS's font. A wider font, as on
+     Windows, or a narrower window gets a second row: nothing may lie over anything else. */
+  #chrome { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-height: 54px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); z-index: 5; }
   #chrome > * { flex-shrink: 0; }
   #chrome .logo { font-weight: 600; letter-spacing: .40em; font-size: 13px; }
   #play { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(232,163,61,.5); background: rgba(232,163,61,.10); display: grid; place-items: center; color: var(--accent); flex: none; }
   #play:hover { background: rgba(232,163,61,.2); }
   #chrome .tempo { font-variant-numeric: tabular-nums; font-size: 17px; }
   #chrome .tempo small { display: block; font-size: 8px; letter-spacing: .2em; color: var(--dim); }
-  #chrome .preset { font-size: 12px; color: var(--dim); letter-spacing: .06em; display: flex; align-items: center; gap: 6px; position: relative; min-width: 0; flex: 0 1 auto; }
-  #chrome .preset .label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; flex-shrink: 0; }
-  #chrome .preset .seed { font-size: 10px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+  /* The name takes the room that is left over, and the header is laid out as if it took the least. */
+  #chrome .preset { font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 12px; position: relative; min-width: 0; flex: 1 0 auto; }
+  #chrome .preset .seed { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
+  #chrome .seed-read { font-size: 12px; line-height: 1.3; color: var(--text); font-variant-numeric: tabular-nums; min-width: 46px; }
+  #chrome .seed-read small { display: block; font-size: 8px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
   #chrome .preset .seed-nav { display: inline-flex; align-items: center; gap: 2px; }
   #chrome .preset .seed-nav button { border: 1px solid var(--line); background: transparent; color: var(--dim); border-radius: 4px; padding: 0 4px; min-width: 16px; height: 16px; line-height: 14px; font-size: 11px; cursor: pointer; font-family: inherit; }
   #chrome .preset .seed-nav button:hover:not(:disabled) { color: var(--text); border-color: rgba(240,234,223,.32); }
   #chrome .preset .seed-nav button:disabled { opacity: .3; cursor: default; }
   #chrome .preset .seed-nav button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
-  #chrome .preset .seed-pos { font-size: 9px; color: var(--dim); font-variant-numeric: tabular-nums; min-width: 20px; }
-  #presetName { background: rgba(240,234,223,.06); border: 1px solid rgba(240,234,223,.12); border-radius: 5px; padding: 4px 22px 4px 10px; color: var(--text); font-weight: 500; font-size: 12px; letter-spacing: .04em; cursor: pointer; position: relative; flex: 0 1 240px; min-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #presetName { background: rgba(240,234,223,.06); border: 1px solid rgba(240,234,223,.12); border-radius: 5px; padding: 4px 22px 4px 10px; color: var(--text); font-weight: 500; font-size: 12px; letter-spacing: .04em; cursor: pointer; position: relative; flex: 1 1 140px; width: 140px; min-width: 140px; max-width: 240px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #presetName::after { content: '▾'; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--dim); pointer-events: none; }
   #presetName:hover { background: rgba(240,234,223,.10); border-color: rgba(240,234,223,.20); }
   #presetName[aria-expanded="true"] { border-color: var(--accent); }
@@ -79,15 +82,17 @@
   /* FR01: unconditional. The cluster was Cloth-only until M001/S01; the
      capability was never Cloth-bound (VST3 params 600/601), only the chips. */
   #capCtl { display: flex; align-items: center; gap: 4px; }
+  #chrome .chip { padding: 4px 7px; letter-spacing: .1em; }
   #capBars.locked { opacity: .4; pointer-events: none; }        /* window frozen — kCaptureLength no longer editable */
   #armBtn.on { color: var(--ground); background: var(--accent); border-color: var(--accent); }  /* armed/capturing/complete -> Reset */
   #exportBtn { opacity: .45; }                                  /* dim in idle/armed/capturing */
   #exportBtn.capReady { opacity: 1; cursor: grab; }             /* active only in `complete`; G06 drag-to-DAW */
   #exportBtn.dragging { cursor: grabbing; }                     /* M053 S03d: native drag-source window open */
-  #chrome .right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  #conv { text-align: right; font-variant-numeric: tabular-nums; }
+  #chrome .right { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 4px; min-width: 0; flex-shrink: 1; }
+  #chainBtn, #capCtl, #conv { margin-left: 8px; }   /* what plays | what sets it up | what gets it out */
+  #conv { text-align: right; line-height: 1.3; font-variant-numeric: tabular-nums; }
   #conv b { font-size: 17px; color: var(--accent); font-weight: 400; }
-  #conv span { display: block; font-size: 8px; letter-spacing: .2em; color: var(--dim); text-transform: uppercase; }
+  #conv span { display: block; font-size: 8px; letter-spacing: .12em; white-space: nowrap; color: var(--dim); text-transform: uppercase; }
 
   .mode { grid-area: 2 / 1; opacity: 0; pointer-events: none; transition: opacity .2s; min-height: 0; }
   .mode.on { opacity: 1; pointer-events: auto; }
@@ -117,8 +122,6 @@
     #desk { grid-template-columns: repeat(5, minmax(150px, 1fr)) 156px; overflow-x: auto; overflow-y: hidden; }
   }
   @media (max-width: 620px) {
-    #chrome { flex-wrap: wrap; row-gap: 6px; padding: 6px 12px; height: auto; }
-    #win { grid-template-rows: auto 1fr; height: min(760px, 92vh); }
     #desk { grid-template-columns: repeat(5, minmax(140px, 1fr)) 148px; }
   }
   /* ---- PIECE (groove-spec-v2 M003/S02) ---- */

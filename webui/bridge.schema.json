@@ -147,6 +147,7 @@
         "t8":       { "type": "number", "minimum": 0 },
         "playing":  { "type": "boolean" },
         "convLeft": { "type": "integer", "minimum": 0 },
+        "tempo":    { "type": "number", "minimum": 0 },
         "lanes":    { "type": "array", "items": { "$ref": "#/definitions/frameLane" } },
         "piece":    { "$ref": "#/definitions/piecePosition" }
       },
