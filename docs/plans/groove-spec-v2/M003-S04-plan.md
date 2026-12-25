@@ -10,18 +10,18 @@ piece is saved with the project*, *A piece can be followed*, *A chosen start*
 
 - [x] 1. The example, and the Cubase test ready to run
 - [x] 2. The guide, the README and the changelog
-- [ ] 3. Two runs in Cubase, and what the language needs
+- [x] 3. Two runs in Cubase, and what the language needs
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] A piece loaded in Cubase plays the same after save and reopen, and from the middle, shown by
+- [x] A piece loaded in Cubase plays the same after save and reopen, and from the middle, shown by
       a named nightly run
-- [ ] The guide says how to load and follow a piece, what Poly's limits are, and how it differs from
+- [x] The guide says how to load and follow a piece, what Poly's limits are, and how it differs from
       the scene chain
-- [ ] The changelog and README say that Poly plays pieces
-- [ ] The evidence says whether version 2 of the language needs changing
+- [x] The changelog and README say that Poly plays pieces
+- [x] The evidence says whether version 2 of the language needs changing
 
 ## Validation
 

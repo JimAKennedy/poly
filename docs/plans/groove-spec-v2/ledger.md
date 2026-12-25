@@ -233,22 +233,22 @@ the same piece.
 **Plan:** M003-S04-plan.md
 **Validation:** format, unit, cubase-harness, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M003-S04.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A piece loaded in Cubase plays the same after save and reopen, and from the middle, shown by
+- [x] A piece loaded in Cubase plays the same after save and reopen, and from the middle, shown by
       a named nightly run
-- [ ] The guide says how to load and follow a piece, what Poly's limits are, and how it differs from
+- [x] The guide says how to load and follow a piece, what Poly's limits are, and how it differs from
       the scene chain
-- [ ] The changelog and README say that Poly plays pieces
-- [ ] The evidence says whether version 2 of the language needs changing
+- [x] The changelog and README say that Poly plays pieces
+- [x] The evidence says whether version 2 of the language needs changing
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV28 | Nothing shows that a DAW project keeps a piece, or that locating into one works | Vision: What success looks like | `coverage` | `tests/cubase/e2e/` | A Cubase test saves, reopens and locates; the evidence names the nightly run | `open` |
-| GV29 | A person cannot learn from Poly's documents that it plays arrangements | Vision: Who it is for | `docs` | `site/src/content/docs/`, `docs/ui-guide.md`, `docs/cubase-workflow.md`, `README.md`, `CHANGELOG.md` | `doc-conformance` passes, and the guide's example is a document a test loads | `open` |
-| GV30 | groove-spec's next milestone waits until Poly performs version 2 | Vision: Sequencing | `docs` | `evidence/M003-S04.md` | The evidence says so. The owner lifts the hold in groove-spec's own repository | `open` |
+| GV28 | Nothing shows that a DAW project keeps a piece, or that locating into one works | Vision: What success looks like | `coverage` | `tests/cubase/e2e/` | A Cubase test saves, reopens and locates; the evidence names the nightly run | `done` |
+| GV29 | A person cannot learn from Poly's documents that it plays arrangements | Vision: Who it is for | `docs` | `site/src/content/docs/`, `docs/ui-guide.md`, `docs/cubase-workflow.md`, `README.md`, `CHANGELOG.md` | `doc-conformance` passes, and the guide's example is a document a test loads | `done` |
+| GV30 | groove-spec's next milestone waits until Poly performs version 2 | Vision: Sequencing | `docs` | `evidence/M003-S04.md` | The evidence says so. The owner lifts the hold in groove-spec's own repository | `done` |
 
 ## Sequencing
 

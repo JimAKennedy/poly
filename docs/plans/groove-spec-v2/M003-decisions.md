@@ -79,3 +79,5 @@ owner's behalf. Append only.
 - **Decision:** after the first Cubase run, the piece starts there at bar 5 and not at bar 2 — **Why:** the
   fixture's right locator turned out to be at bar 9, not at bar 5 as planned. From bar 5, bar 9 lies in
   the second entry again.
+- **Q:** May a third Cubase nightly run start on this branch, with no deliberate error, and issue #434 be
+  closed if it passes? — **A:** Yes. The first of the two runs allowed had found the wrong bar.
