@@ -550,6 +550,10 @@ and how often the piece has started again. It uses the arithmetic of `renderPiec
 every note to it. `pieceToJson()` and `piecePositionToJson()` (`poly/piece_json.h`) put the piece and
 the position into words for the page. Both hosts use them, so a piece looks the same in both.
 
+`copyPassage()` (`poly/groove_spec.h`) puts a passage in a scene, where it is a groove like any other.
+`renderPieceToSMF()` (`poly/offline_render.h`) writes a piece as a MIDI file through `renderPiece()`. It
+starts at the first entry, is not held to `kMaxRenderBars`, and ends where the piece ends.
+
 ## Enum Reference
 
 ### Role (Lane Semantics)

@@ -507,42 +507,60 @@ std::string kicksThenRest(int kicks, int rest) {
 
 } // namespace
 
+// The final piece of groove-spec's README, and one with a passage that is cut off.
 TEST(PieceExport, WritesEveryEntryOnceWithItsLanesNames) {
-    const auto loaded = pieceOf(R"({"schemaVersion":2,
+    const std::string readme = R"({"schemaVersion": 2,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "hat": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+     {"play": {"lane": "hat", "pattern": {"residue": [2, [0]]},
+               "accent": [{"meter": "bar"}, {"meter": "half"}]}}]},
+   "B": {"statements": [
+     {"play": {"lane": "hat", "pattern": {"residue": [4, [2]]}}}]}},
+ "arrangement": [
+   {"passage": "A", "bars": 8},
+   {"passage": "B", "bars": 12},
+   {"passage": "A", "bars": 4}]})";
+    const std::string cutOff = R"({"schemaVersion":2,
  "ensemble":{"lanes":{"kick":{"pulse":"1/16"},"hat":{"pulse":"1/8"},"unused":{"pulse":"1/8"}}},
  "passages":{
    "A":{"statements":[{"play":{"lane":"kick","pattern":{"euclid":[4,16]},"accent":{"residue":[16,[0]]}}},
                       {"play":{"lane":"hat","pattern":{"euclid":[8,8]}}}]},
    "B":{"statements":[{"play":{"lane":"kick","pattern":{"euclid":[5,14]}}}]}},
  "arrangement":[{"passage":"A","pulses":32,"of":"kick"},{"passage":"B","pulses":14,"of":"kick"},
-                {"passage":"A","pulses":24,"of":"kick"}]})");
-    ASSERT_TRUE(loaded.piece);
+                {"passage":"A","pulses":24,"of":"kick"}]})";
+    for (const auto& [document, sixteenths] : {std::pair{readme, 384u}, {cutOff, 70u}}) {
+        const auto loaded = pieceOf(document);
+        ASSERT_TRUE(loaded.piece);
 
-    // What is heard, in blocks of another length than the export's.
-    std::vector<FileNote> heard[2];
-    NoteEventBuffer block;
-    TransportContext tc{};
-    tc.playing = true;
-    for (double at = 0.0; at < loaded.piece->lengthPpq; at += 0.37) {
-        tc.ppqStart = at;
-        tc.ppqEnd = at + 0.37;
-        renderPiece(tc, *loaded.piece, {}, block);
-        for (size_t i = 0; i < block.count; ++i) {
-            const auto& note = block.events[i];
-            heard[note.laneIndex].emplace_back(static_cast<uint32_t>(std::lround(note.ppqPosition * 480.0)), note.pitch,
-                                               static_cast<int>(std::lround(note.velocity * 127.0f)));
+        // What is heard, in blocks of another length than the export's.
+        std::vector<FileNote> heard[2];
+        NoteEventBuffer block;
+        TransportContext tc{};
+        tc.playing = true;
+        for (double at = 0.0; at < loaded.piece->lengthPpq; at += 0.37) {
+            tc.ppqStart = at;
+            tc.ppqEnd = at + 0.37;
+            renderPiece(tc, *loaded.piece, {}, block);
+            for (size_t i = 0; i < block.count; ++i) {
+                const auto& note = block.events[i];
+                heard[note.laneIndex].emplace_back(static_cast<uint32_t>(std::lround(note.ppqPosition * 480.0)),
+                                                   note.pitch, static_cast<int>(std::lround(note.velocity * 127.0f)));
+            }
         }
-    }
-    const auto smf = renderPieceToSMF(*loaded.piece, loaded.laneNames, 97.5);
-    EXPECT_EQ(extractTempoMeta(smf), 615385u);
-    const auto tracks = readTracks(smf);
-    ASSERT_EQ(tracks.size(), 3u) << "the tempo, and the two lanes that play";
-    EXPECT_EQ(tracks[0].endTick, 70u * 120u);
-    for (size_t lane = 0; lane < 2; ++lane) {
-        std::sort(heard[lane].begin(), heard[lane].end());
-        EXPECT_EQ(tracks[lane + 1].name, loaded.laneNames[lane]);
-        EXPECT_GT(heard[lane].size(), 10u);
-        EXPECT_EQ(tracks[lane + 1].on, heard[lane]);
+        const auto smf = renderPieceToSMF(*loaded.piece, loaded.laneNames, 97.5);
+        EXPECT_EQ(extractTempoMeta(smf), 615385u);
+        const auto tracks = readTracks(smf);
+        ASSERT_EQ(tracks.size(), 3u) << "the tempo, and the two lanes that play";
+        EXPECT_EQ(tracks[0].endTick, sixteenths * 120u);
+        for (size_t lane = 0; lane < 2; ++lane) {
+            std::sort(heard[lane].begin(), heard[lane].end());
+            EXPECT_EQ(tracks[lane + 1].name, loaded.laneNames[lane]);
+            EXPECT_GT(heard[lane].size(), 10u);
+            EXPECT_EQ(tracks[lane + 1].on, heard[lane]);
+        }
     }
 }
 

@@ -94,6 +94,10 @@ on nothing before it. `PiecePlayback` says where the piece starts and whether it
 Both stay as they are when another piece is loaded, so that a person can change a file and load it
 again. A project keeps the piece, these settings, and whether the piece or the scenes were chosen.
 
+`copyPassage()` makes a passage an ordinary groove in scene A or B, which `undoSpecDocument()` can undo.
+`renderPieceToSMF()` in `engine/include/poly/offline_render.h` writes the whole piece once as a MIDI file.
+The file has a tempo and no time signatures, as the export of a scene has.
+
 Of the 31 groove-spec cases with an arrangement, 23 render exactly. Three are longer than Poly
 plays, and five use a pulse it does not have.
 

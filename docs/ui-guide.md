@@ -86,7 +86,11 @@ A groove spec can hold several passages and the order to play them in. Load one,
 
 Lengths are in bars of the passage's own meter, or in beats if it has none.
 
-A piece plays exactly as it was written, so nothing in it can be changed here. To change it, edit the file and load it again: the start and Repeat stay as they were. The preset, seed, morph and chain controls change only scenes, and are hidden. **Export** still exports the selected scene.
+A piece plays exactly as it was written, so nothing in it can be changed here. To change the piece, edit the file and load it again: the start and Repeat stay as they were. The preset, seed, morph and chain controls change only scenes, and are hidden.
+
+**Copy to A** and **Copy to B** make the passage that is shown an ordinary groove in that scene, and show it there. Every step can then be edited, and the piece stays as it was. The scene's old groove is replaced; **Go back** in the panel restores it.
+
+**Export**, in the plugin, writes the whole piece once while **Piece** is chosen: every passage in order, as long as the piece is, with a track for each lane. Where the piece starts in your song and Repeat make no difference to the file. While a scene is chosen, Export writes that scene for the number of bars in the header.
 
 **A**, **B** and **Morph** bring the scenes back as they were, and **Piece** returns to the piece. The project keeps both.
 

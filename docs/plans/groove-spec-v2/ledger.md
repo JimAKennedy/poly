@@ -212,20 +212,20 @@ the same piece.
 **Plan:** M003-S03-plan.md
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S03.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A person copies a passage to scene A or B, and edits and hears it there, with the piece
+- [x] A person copies a passage to scene A or B, and edits and hears it there, with the piece
       unchanged
-- [ ] Exporting with a piece chosen writes the whole piece once, at its own length
-- [ ] Exporting with the scenes chosen writes what it wrote before
+- [x] Exporting with a piece chosen writes the whole piece once, at its own length
+- [x] Exporting with the scenes chosen writes what it wrote before
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV25 | A passage cannot be edited, so there has to be a way to take one out | groove-spec-arrangements: Copying a passage to a scene | `capability` | `engine/src/`, `webui/ui.js`, `webui/wasm-host.js`, `plugin/source/webui/` | Tests copy each passage to each scene, compare rendered notes, edit one, and render the piece again | `open` |
-| GV26 | A copied passage and a loaded groove have to be editable, and a piece not | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test edits a copied passage and hears the change | `open` |
-| GV27 | MIDI export renders one scene, for at most 256 bars | groove-spec-arrangements: Exporting a piece | `capability` | `engine/src/offline_render.cpp`, `engine/include/poly/offline_render.h`, `plugin/source/webui/web_ui_view.cpp` | A test exports the README's piece and compares the file's notes with the rendered ones, and a piece longer than 256 bars is complete | `open` |
+| GV25 | A passage cannot be edited, so there has to be a way to take one out | groove-spec-arrangements: Copying a passage to a scene | `capability` | `engine/src/`, `webui/ui.js`, `webui/wasm-host.js`, `plugin/source/webui/` | Tests copy each passage to each scene, compare rendered notes, edit one, and render the piece again | `done` |
+| GV26 | A copied passage and a loaded groove have to be editable, and a piece not | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test edits a copied passage and hears the change | `done` |
+| GV27 | MIDI export renders one scene, for at most 256 bars | groove-spec-arrangements: Exporting a piece | `capability` | `engine/src/offline_render.cpp`, `engine/include/poly/offline_render.h`, `plugin/source/webui/web_ui_view.cpp` | A test exports the README's piece and compares the file's notes with the rendered ones, and a piece longer than 256 bars is complete | `done` |
 
 ### Slice M003/S04 — Cubase keeps it, and the guide explains it
 

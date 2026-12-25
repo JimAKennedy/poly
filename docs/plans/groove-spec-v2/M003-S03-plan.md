@@ -12,16 +12,16 @@
 - [x] 1. The engine copies a passage, and writes a piece as MIDI
 - [x] 2. The plugin does both
 - [x] 3. The page offers both, and the browser's host copies
-- [ ] 4. It is looked at, broken on purpose and documented
+- [x] 4. It is looked at, broken on purpose and documented
 
 ## Definition of Done
 
 Copied verbatim from the slice:
 
-- [ ] A person copies a passage to scene A or B, and edits and hears it there, with the piece
+- [x] A person copies a passage to scene A or B, and edits and hears it there, with the piece
       unchanged
-- [ ] Exporting with a piece chosen writes the whole piece once, at its own length
-- [ ] Exporting with the scenes chosen writes what it wrote before
+- [x] Exporting with a piece chosen writes the whole piece once, at its own length
+- [x] Exporting with the scenes chosen writes what it wrote before
 
 ## Validation
 
