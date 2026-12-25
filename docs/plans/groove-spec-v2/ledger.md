@@ -230,9 +230,10 @@ the same piece.
 ### Slice M003/S04 — Cubase keeps it, and the guide explains it
 
 **Depends:** M003/S02
+**Plan:** M003-S04-plan.md
 **Validation:** format, unit, cubase-harness, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M003-S04.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

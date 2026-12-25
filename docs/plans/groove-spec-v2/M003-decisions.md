@@ -68,3 +68,11 @@ owner's behalf. Append only.
 - **Decision:** the message after a load or a copy lies at the bottom of the window, also beside the
   scenes — **Why:** at the top it hid the lanes' names and the buttons that open them, just when it says
   that the passage can be edited.
+
+## 2026-12-24 — planning M003/S04
+
+- **Decision:** Cubase jumps to its right locator, by one new command of the test's remote — **Why:** the
+  remote could only go to the left locator, where the song starts. The right one lies inside the second
+  entry.
+- **Decision:** the piece starts at bar 2 there, with Repeat on — **Why:** the project then has to keep
+  settings that are not the defaults.
