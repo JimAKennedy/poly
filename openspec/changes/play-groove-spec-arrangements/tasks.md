@@ -15,7 +15,7 @@ work. A box is ticked only when a milestone ships.
 
 ## 3. A person loads and follows a piece
 
-- [ ] 3.1 M003/S01 The plugin and the browser's engine hold and play a piece
-- [ ] 3.2 M003/S02 A person loads a piece and follows it
-- [ ] 3.3 M003/S03 A passage goes to a scene, and a piece goes to MIDI
-- [ ] 3.4 M003/S04 Cubase keeps it, and the guide explains it
+- [x] 3.1 M003/S01 The plugin and the browser's engine hold and play a piece
+- [x] 3.2 M003/S02 A person loads a piece and follows it
+- [x] 3.3 M003/S03 A passage goes to a scene, and a piece goes to MIDI
+- [x] 3.4 M003/S04 Cubase keeps it, and the guide explains it

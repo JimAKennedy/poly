@@ -148,7 +148,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 and finds it there when they reopen the project.
 
 **Branch:** milestone/M003-load-and-follow-pieces
-**Status:** in-progress
+**Status:** done
 **Demo:** Load the README's piece in Cubase, watch it move from A to B, save, reopen, and hear
 the same piece.
 
