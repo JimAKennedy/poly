@@ -185,7 +185,7 @@
           "setEnvelope", "selectScene", "applyPreset", "togglePlay", "exportRequest",
           "chainAddEntry", "chainRemoveEntry", "resetNoteMap", "setNoteMap", "setAccent",
           "setCaptureBars", "beginMidiDrag", "fitMidi", "revertImport", "loadSpec", "undoSpec",
-          "choosePiece", "setPieceStart", "setPieceRepeat"
+          "choosePiece", "setPieceStart", "setPieceRepeat", "copyPassage"
         ] },
         "payload": { "type": "object" }
       },
@@ -293,11 +293,11 @@
       "additionalProperties": false
     },
     "specResult": {
-      "description": "groove-spec M003: what `loadSpec` or `undoSpec` came to; the detail of the `polySpecResult` window event. `scene` is empty when nothing changed, and when `piece` says that it was the piece. `line` and `column` count from 1, and are 0 when a refusal has no place in the file.",
+      "description": "groove-spec M003: what `loadSpec`, `undoSpec` or `copyPassage` came to; `name` is the file, or the passage that was copied; the detail of the `polySpecResult` window event. `scene` is empty when nothing changed, and when `piece` says that it was the piece. `line` and `column` count from 1, and are 0 when a refusal has no place in the file.",
       "type": "object",
       "properties": {
         "ok":        { "type": "boolean" },
-        "action":    { "enum": ["load", "undo"] },
+        "action":    { "enum": ["load", "undo", "copy"] },
         "name":      { "type": "string" },
         "scene":     { "enum": ["A", "B", ""] },
         "piece":     { "type": "boolean" },
@@ -508,6 +508,16 @@
       "type": "object",
       "properties": { "on": { "type": "boolean" } },
       "required": ["on"],
+      "additionalProperties": false
+    },
+    "payloadCopyPassage": {
+      "description": "groove-spec-v2 M003: copy a passage of the piece, by its place in `piece.passages`, to a scene, and choose that scene. The host answers with a `polySpecResult` window event. A passage there is not is ignored.",
+      "type": "object",
+      "properties": {
+        "passage": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "scene":   { "type": "string", "enum": ["A", "B"] }
+      },
+      "required": ["passage", "scene"],
       "additionalProperties": false
     },
     "payloadEmpty": {

@@ -55,6 +55,9 @@
  *   //                                    'selectScene' goes back to them)
  *   //   'setPieceStart'   {bar}           (the bar of the song it starts at, from 1)
  *   //   'setPieceRepeat'  {on}            (start it again at its end)
+ *   //   'copyPassage'     {passage, scene: 'A'|'B'}  (make a passage that scene, and
+ *   //                                    choose it. Answers as loadSpec does, and
+ *   //                                    undoSpec puts back what it replaced)
  *   //   'setCells'        {lane, cells: number[] | null}
  *   //   'setLaneName'     {lane, name}    (1..15 chars; empty/oversized dropped)
  *   //   'setFixedStep'    {lane, step, on}

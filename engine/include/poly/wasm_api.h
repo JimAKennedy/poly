@@ -159,6 +159,9 @@ POLY_EXPORT int poly_piece_chosen(PolyContext ctx);
 POLY_EXPORT void poly_choose_piece(PolyContext ctx, int chosen);
 POLY_EXPORT void poly_set_piece_playback(PolyContext ctx, int startBar, double barPpq, int repeat);
 POLY_EXPORT void poly_copy_piece(PolyContext dst, PolyContext src);
+// Copies a passage of the piece to a scene, 0 for A and 1 for B, and selects it. Returns 0,
+// and changes nothing, if there is no such passage. poly_undo_spec() goes back.
+POLY_EXPORT int poly_copy_passage(PolyContext ctx, int passage, int scene);
 // What the page shows of it, as the plugin's page is told: pieceToJson() without a label,
 // and piecePositionToJson() at a song position in quarter notes. The text is valid until the
 // next call of either.

@@ -65,3 +65,6 @@ owner's behalf. Append only.
   scene as it is — **Why:** the same as after a loaded groove, and the piece is what plays then.
 - **Decision:** the exported file ends where the piece ends, silence included — **Why:** "at its own
   length"; a DAW would otherwise make the clip shorter than the piece.
+- **Decision:** the message after a load or a copy lies at the bottom of the window, also beside the
+  scenes — **Why:** at the top it hid the lanes' names and the buttons that open them, just when it says
+  that the passage can be edited.

@@ -2,7 +2,7 @@
 /**
  * The view of a piece (groove-spec-v2 M003/S02): where it starts, its passages in order, and
  * the lanes of the one shown. It stands in place of the lanes while a piece plays. Nothing
- * here edits a passage, so its steps are pictures and not buttons.
+ * here edits a passage, so its steps are pictures and not buttons; a copy in a scene can be.
  *
  * It draws what the host says (state.piece, state.pieceStart and frame.piece; see
  * bridge.schema.json) and works out no positions in the song itself. Names come from a
@@ -65,6 +65,9 @@
       if (e.key === 'Escape') startBox.value = start.bar;
     });
     repeatBtn.addEventListener('click', () => host.action('setPieceRepeat', { on: !start.repeat }));
+    for (const button of section.querySelectorAll('[data-copy]'))
+      button.addEventListener('click', () =>
+        host.action('copyPassage', { passage: piece.entries[shown].passage, scene: button.dataset.copy }));
     // The page plays and stops on Space. Here Space belongs to the button that has the focus.
     section.addEventListener('keydown', (e) => { if (e.code === 'Space') e.stopPropagation(); });
 

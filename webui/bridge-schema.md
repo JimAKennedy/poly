@@ -56,6 +56,7 @@ param IDs.
 | `choosePiece` | `payloadEmpty` | — | Empty payload for: togglePlay, exportRequest, chainAddEntry, resetNoteMap, beginMidiDrag, undoSpec, choosePiece |
 | `setPieceStart` | `payloadSetPieceStart` | `bar` | groove-spec-v2 M003: the bar of the song the piece starts at. The host fixes its place with the time signature of the moment. |
 | `setPieceRepeat` | `payloadSetPieceRepeat` | `on` | groove-spec-v2 M003: start the piece again at its end. |
+| `copyPassage` | `payloadCopyPassage` | `passage`, `scene` | groove-spec-v2 M003: copy a passage of the piece, by its place in `piece.passages`, to a scene, and choose that scene. The host answers with a `polySpecResult` window event. A passage there is not is ignored. |
 <!-- END GENERATED: actions -->
 
 ## C++ → JS
@@ -75,7 +76,7 @@ param IDs.
 |---|---|---|---|
 | `msgReady` | JS → C++ | `type`: `"ready"`<br>`v`: integer | `type`, `v` |
 | `msgEdit` | JS → C++ | `type`: `"edit"`<br>`v`: integer<br>`paramId`: string<br>`value`: number<br>`gesture`: `begin`\|`perform`\|`end` | `type`, `v`, `paramId`, `value`, `gesture` |
-| `msgAction` | JS → C++ | `type`: `"action"`<br>`v`: integer<br>`name`: `toggleStep`\|`setEuclid`\|`setCells`\|`setLaneName`\|`setFixedStep`\|`setMicroTiming`\|`setEnvelope`\|`selectScene`\|`applyPreset`\|`togglePlay`\|`exportRequest`\|`chainAddEntry`\|`chainRemoveEntry`\|`resetNoteMap`\|`setNoteMap`\|`setAccent`\|`setCaptureBars`\|`beginMidiDrag`\|`fitMidi`\|`revertImport`\|`loadSpec`\|`undoSpec`\|`choosePiece`\|`setPieceStart`\|`setPieceRepeat`<br>`payload`: object | `type`, `v`, `name`, `payload` |
+| `msgAction` | JS → C++ | `type`: `"action"`<br>`v`: integer<br>`name`: `toggleStep`\|`setEuclid`\|`setCells`\|`setLaneName`\|`setFixedStep`\|`setMicroTiming`\|`setEnvelope`\|`selectScene`\|`applyPreset`\|`togglePlay`\|`exportRequest`\|`chainAddEntry`\|`chainRemoveEntry`\|`resetNoteMap`\|`setNoteMap`\|`setAccent`\|`setCaptureBars`\|`beginMidiDrag`\|`fitMidi`\|`revertImport`\|`loadSpec`\|`undoSpec`\|`choosePiece`\|`setPieceStart`\|`setPieceRepeat`\|`copyPassage`<br>`payload`: object | `type`, `v`, `name`, `payload` |
 | `msgState` | C++ → JS | `type`: `"state"`<br>`state`: `state` | `type`, `state` |
 | `msgFrame` | C++ → JS | `type`: `"frame"`<br>`frame`: `frame` | `type`, `frame` |
 | `msgSpecResult` | C++ → JS | `type`: `"specResult"`<br>`result`: `specResult` | `type`, `result` |

@@ -311,7 +311,6 @@
        so Export works regardless of DAW transport or capture state. */
   if (host.capabilities && host.capabilities.canExport) {
     const btn = document.getElementById('exportBtn');
-    btn.title = 'Save the current pattern as a .mid file, or drag it straight into your DAW';
     btn.addEventListener('click', () => {
       host.action('exportSaveAs', {});
       btn.classList.add('on');
@@ -779,7 +778,7 @@
     }
   }
 
-  // What the last file came to. The text can come from the file, so it is only ever set
+  // What the last file, or copy of a passage, came to. The text can come from the file, so it is only ever set
   // as text. `specOffer` is the scene Go back would restore, 'piece', or null; it lasts until
   // the panel is closed, another spec loads, or a preset replaces that scene.
   const specPanel = document.getElementById('specPanel');
@@ -789,7 +788,6 @@
 
   function showSpecPanel(headline, lines, refused) {
     specPanel.hidden = false;
-    specPanel.style.top = `${document.getElementById('chrome').offsetHeight + 8}px`;
     specPanel.classList.toggle('refused', refused);
     specPanel.querySelector('.spec-headline').textContent = headline;
     specPanel.querySelector('.spec-lines').replaceChildren(...lines.map((line) => {
@@ -800,7 +798,7 @@
     if (!specOffer && document.activeElement === specUndoBtn) specCloseBtn.focus();
     specUndoBtn.hidden = !specOffer;
     const back = specOffer === 'piece' ? 'Go back to what played' : `Put scene ${specOffer} back as it was`;
-    specUndoBtn.title = specOffer ? `${back} before the last file loaded` : '';
+    specUndoBtn.title = specOffer ? `${back} before the last file or copy` : '';
   }
 
   function closeSpecPanel() {
@@ -822,6 +820,11 @@
       specOffer = null;
       const back = piece ? 'What played before the file is back.' : `Scene ${scene} is back as it was.`;
       showSpecPanel(ok ? back : 'There is nothing to go back to.', [], !ok);
+    } else if (action === 'copy') {
+      specOffer = scene;
+      dismissImportConfirm();
+      showSpecPanel(`Copied ${name} to scene ${scene}, where you can edit it. The piece is as it was.`, notices, false);
+      document.getElementById(`sc${scene}`).focus(); // the button that was pressed is out of sight
     } else if (ok && piece) {
       specOffer = 'piece';
       showSpecPanel(`Loaded ${name} as a piece. The scenes are as they were. Choose A or B to hear them.`, notices, false);
@@ -1831,6 +1834,9 @@ const SUBS = [1, 2, 4, 8, 16];
       document.getElementById(id).classList.toggle('on', !inPiece && S.scene === scene);
     pieceBtn.classList.toggle('on', inPiece);
     pieceBtn.disabled = !S.piece;
+    if (CAN_EXPORT)
+      document.getElementById('exportBtn').title =
+        `Save ${inPiece ? 'the whole piece' : 'the current pattern'} as a .mid file, or drag it straight into your DAW`;
     pieceBtn.title = S.piece ? `Play ${S.piece.label}` : 'Load a groove spec with an arrangement to have a piece here';
     // What changes only scenes is not shown beside a piece, and ui.css hides the rest.
     document.getElementById('win').classList.toggle('plays-piece', inPiece);

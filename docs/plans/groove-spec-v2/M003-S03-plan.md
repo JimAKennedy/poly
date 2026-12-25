@@ -11,7 +11,7 @@
 
 - [x] 1. The engine copies a passage, and writes a piece as MIDI
 - [x] 2. The plugin does both
-- [ ] 3. The page offers both, and the browser's host copies
+- [x] 3. The page offers both, and the browser's host copies
 - [ ] 4. It is looked at, broken on purpose and documented
 
 ## Definition of Done

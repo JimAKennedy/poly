@@ -1070,6 +1070,14 @@ void poly_copy_piece(PolyContext dst, PolyContext src) {
     to->scenes.piece = from->scenes.piece;
 }
 
+int poly_copy_passage(PolyContext ctx, int passage, int scene) {
+    auto* c = static_cast<Context*>(ctx);
+    if (!poly::copyPassage(c->scenes, c->piece, c->specUndo, passage, scene))
+        return 0;
+    c->importSnapshots.fill(poly::LaneSnapshot{}); // as in poly_load_spec()
+    return 1;
+}
+
 const char* poly_piece_json(PolyContext ctx) {
     auto* c = static_cast<Context*>(ctx);
     c->pieceText = poly::pieceToJson(c->piece, "");

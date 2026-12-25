@@ -323,6 +323,7 @@ if(EMSCRIPTEN)
         "_poly_choose_piece"
         "_poly_set_piece_playback"
         "_poly_copy_piece"
+        "_poly_copy_passage"
         "_poly_piece_json"
         "_poly_piece_position_json"
         "_malloc"

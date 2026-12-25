@@ -196,8 +196,10 @@ test('nothing offered beside a piece would edit a passage or change only scenes'
   reached.delete('body');
   reached.delete('pc-entries'); // a strip that scrolls can have the focus itself
   reached.delete('pc-lanes');
-  expect([...reached].sort()).toEqual(['armBtn', 'capBars', 'chip pc-repeat', 'loadBtn', 'noteMapBtn', 'pc-entry', 'pc-start',
+  expect([...reached].sort()).toEqual(['armBtn', 'capBars', 'chip', 'chip pc-repeat', 'loadBtn', 'noteMapBtn', 'pc-entry', 'pc-start',
     'pieceBtn', 'play', 'scA', 'scB', 'scM'].sort());
+  // The two plain chips copy the passage to a scene, and leave the piece alone.
+  expect(await page.locator('#piece .chip:not(.pc-repeat)').allTextContents()).toEqual(['Copy to A', 'Copy to B']);
   for (const id of ['#presetName', '#seedDice', '#morphSlider', '#chainBtn', '#conv', '#desk'])
     await expect(page.locator(id)).toBeHidden();
   const before = await page.evaluate(() => JSON.stringify(window.PolyHost.getState()));
@@ -270,6 +272,68 @@ test('a file name is shown as text, and a passage may be silent', async ({ page 
   expect(await page.evaluate(() => window.__ran)).toBeUndefined();
 });
 
+// What the engine that is heard plays in the first four quarter notes: place, pitch, velocity.
+const heardBar = (page) => page.evaluate(() => {
+  const M = window.__polyModule;
+  const ctx = window.__polyPlaybackCtx || window.__polyEngineCtx;
+  const count = M._poly_render(ctx, 0, 4, 120, 44100, 512, 1, 0, 0, 0, 1);
+  const first = M._poly_event_buffer(ctx) >> 3;
+  return Array.from({ length: count }, (_, i) => {
+    const [at, pitch, velocity] = M.HEAPF64.subarray(first + i * 6, first + i * 6 + 3);
+    return `${Math.round(at * 1e4) / 1e4}:${pitch}:${Math.round(velocity * 127)}`;
+  }).sort();
+});
+const pieceText = (page) => page.evaluate(() => JSON.stringify(window.PolyHost.getState().piece));
+
+for (const playing of [false, true]) {
+  test(`a passage is copied to a scene, and edited and heard there${playing ? ' while the song plays' : ''}`, async ({ page }) => {
+    await open(page);
+    const desk = await page.locator('.strip .nm b').allTextContents();
+    await load(page);
+    if (playing) await play(page);
+    const piece = await pieceText(page);
+    const inPiece = await heardBar(page);
+    await page.locator('#piece [data-copy="B"]').click();
+
+    await expect(page.locator('#desk')).toBeVisible();
+    await expect(page.locator('#scB')).toHaveClass(/\bon\b/);
+    await expect(page.locator('#scB')).toBeFocused();
+    await expect(page.locator('#presetName')).toHaveText('readme: A');
+    await expect(page.locator('#specPanel')).toContainText('Copied A to scene B, where you can edit it.');
+    expect(await page.locator('.strip .nm b').allTextContents()).toEqual(['kick', 'hat']);
+    expect(await heardBar(page)).toEqual(inPiece);
+
+    await page.locator('.strip[data-lane="0"] .ex').click();
+    await page.getByRole('button', { name: 'kick step 2', exact: true }).click();
+    // The kick is a loop of four steps, so a step more is a note more in each beat.
+    await expect.poll(async () => (await heardBar(page)).filter((note) => !inPiece.includes(note))).toEqual(
+      ['0.25:36:64', '1.25:36:64', '2.25:36:64', '3.25:36:64']);
+
+    await page.locator('#pieceBtn').click();
+    expect(await pieceText(page)).toBe(piece);
+    expect(await heardBar(page)).toEqual(inPiece);
+    await page.locator('#scA').click();
+    expect(await page.locator('.strip .nm b').allTextContents()).toEqual(desk);
+  });
+}
+
+test('the passage that is shown is copied, by keyboard, and going back undoes it', async ({ page }) => {
+  await open(page);
+  const desk = await page.locator('.strip .nm b').allTextContents();
+  await load(page);
+  await entries(page).nth(1).click();
+  await page.locator('#piece [data-copy="A"]').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#presetName')).toHaveText('readme: B');
+  expect(await page.evaluate(() => window.__polyAudioProbe.playing)).toBe(false);
+  await page.locator('.spec-undo').click();
+  await expect(page.locator('#specPanel')).toContainText('Scene A is back as it was.');
+  await expect(page.locator('#piece')).toBeVisible();
+  await page.locator('#scA').click();
+  await expect(page.locator('#presetName')).toHaveText('Deep House');
+  expect(await page.locator('.strip .nm b').allTextContents()).toEqual(desk);
+});
+
 // The native side is played by the test: it hears what the page sends, and answers as
 // web_ui_view.cpp does.
 test.describe('in the plugin', () => {
@@ -311,6 +375,22 @@ test.describe('in the plugin', () => {
     await frame(page, { where: 'playing', entry: 1, pass: 2, ppq: 2.6 });
     await expect(status(page)).toHaveText('Playing B, beat 3 of 3, time 3 through');
     expect(await lanes(page)).toEqual([['hat', '1.1.1.1.', 5]]);
+  });
+
+  test('the passage to copy is sent, and Export says what it saves', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#exportBtn')).toHaveAttribute('title', /whole piece/);
+    await page.locator('#piece .pc-entry').nth(1).click();
+    await page.locator('#piece [data-copy="B"]').click();
+    expect(await page.evaluate(() => window.__sent.at(-1))).toMatchObject({ name: 'copyPassage', payload: { passage: 1, scene: 'B' } });
+    await page.evaluate(() => {
+      window.polyHostPush({ type: 'state', state: { ...window.PolyMockHost.getState(), piece: null, plays: 'scenes' } });
+      window.polyHostPush({ type: 'specResult', result: { ok: true, action: 'copy', name: '<b>B</b>', scene: 'B',
+        piece: false, laneNames: ['hat'], notices: [], refusals: [] } });
+    });
+    await expect(page.locator('#specPanel')).toContainText('Copied <b>B</b> to scene B');
+    await expect(page.locator('.spec-undo')).toBeVisible();
+    await expect(page.locator('#exportBtn')).toHaveAttribute('title', /current pattern/);
   });
 
   test('a state that says the same leaves a bar being typed, and the passage chosen', async ({ page }) => {

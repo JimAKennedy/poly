@@ -1512,19 +1512,27 @@
     }
     const names = list(Module._poly_active_lane_count(engineCtx),
       (i) => text(Module._poly_spec_lane_name(engineCtx, i)) || `Lane ${i + 1}`);
+    specResult('load', true, { name, notices, ...grooveReplaced(scene, names, name.replace(/\.[^.]*$/, '') || 'Groove spec') });
+  }
+
+  // The engine has put a groove in a scene. Gives that scene its labels, keeps the old ones
+  // for undoSpec, and says what a result needs.
+  function grooveReplaced(scene, names, label) {
     specUndoLabels = { ...sceneLabels(scene), presetIndex: currentPresetIndex };
     currentPresetIndex = -1;
     // No sample labels: the engine gave each lane its note, and the note picks the sample.
-    setSceneLabels(scene, {
-      names, roles: names.map(() => 'Custom'), labels: [], preset: name.replace(/\.[^.]*$/, '') || 'Groove spec',
-    });
+    setSceneLabels(scene, { names, roles: names.map(() => 'Custom'), labels: [], preset: label });
     specSceneChanged(scene);
-    specResult('load', true, {
-      name,
-      scene: scene === 1 ? 'B' : 'A',
-      laneNames: names,
-      notices,
-    });
+    return { scene: scene === 1 ? 'B' : 'A', laneNames: names };
+  }
+
+  function copyPassage(passage, sceneName) {
+    const scene = sceneName === 'B' ? 1 : 0;
+    if (!Module._poly_copy_passage(engineCtx, passage, scene)) return;
+    if (playbackCtx) Module._poly_action_select_scene(playbackCtx, scene);
+    state.scene = scene === 1 ? 'B' : 'A';
+    const { name } = state.piece.passages[passage];
+    specResult('copy', true, { name, ...grooveReplaced(scene, state.piece.laneNames.slice(), `${pieceLabel}: ${name}`) });
   }
 
   function undoSpec() {
@@ -1597,6 +1605,9 @@
         return;
       case 'undoSpec':
         undoSpec();
+        return;
+      case 'copyPassage':
+        copyPassage(payload.passage, payload.scene);
         return;
       case 'setCells': {
         if (payload.cells) {
