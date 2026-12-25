@@ -373,6 +373,21 @@ std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_
     return loaded;
 }
 
+namespace {
+
+// Puts a groove in a scene and chooses the scenes. `undo` takes what was there.
+void replaceScene(SceneState& scenes, SpecUndo& undo, int scene, const GrooveState& groove) {
+    GrooveState& target = scene == 1 ? scenes.sceneB : scenes.sceneA;
+    undo.isPiece = false;
+    undo.piece = {};
+    undo.scene = scene;
+    undo.groove = target;
+    undo.chosen = std::exchange(scenes.piece.chosen, false);
+    target = groove;
+}
+
+} // namespace
+
 SpecOutcome loadSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo, std::string_view document) {
     SpecOutcome outcome;
     auto asPiece = loadGroovePiece(document);
@@ -403,17 +418,18 @@ SpecOutcome loadSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& un
         return outcome;
     }
     auto& loaded = std::get<LoadedSpec>(asGroove);
-    const bool isB = scenes.select == SceneSelect::B;
-    GrooveState& scene = isB ? scenes.sceneB : scenes.sceneA;
-    undo.isPiece = false;
-    undo.piece = {};
-    undo.scene = isB ? 1 : 0;
-    undo.groove = scene;
-    undo.chosen = std::exchange(scenes.piece.chosen, false);
-    scene = loaded.groove;
+    replaceScene(scenes, undo, scenes.select == SceneSelect::B ? 1 : 0, loaded.groove);
     outcome.laneNames = std::move(loaded.laneNames);
     outcome.notices = std::move(loaded.notices);
     return outcome;
+}
+
+bool copyPassage(SceneState& scenes, const LoadedPiece& held, SpecUndo& undo, int passage, int scene) {
+    if (!held.piece || passage < 0 || passage >= held.piece->passageCount || (scene != 0 && scene != 1))
+        return false;
+    replaceScene(scenes, undo, scene, held.piece->passages[static_cast<size_t>(passage)]);
+    scenes.select = scene == 1 ? SceneSelect::B : SceneSelect::A;
+    return true;
 }
 
 bool undoSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo) {

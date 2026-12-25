@@ -2,9 +2,12 @@
 // Copyright 2024-2026 Jim Kennedy
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
+#include "poly/piece.h"
 #include "poly/scene.h"
 #include "poly/types.h"
 
@@ -49,5 +52,12 @@ static constexpr int kMaxRenderBars = 256;
 
 std::vector<uint8_t> renderPatternToSMF(const SceneState& scene, int bars, double tempo, int timeSigNumerator = 4,
                                         int timeSigDenominator = 4, int laneFilter = -1);
+
+// A whole piece as a Standard MIDI File: every entry once, from the first, and as long as the
+// piece is, silence at its end included. Where the piece starts in a song and whether it
+// repeats are no part of it. Each lane that plays has a track with the lane's own name. The
+// tempo is held to the same floor as above.
+std::vector<uint8_t> renderPieceToSMF(const Piece& piece, const std::array<std::string, kMaxLanes>& laneNames,
+                                      double tempo);
 
 } // namespace poly

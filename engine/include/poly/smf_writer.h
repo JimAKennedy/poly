@@ -41,10 +41,12 @@ std::vector<uint8_t> writeSMF(const NoteEvent* events, size_t count, double temp
 //
 // tempo clamp (kSmfMinTempo), ppqOffset trimming, VLQ delta encoding, and the
 // note-off-before-note-on-at-same-tick ordering all match writeSMF; only the
-// chunk layout differs. writeSMF is left untouched for the Format-0 parity
-// harness — this is a separate function.
+// chunk layout differs. endPpq is where the conductor track ends, for music that ends in
+// silence; with 0 it ends at once, and the file is as long as its notes. writeSMF is left
+// untouched for the Format-0 parity harness — this is a separate function.
 std::vector<uint8_t> writeMultiTrackSMF(const NoteEvent* events, size_t count, double tempo, double ppqOffset = 0.0,
-                                        const std::function<std::string(int laneIndex)>& nameForLane = {});
+                                        const std::function<std::string(int laneIndex)>& nameForLane = {},
+                                        double endPpq = 0.0);
 // endregion:writeMultiTrackSMF
 
 size_t writeVLQ(uint32_t value, uint8_t* out);

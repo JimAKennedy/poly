@@ -10,6 +10,7 @@
 #include <iterator>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -17,7 +18,10 @@
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
+#include "poly/constraint.h"
+#include "poly/engine.h"
 #include "poly/groove_spec.h"
+#include "poly/macro.h"
 #include "poly/piece.h"
 #include "poly/piece_json.h"
 #include "poly/presets.h"
@@ -428,4 +432,89 @@ TEST(PieceJson, SaysWhenThereIsNoneAndWhereOneIs) {
               R"({"where":"playing","entry":3,"pass":12,"ppq":1.25})");
     EXPECT_EQ(poly::piecePositionToJson({poly::PiecePosition::Where::Ended, 1, 0, 4.0}),
               R"({"where":"ended","entry":1,"pass":0,"ppq":4})");
+}
+
+namespace {
+
+// Two passages which differ in hits, accents and lanes, in both places they can go.
+Json twoPassages() {
+    Json document = documentOf({"kick", "hat"});
+    document["passages"]["A"] = {{"statements", Json::array({play("kick", 3, 8), play("hat", 5, 16)})}};
+    document["passages"]["B"] = {{"statements", Json::array({play("hat", 1, 3)})}};
+    document["passages"]["B"]["statements"][0]["play"]["accent"] = {{"residue", {6, {0}}}};
+    addEntry(document, "A", 16, "kick");
+    addEntry(document, "B", 24, "kick");
+    return document;
+}
+
+using Heard = std::vector<std::tuple<double, int, float, int>>; // place, pitch, velocity, lane
+
+Heard playedBy(const poly::GrooveState& groove) {
+    Heard notes;
+    poly::Engine engine;
+    poly::NoteEventBuffer block;
+    poly::TransportContext tc{};
+    tc.playing = true;
+    const auto resolved = poly::resolveConstraints(groove, poly::resolveMacros(groove));
+    for (int beat = 0; beat < 24; ++beat) {
+        tc.ppqStart = beat;
+        tc.ppqEnd = beat + 1;
+        block.clear();
+        engine.renderRange(tc, resolved, block);
+        for (std::size_t i = 0; i < block.count; ++i) {
+            const auto& note = block.events[i];
+            notes.emplace_back(note.ppqPosition, note.pitch, note.velocity, note.laneIndex);
+        }
+    }
+    return notes;
+}
+
+} // namespace
+
+TEST(CopyingAPassage, MakesItAnOrdinaryGrooveInOneScene) {
+    for (const int passage : {0, 1}) {
+        for (const int scene : {0, 1}) {
+            for (const auto select : {poly::SceneSelect::A, poly::SceneSelect::B, poly::SceneSelect::Morph}) {
+                Used host;
+                host.scenes.select = select;
+                ASSERT_TRUE(host.load(twoPassages()).refusals.empty());
+                const Seen before(host);
+                const Heard other = playedBy(scene == 0 ? host.scenes.sceneB : host.scenes.sceneA);
+
+                ASSERT_TRUE(poly::copyPassage(host.scenes, host.held, host.undo, passage, scene));
+                EXPECT_EQ(host.scenes.select, scene == 0 ? poly::SceneSelect::A : poly::SceneSelect::B);
+                EXPECT_FALSE(host.scenes.piece.chosen);
+                auto& copied = scene == 0 ? host.scenes.sceneA : host.scenes.sceneB;
+                const Heard notes = playedBy(copied);
+                EXPECT_EQ(notes.size(), passage == 0 ? 66u : 32u);
+                EXPECT_EQ(notes, playedBy(host.held.piece->passages[static_cast<std::size_t>(passage)]));
+                EXPECT_EQ(playedBy(scene == 0 ? host.scenes.sceneB : host.scenes.sceneA), other);
+
+                // An edit reaches the scene and not the piece.
+                const auto* piece = host.held.piece.get();
+                copied.lanes[1].fixedPattern[1] = !copied.lanes[1].fixedPattern[1];
+                EXPECT_NE(playedBy(copied), notes);
+                EXPECT_EQ(playedBy(piece->passages[static_cast<std::size_t>(passage)]), notes);
+                EXPECT_EQ(piece, before.piece);
+
+                ASSERT_TRUE(host.goBack());
+                host.scenes.select = select; // which going back leaves alone
+                EXPECT_TRUE(Seen(host) == before);
+                EXPECT_FALSE(host.goBack()) << "there is one step back, not two";
+            }
+        }
+    }
+}
+
+TEST(CopyingAPassage, WithoutThatPassageOrSceneChangesNothing) {
+    Used host;
+    const Seen none(host);
+    EXPECT_FALSE(poly::copyPassage(host.scenes, host.held, host.undo, 0, 0));
+    EXPECT_TRUE(Seen(host) == none);
+    ASSERT_TRUE(host.load(twoPassages()).refusals.empty());
+    const Seen before(host);
+    for (const auto& [passage, scene] : {std::pair{-1, 0}, {2, 0}, {0, -1}, {0, 2}})
+        EXPECT_FALSE(poly::copyPassage(host.scenes, host.held, host.undo, passage, scene));
+    EXPECT_TRUE(Seen(host) == before);
+    EXPECT_TRUE(host.undo.isPiece) << "the way back from the load is still there";
 }

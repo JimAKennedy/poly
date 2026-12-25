@@ -70,9 +70,9 @@ struct LoadedPiece {
 // with no arrangement is refused as "no-arrangement" and nothing else.
 std::variant<LoadedPiece, std::vector<SpecRefusal>> loadGroovePiece(std::string_view document);
 
-// What the last document loaded replaced, so that a person can go back to it.
+// What the last document loaded, or passage copied, replaced, so that a person can go back.
 struct SpecUndo {
-    int scene = -1;       // the scene a groove replaced, 0 for A and 1 for B; -1 for none
+    int scene = -1;       // the scene that was replaced, 0 for A and 1 for B; -1 for none
     GrooveState groove;   // what that scene held
     bool isPiece = false; // the document was a piece, and replaced `piece`
     LoadedPiece piece;    // which may be none
@@ -96,7 +96,13 @@ struct SpecOutcome {
 // Morph blends both scenes, so a groove has no one scene to replace and is refused there.
 SpecOutcome loadSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo, std::string_view document);
 
-// Puts back what the last document replaced, and whether a piece was chosen. A groove goes
+// Copies a passage of the piece to a scene, 0 for A and 1 for B, where it is an ordinary
+// groove that can be edited. That scene is selected, and the scenes are chosen. What it held
+// goes to `undo`; the piece and the other scene are as they were. Returns false, and changes
+// nothing, when there is no such passage or scene.
+bool copyPassage(SceneState& scenes, const LoadedPiece& held, SpecUndo& undo, int passage, int scene);
+
+// Puts back what the last of the two above replaced, and whether a piece was chosen. A groove goes
 // to the scene it came from, whichever is selected now. Returns false, and changes nothing,
 // when there is nothing to go back to.
 bool undoSpecDocument(SceneState& scenes, LoadedPiece& held, SpecUndo& undo);
