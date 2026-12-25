@@ -148,7 +148,7 @@ pulse 0, at sixteenths 0, 128 and 320.
 and finds it there when they reopen the project.
 
 **Branch:** milestone/M003-load-and-follow-pieces
-**Status:** planned
+**Status:** done
 **Demo:** Load the README's piece in Cubase, watch it move from A to B, save, reopen, and hear
 the same piece.
 
@@ -157,94 +157,98 @@ the same piece.
 **Depends:** M002/S02
 **Validation:** format, unit, rt-safety, webui-e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S01.md
-**Status:** open
+**Plan:** M003-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The plugin and the browser's engine play a piece with the notes M002 proved, and a separate
+- [x] The plugin and the browser's engine play a piece with the notes M002 proved, and a separate
       switch chooses it or the scenes
-- [ ] Saving and restoring keeps the piece, its start, its repeat and the choice
-- [ ] State saved by earlier versions loads and renders as before, and so does automation of the
+- [x] Saving and restoring keeps the piece, its start, its repeat and the choice
+- [x] State saved by earlier versions loads and renders as before, and so does automation of the
       scene selector
-- [ ] Going back restores what a load replaced, for every pairing of groove and piece
-- [ ] No piece is copied on the audio thread in every block
+- [x] Going back restores what a load replaced, for every pairing of groove and piece
+- [x] No piece is copied on the audio thread in every block
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV14 | Nothing chooses between scenes and a piece, and a fourth value of the scene selector would break saved automation | groove-spec-arrangements: A piece stands beside the scenes | `capability` | `plugin/source/`, `engine/src/wasm_api.cpp`, `webui/wasm-host.js` | Host and browser tests play each in turn; a test replays all three saved values of the scene selector | `open` |
-| GV15 | State has room for two grooves | groove-spec-arrangements: A piece is saved with the project | `capability` | `engine/include/poly/state_io*.h`, `tests/` | A round trip of a piece at the limits; stored states of earlier versions load unchanged; damaged state is refused or made safe | `open` |
-| GV16 | Going back restores one scene | groove-spec-loading: One step back | `capability` | `engine/src/groove_spec.cpp`, `plugin/source/`, `webui/wasm-host.js` | Tests load groove over groove, piece over none, piece over piece, and each over the other, and go back | `open` |
-| GV17 | Loading a groove says nothing about a chosen piece | groove-spec-loading: Loading replaces the active scene only | `capability` | `engine/src/groove_spec.cpp`, `tests/` | A test loads a groove while a piece is chosen, and finds the scenes chosen and the piece unchanged | `open` |
-| GV18 | The audio thread copies all the scenes in every block, and receives a groove whole | groove-spec-arrangements: A piece is safe on the audio thread | `capability` | `plugin/source/processor.cpp`, `tests/host/` | `rt-safety` passes, a host test replaces a piece during playback, and the evidence gives the time of a block with and without one | `open` |
-| GV19 | The plugin sends note-offs itself, and a passage can end while its notes sound | groove-spec-arrangements: No note is left sounding | `coverage` | `plugin/source/processor.cpp`, `webui/wasm-host.js`, `tests/host/` | Host and browser tests pair every note-on with a note-off across entries, at the end, and when the choice changes | `open` |
+| GV14 | Nothing chooses between scenes and a piece, and a fourth value of the scene selector would break saved automation | groove-spec-arrangements: A piece stands beside the scenes | `capability` | `plugin/source/`, `engine/src/wasm_api.cpp`, `webui/wasm-host.js` | Host and browser tests play each in turn; a test replays all three saved values of the scene selector | `done` |
+| GV15 | State has room for two grooves | groove-spec-arrangements: A piece is saved with the project | `capability` | `engine/include/poly/state_io*.h`, `tests/` | A round trip of a piece at the limits; stored states of earlier versions load unchanged; damaged state is refused or made safe | `done` |
+| GV16 | Going back restores one scene | groove-spec-loading: One step back | `capability` | `engine/src/groove_spec.cpp`, `plugin/source/`, `webui/wasm-host.js` | Tests load groove over groove, piece over none, piece over piece, and each over the other, and go back | `done` |
+| GV17 | Loading a groove says nothing about a chosen piece | groove-spec-loading: Loading replaces the active scene only | `capability` | `engine/src/groove_spec.cpp`, `tests/` | A test loads a groove while a piece is chosen, and finds the scenes chosen and the piece unchanged | `done` |
+| GV18 | The audio thread copies all the scenes in every block, and receives a groove whole | groove-spec-arrangements: A piece is safe on the audio thread | `capability` | `plugin/source/processor.cpp`, `tests/host/` | `rt-safety` passes, a host test replaces a piece during playback, and the evidence gives the time of a block with and without one | `done` |
+| GV19 | The plugin sends note-offs itself, and a passage can end while its notes sound | groove-spec-arrangements: No note is left sounding | `coverage` | `plugin/source/processor.cpp`, `webui/wasm-host.js`, `tests/host/` | Host and browser tests pair every note-on with a note-off across entries, at the end, and when the choice changes | `done` |
 
 ### Slice M003/S02 — A person loads a piece and follows it
 
 **Depends:** M003/S01
+**Plan:** M003-S02-plan.md
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A person loads the README's piece by dropping or choosing it, in the preview and the plugin,
+- [x] A person loads the README's piece by dropping or choosing it, in the preview and the plugin,
       and hears it
-- [ ] The page shows the passages, the order and lengths, the lanes of each, and the entry that is
+- [x] The page shows the passages, the order and lengths, the lanes of each, and the entry that is
       playing
-- [ ] The start and repeat can be set by mouse and keyboard
-- [ ] No control that would edit a passage is offered while a piece is shown
-- [ ] Poly declares arrangements, and the shared test set gives the same notes or reasons in both
+- [x] The start and repeat can be set by mouse and keyboard
+- [x] No control that would edit a passage is offered while a piece is shown
+- [x] Poly declares arrangements, and the shared test set gives the same notes or reasons in both
       places
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV20 | Poly declares that it performs no arrangement | groove-spec-performance: Declared capabilities | `capability` | `engine/src/groove_spec.cpp`, `docs/groove-spec-parameters.md` | The declaration test passes, and the README's piece loads from a file | `open` |
-| GV21 | The page draws one groove, from the song's own position | groove-spec-arrangements: A piece can be followed | `capability` | `webui/ui.js`, `webui/ui.css`, `webui/bridge.schema.json`, `plugin/source/webui/` | Browser tests play across an entry's edge and read the entry, lanes and step shown; nothing editable is reachable by keyboard | `open` |
-| GV22 | Nothing lets a person set where a piece starts or whether it repeats | Vision: Decisions 6 and 7 | `capability` | `webui/ui.js`, `plugin/source/webui/` | Browser and host tests set both and find them in the rendered notes | `open` |
-| GV23 | Two hosts could load different pieces | groove-spec-arrangements: The same piece in both places | `coverage` | `tests/fixtures/`, `webui/tests/spec-parity.spec.mjs`, `tests/host/` | The shared set gains arrangements, and both hosts match its expected notes and reasons | `open` |
+| GV20 | Poly declares that it performs no arrangement | groove-spec-performance: Declared capabilities | `capability` | `engine/src/groove_spec.cpp`, `docs/groove-spec-parameters.md` | The declaration test passes, and the README's piece loads from a file | `done` |
+| GV21 | The page draws one groove, from the song's own position | groove-spec-arrangements: A piece can be followed | `capability` | `webui/ui.js`, `webui/ui.css`, `webui/bridge.schema.json`, `plugin/source/webui/` | Browser tests play across an entry's edge and read the entry, lanes and step shown; nothing editable is reachable by keyboard | `done` |
+| GV22 | Nothing lets a person set where a piece starts or whether it repeats | Vision: Decisions 6 and 7 | `capability` | `webui/ui.js`, `plugin/source/webui/` | Browser and host tests set both and find them in the rendered notes | `done` |
+| GV23 | Two hosts could load different pieces | groove-spec-arrangements: The same piece in both places | `coverage` | `tests/fixtures/`, `webui/tests/spec-parity.spec.mjs`, `tests/host/` | The shared set gains arrangements, and both hosts match its expected notes and reasons | `done` |
 | GV24 | Editing a passage in place. **Accepted:** the owner chose copying to a scene, which GV25 delivers. It can be added later | Vision: Decision 8 | `capability` | — | The owner's answer of 2026-12-24 | `accepted` |
 
 ### Slice M003/S03 — A passage goes to a scene, and a piece goes to MIDI
 
 **Depends:** M003/S02
+**Plan:** M003-S03-plan.md
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S03.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A person copies a passage to scene A or B, and edits and hears it there, with the piece
+- [x] A person copies a passage to scene A or B, and edits and hears it there, with the piece
       unchanged
-- [ ] Exporting with a piece chosen writes the whole piece once, at its own length
-- [ ] Exporting with the scenes chosen writes what it wrote before
+- [x] Exporting with a piece chosen writes the whole piece once, at its own length
+- [x] Exporting with the scenes chosen writes what it wrote before
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV25 | A passage cannot be edited, so there has to be a way to take one out | groove-spec-arrangements: Copying a passage to a scene | `capability` | `engine/src/`, `webui/ui.js`, `webui/wasm-host.js`, `plugin/source/webui/` | Tests copy each passage to each scene, compare rendered notes, edit one, and render the piece again | `open` |
-| GV26 | A copied passage and a loaded groove have to be editable, and a piece not | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test edits a copied passage and hears the change | `open` |
-| GV27 | MIDI export renders one scene, for at most 256 bars | groove-spec-arrangements: Exporting a piece | `capability` | `engine/src/offline_render.cpp`, `engine/include/poly/offline_render.h`, `plugin/source/webui/web_ui_view.cpp` | A test exports the README's piece and compares the file's notes with the rendered ones, and a piece longer than 256 bars is complete | `open` |
+| GV25 | A passage cannot be edited, so there has to be a way to take one out | groove-spec-arrangements: Copying a passage to a scene | `capability` | `engine/src/`, `webui/ui.js`, `webui/wasm-host.js`, `plugin/source/webui/` | Tests copy each passage to each scene, compare rendered notes, edit one, and render the piece again | `done` |
+| GV26 | A copied passage and a loaded groove have to be editable, and a piece not | groove-spec-loading: A loaded spec is an ordinary groove | `coverage` | `webui/tests/` | A browser test edits a copied passage and hears the change | `done` |
+| GV27 | MIDI export renders one scene, for at most 256 bars | groove-spec-arrangements: Exporting a piece | `capability` | `engine/src/offline_render.cpp`, `engine/include/poly/offline_render.h`, `plugin/source/webui/web_ui_view.cpp` | A test exports the README's piece and compares the file's notes with the rendered ones, and a piece longer than 256 bars is complete | `done` |
 
 ### Slice M003/S04 — Cubase keeps it, and the guide explains it
 
 **Depends:** M003/S02
+**Plan:** M003-S04-plan.md
 **Validation:** format, unit, cubase-harness, site-unit, doc-conformance, doc-discipline
 **Evidence:** evidence/M003-S04.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A piece loaded in Cubase plays the same after save and reopen, and from the middle, shown by
+- [x] A piece loaded in Cubase plays the same after save and reopen, and from the middle, shown by
       a named nightly run
-- [ ] The guide says how to load and follow a piece, what Poly's limits are, and how it differs from
+- [x] The guide says how to load and follow a piece, what Poly's limits are, and how it differs from
       the scene chain
-- [ ] The changelog and README say that Poly plays pieces
-- [ ] The evidence says whether version 2 of the language needs changing
+- [x] The changelog and README say that Poly plays pieces
+- [x] The evidence says whether version 2 of the language needs changing
 
 | ID | Item | Source | Kind | Lands in | Verification | Status |
 |---|---|---|---|---|---|---|
-| GV28 | Nothing shows that a DAW project keeps a piece, or that locating into one works | Vision: What success looks like | `coverage` | `tests/cubase/e2e/` | A Cubase test saves, reopens and locates; the evidence names the nightly run | `open` |
-| GV29 | A person cannot learn from Poly's documents that it plays arrangements | Vision: Who it is for | `docs` | `site/src/content/docs/`, `docs/ui-guide.md`, `docs/cubase-workflow.md`, `README.md`, `CHANGELOG.md` | `doc-conformance` passes, and the guide's example is a document a test loads | `open` |
-| GV30 | groove-spec's next milestone waits until Poly performs version 2 | Vision: Sequencing | `docs` | `evidence/M003-S04.md` | The evidence says so. The owner lifts the hold in groove-spec's own repository | `open` |
+| GV28 | Nothing shows that a DAW project keeps a piece, or that locating into one works | Vision: What success looks like | `coverage` | `tests/cubase/e2e/` | A Cubase test saves, reopens and locates; the evidence names the nightly run | `done` |
+| GV29 | A person cannot learn from Poly's documents that it plays arrangements | Vision: Who it is for | `docs` | `site/src/content/docs/`, `docs/ui-guide.md`, `docs/cubase-workflow.md`, `README.md`, `CHANGELOG.md` | `doc-conformance` passes, and the guide's example is a document a test loads | `done` |
+| GV30 | groove-spec's next milestone waits until Poly performs version 2 | Vision: Sequencing | `docs` | `evidence/M003-S04.md` | The evidence says so. The owner lifts the hold in groove-spec's own repository | `done` |
 
 ## Sequencing
 

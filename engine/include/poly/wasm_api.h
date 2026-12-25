@@ -127,15 +127,11 @@ POLY_EXPORT void poly_set_chain_entry_bars(PolyContext ctx, int index, int bars)
 POLY_EXPORT int poly_chain_entry_scene(PolyContext ctx, int index);
 POLY_EXPORT int poly_chain_entry_bars(PolyContext ctx, int index);
 
-// groove-spec M002/S01: load a groove-spec document into the selected scene, and go
-// back. A load returns 1, or 0 when the document was refused and nothing changed. The
-// names, notices and refusals are those of the last load, and their text is valid
-// until the next one. An index out of range gives "" or 0.
+// groove-spec M002/S01: load a groove-spec document into the selected scene, or as the
+// piece if it has an arrangement, and go back. A load returns 1, or 0 when the document
+// was refused and nothing changed. The names, notices and refusals are those of the last
+// load, and their text is valid until the next one. An index out of range gives "" or 0.
 POLY_EXPORT int poly_load_spec(PolyContext ctx, const uint8_t* data, int size);
-// Loads a document with an arrangement as the engine's piece, which replaces the one
-// before. Returns 1, or 0 when it was refused and nothing changed. The functions below
-// report on this as on poly_load_spec. Nothing plays the piece yet.
-POLY_EXPORT int poly_load_piece(PolyContext ctx, const uint8_t* data, int size);
 POLY_EXPORT int poly_spec_max_bytes();
 POLY_EXPORT const char* poly_spec_lane_name(PolyContext ctx, int lane);
 POLY_EXPORT int poly_spec_notice_count(PolyContext ctx);
@@ -146,13 +142,31 @@ POLY_EXPORT const char* poly_spec_refusal_reason(PolyContext ctx, int index);
 POLY_EXPORT const char* poly_spec_refusal_lane(PolyContext ctx, int index);
 POLY_EXPORT int poly_spec_refusal_line(PolyContext ctx, int index);
 POLY_EXPORT int poly_spec_refusal_column(PolyContext ctx, int index);
-// The scene poly_undo_spec would put back: 0 is A, 1 is B, -1 is none. A preset
-// applied to that scene ends the way back.
+// The scene poly_undo_spec would put back: 0 is A, 1 is B, -1 is none, or a piece. A
+// preset applied to that scene ends the way back.
 POLY_EXPORT int poly_spec_undo_scene(PolyContext ctx);
 POLY_EXPORT int poly_undo_spec(PolyContext ctx);
 // Copies one scene (0 is A, 1 is B) and nothing else, so that a load or an undo reaches
 // a context that is playing without disturbing its chain.
 POLY_EXPORT void poly_copy_scene(PolyContext dst, PolyContext src, int scene);
+
+// groove-spec-v2 M003/S01: the piece. poly_render() plays it when one is loaded and it is
+// chosen, and the scenes otherwise. A bar's length is in quarter notes. poly_copy_piece()
+// gives another context the piece, its settings and the choice; the piece is shared, so
+// neither context has to outlive the other.
+POLY_EXPORT int poly_piece_loaded(PolyContext ctx);
+POLY_EXPORT int poly_piece_chosen(PolyContext ctx);
+POLY_EXPORT void poly_choose_piece(PolyContext ctx, int chosen);
+POLY_EXPORT void poly_set_piece_playback(PolyContext ctx, int startBar, double barPpq, int repeat);
+POLY_EXPORT void poly_copy_piece(PolyContext dst, PolyContext src);
+// Copies a passage of the piece to a scene, 0 for A and 1 for B, and selects it. Returns 0,
+// and changes nothing, if there is no such passage. poly_undo_spec() goes back.
+POLY_EXPORT int poly_copy_passage(PolyContext ctx, int passage, int scene);
+// What the page shows of it, as the plugin's page is told: pieceToJson() without a label,
+// and piecePositionToJson() at a song position in quarter notes. The text is valid until the
+// next call of either.
+POLY_EXPORT const char* poly_piece_json(PolyContext ctx);
+POLY_EXPORT const char* poly_piece_position_json(PolyContext ctx, double songPpq);
 
 #ifdef __cplusplus
 }

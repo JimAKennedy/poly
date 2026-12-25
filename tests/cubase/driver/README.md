@@ -41,6 +41,7 @@ Shared with `tests/cubase/midi-remote/JkDigital_PolyTest.js` — change both tog
 | driver → Cubase | CC 20, value 127, ch 1 | transport START |
 | driver → Cubase | CC 21, value 127, ch 1 | transport STOP |
 | driver → Cubase | CC 22, value 127, ch 1 | LOCATE to zero |
+| driver → Cubase | CC 29, value 127, ch 1 | to the right locator (`--then-from-right`) |
 | Cubase → driver | CC 119, value 127, ch 1 | ready ping |
 
 ## Usage
@@ -53,6 +54,10 @@ python play_scenario.py --bars 4 --tempo 120 --beats-per-bar 4
 `--bars`, `--tempo`, and `--beats-per-bar` are parameterized so S09 and future
 scenarios reuse the driver. Defaults are 4 bars at 120 BPM in 4/4, matching the
 committed golden `tests/golden/processor_default_4bars.txt`.
+
+`--then-from-right BARS` jumps to the right locator once the passage has played, with the
+transport still rolling, and plays that many bars more. `--replay-pass` does the same from the
+left locator. Give one or the other.
 
 ### Exit codes
 

@@ -114,6 +114,7 @@ if(APPLE OR WIN32)
         ${CMAKE_SOURCE_DIR}/webui/ui.js
         ${CMAKE_SOURCE_DIR}/webui/host-iface.js
         ${CMAKE_SOURCE_DIR}/webui/groove-math.js
+        ${CMAKE_SOURCE_DIR}/webui/piece-view.js
         ${CMAKE_SOURCE_DIR}/webui/mock-host.js
         ${CMAKE_SOURCE_DIR}/webui/plugin-host.js
     )

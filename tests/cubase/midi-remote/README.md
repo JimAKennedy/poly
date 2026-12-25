@@ -65,6 +65,7 @@ files are the two halves of one contract.
 | driver → Cubase | CC 26, absolute, ch 1 | Poly's plugin automation Read switch (M004 S07) |
 | driver → Cubase | CC 27, absolute, ch 1 | Poly parameter index 8, lane 0 "Active", set to value/127 (M004 S07) |
 | driver → Cubase | CC 28, value ≥ 64, ch 1 | File > Export Audio Mixdown (opens the dialog; M004 S06) |
+| driver → Cubase | CC 29, value ≥ 64, ch 1 | To Right Locator (groove-spec-v2 M003/S04) |
 | Cubase → driver | CC 117, ch 1 | CC 27's read-back: the parameter's value × 126, or 127 if it could not be resolved |
 | driver → Cubase | CC 118, ch 1 | ready poll |
 | Cubase → driver | CC 119, value 127, ch 1 | ready ping (the reply to a poll) |

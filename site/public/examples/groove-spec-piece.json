@@ -1,0 +1,24 @@
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/8"},
+   "snare": {"pulse": "1/8"},
+   "hat": {"pulse": "1/8"}}},
+ "passages": {
+   "verse": {
+     "meter": "4/4",
+     "statements": [
+       {"play": {"lane": "kick", "pattern": {"residue": [8, [0, 4]]}, "accent": {"meter": "bar"}}},
+       {"play": {"lane": "snare", "pattern": {"residue": [8, [2, 6]]}}},
+       {"play": {"lane": "hat", "pattern": {"residue": [1, [0]]},
+                 "accent": [{"meter": "bar"}, {"meter": "beat"}]}}]},
+   "turn": {
+     "meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+     "statements": [
+       {"play": {"lane": "kick", "pattern": {"residue": [7, [0, 3]]}, "accent": {"meter": "bar"}}},
+       {"play": {"lane": "snare", "pattern": {"residue": [7, [4]]}}},
+       {"play": {"lane": "hat", "pattern": {"residue": [1, [0]]},
+                 "accent": [{"meter": "bar"}, {"meter": "beat"}]}}]}},
+ "arrangement": [
+   {"passage": "verse", "bars": 2},
+   {"passage": "turn", "bars": 4},
+   {"passage": "verse", "bars": 2}]}

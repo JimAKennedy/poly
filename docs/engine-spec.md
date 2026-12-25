@@ -458,6 +458,7 @@ struct SceneState {
     float morphAmount;          // 0.0–1.0 (A↔B blend when Morph)
     NoteMap noteMap;            // 128-entry post-render pitch remap
     SceneChainConfig chain;     // ordered scene playback
+    PieceSettings piece;        // is a piece chosen, where it starts, does it repeat
 };
 ```
 
@@ -531,13 +532,27 @@ struct SceneChainConfig {
 ### Piece
 
 A groove-spec arrangement in memory: up to 8 `GrooveState` passages and up to 64 entries, each with
-a start and a length in quarter notes. It is separate from `SceneState` and is not serialized. No
-host plays one yet.
+a start and a length in quarter notes. It is separate from `SceneState`, which the plug-in copies in
+every block and which holds only the piece's settings. From version 23, `writeSceneState()` and
+`readSceneState()` take a piece as well and keep it after the scenes. The starts are not saved: they
+follow from the lengths. A damaged piece is dropped, and the scenes still load.
+
+When a piece is loaded and chosen, both hosts call `renderPiece()` in place of the scenes. The scene
+chain, morph, macros, seed and Fill Now have no effect on it. The note map and MIDI capture do.
 
 `renderPiece(tc, piece, playback, out)` is a pure function of its arguments. For each entry that the
 block touches it calls `Engine::renderRange()` in the entry's own time, then keeps the notes whose
 song position lies in the block. It allocates nothing and is safe on the audio thread. See
 [How Poly plays groove-spec](groove-spec-parameters.md#pieces).
+
+`piecePositionAt(piece, playback, songPpq)` says which entry a song position is in, how far into it,
+and how often the piece has started again. It uses the arithmetic of `renderPiece()`, and a test holds
+every note to it. `pieceToJson()` and `piecePositionToJson()` (`poly/piece_json.h`) put the piece and
+the position into words for the page. Both hosts use them, so a piece looks the same in both.
+
+`copyPassage()` (`poly/groove_spec.h`) puts a passage in a scene, where it is a groove like any other.
+`renderPieceToSMF()` (`poly/offline_render.h`) writes a piece as a MIDI file through `renderPiece()`. It
+starts at the first entry, is not held to `kMaxRenderBars`, and ends where the piece ends.
 
 ## Enum Reference
 
@@ -593,8 +608,9 @@ supporting modules — refer to those sources for evaluation semantics:
   `SceneChainState::update`; the plugin's `PolyProcessor::process` chooses A,
   B, or a morph blend per block based on `SceneSelect` and optional chain state.
 - **State I/O** — `engine/include/poly/state_io.h` versions preset serialization
-  at `kCurrentStateVersion=22` (v16 migrates pre-Bjorklund lane rotations — see
-  `euclideanMigrationDelta`); `sanitizeGrooveState` enforces engine-safe
+  at `kCurrentStateVersion=23` (v23 adds the piece and its settings; v16
+  migrates pre-Bjorklund lane rotations — see `euclideanMigrationDelta`);
+  `sanitizeGrooveState` enforces engine-safe
   ranges on every deserialize so a corrupted preset can never index past a
   fixed-size array or produce a zero-length cycle. Every serialised float is
   clamped to a finite range, not only its count: one non-finite

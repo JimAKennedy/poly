@@ -2,7 +2,7 @@
 // Copyright 2024-2026 Jim Kennedy
 
 // groove-spec M002/S01. Loading a spec replaces one scene and keeps a way back. The
-// rules live in loadGrooveSpecIntoScene and undoGrooveSpec, where whole scenes can be
+// rules live in loadSpecDocument and undoSpecDocument, where whole scenes can be
 // compared by the bytes they save; the WebAssembly entry points are checked through
 // what the page can read from them.
 #include <algorithm>
@@ -18,6 +18,8 @@
 
 #include "poly/engine.h"
 #include "poly/groove_spec.h"
+#include "poly/piece.h"
+#include "poly/piece_json.h"
 #include "poly/presets.h"
 #include "poly/scene.h"
 #include "poly/state_io.h"
@@ -138,26 +140,28 @@ std::vector<double> played(PolyContext source, int quarters = 16) {
 TEST(WasmSpec, GoesBackToAnEditedGroove) {
     auto scenes = busyScenes();
     const auto before = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+    ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
     EXPECT_NE(saved(scenes), before);
     EXPECT_EQ(undo.scene, 0);
 
     scenes.sceneA.lanes[0].fixedPattern[3] = true; // an edit after loading is discarded
-    EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+    EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
     EXPECT_EQ(saved(scenes), before);
 
-    EXPECT_FALSE(poly::undoGrooveSpec(scenes, undo)) << "there is one step back, not two";
+    EXPECT_FALSE(poly::undoSpecDocument(scenes, held, undo)) << "there is one step back, not two";
     EXPECT_EQ(saved(scenes), before);
 }
 
 TEST(WasmSpec, GoesBackInTheSceneItLoaded) {
     auto scenes = busyScenes();
     const auto before = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+    ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
     scenes.select = poly::SceneSelect::B;
-    EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+    EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
     scenes.select = poly::SceneSelect::A;
     EXPECT_EQ(saved(scenes), before);
 }
@@ -171,11 +175,12 @@ TEST(WasmSpec, LoadingTouchesOneScene) {
         const auto before = saved(scenes);
         auto expected = scenes;
         (intoB ? expected.sceneB : expected.sceneA) = std::get<poly::LoadedSpec>(poly::loadGrooveSpec(kReadme)).groove;
+        poly::LoadedPiece held;
         poly::SpecUndo undo;
-        ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+        ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
         EXPECT_EQ(undo.scene, intoB ? 1 : 0);
         EXPECT_EQ(saved(scenes), saved(expected));
-        EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+        EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
         EXPECT_EQ(saved(scenes), before);
     }
 }
@@ -184,13 +189,14 @@ TEST(WasmSpec, LoadingTouchesOneScene) {
 TEST(WasmSpec, EachRefusalKindChangesNothing) {
     auto scenes = busyScenes();
     const auto original = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    ASSERT_TRUE(poly::loadGrooveSpecIntoScene(scenes, undo, kReadme).refusals.empty());
+    ASSERT_TRUE(poly::loadSpecDocument(scenes, held, undo, kReadme).refusals.empty());
     const auto before = saved(scenes);
     const auto wayBack = saved(undo.groove);
     for (const auto& [kind, document] : refusedDocuments()) {
         SCOPED_TRACE(kind);
-        const auto outcome = poly::loadGrooveSpecIntoScene(scenes, undo, document);
+        const auto outcome = poly::loadSpecDocument(scenes, held, undo, document);
         ASSERT_FALSE(outcome.refusals.empty());
         EXPECT_EQ(outcome.refusals[0].kind, kind);
         EXPECT_FALSE(outcome.refusals[0].reason.empty());
@@ -198,7 +204,7 @@ TEST(WasmSpec, EachRefusalKindChangesNothing) {
         EXPECT_EQ(undo.scene, 0);
         EXPECT_EQ(saved(undo.groove), wayBack);
     }
-    EXPECT_TRUE(poly::undoGrooveSpec(scenes, undo));
+    EXPECT_TRUE(poly::undoSpecDocument(scenes, held, undo));
     EXPECT_EQ(saved(scenes), original);
 }
 
@@ -206,8 +212,9 @@ TEST(WasmSpec, RefusesWhileMorphIsSelected) {
     auto scenes = busyScenes();
     scenes.select = poly::SceneSelect::Morph;
     const auto before = saved(scenes);
+    poly::LoadedPiece held;
     poly::SpecUndo undo;
-    const auto outcome = poly::loadGrooveSpecIntoScene(scenes, undo, kReadme);
+    const auto outcome = poly::loadSpecDocument(scenes, held, undo, kReadme);
     ASSERT_EQ(outcome.refusals.size(), 1u);
     EXPECT_EQ(outcome.refusals[0].kind, "no-single-scene");
     EXPECT_NE(outcome.refusals[0].reason.find("Choose scene A or B"), std::string::npos);
@@ -353,11 +360,8 @@ TEST(WasmSpec, CopiesOneScene) {
 // the same functions as a groove.
 TEST(WasmSpec, LoadsAPieceAndLeavesTheScenes) {
     PolyContext ctx = poly_create();
-    const auto load = [ctx](const std::string& text) {
-        return poly_load_piece(ctx, reinterpret_cast<const uint8_t*>(text.data()), static_cast<int>(text.size()));
-    };
     const auto lanes = poly_active_lane_count(ctx);
-    EXPECT_EQ(load(R"({"schemaVersion":2,"ensemble":{"lanes":{"bell":{"pulse":"1/8"}}},
+    EXPECT_EQ(load(ctx, R"({"schemaVersion":2,"ensemble":{"lanes":{"bell":{"pulse":"1/8"}}},
         "passages":{"A":{"statements":[{"play":{"lane":"bell","pattern":{"euclid":[3,8]}}}]}},
         "arrangement":[{"passage":"A","pulses":16,"of":"bell"}]})"),
               1);
@@ -366,9 +370,127 @@ TEST(WasmSpec, LoadsAPieceAndLeavesTheScenes) {
     EXPECT_EQ(poly_active_lane_count(ctx), lanes);
     EXPECT_EQ(poly_spec_undo_scene(ctx), -1);
 
-    EXPECT_EQ(load(kReadme), 0);
-    ASSERT_EQ(poly_spec_refusal_count(ctx), 1);
-    EXPECT_STREQ(poly_spec_refusal_kind(ctx, 0), "no-arrangement");
-    EXPECT_EQ(poly_load_piece(ctx, nullptr, 0), 0);
     poly_destroy(ctx);
+}
+
+// groove-spec-v2 M003/S01 (GV14, GV16, GV17).
+namespace {
+
+const std::string kArrangement = R"({"schemaVersion":2,
+    "ensemble":{"lanes":{"bell":{"pulse":"1/8"},"kick":{"pulse":"1/16"}}},
+    "passages":{"A":{"statements":[{"play":{"lane":"bell","pattern":{"euclid":[3,8]}}}]},
+                "B":{"statements":[{"play":{"lane":"kick","pattern":{"euclid":[5,14]}}}]}},
+    "arrangement":[{"passage":"A","pulses":16,"of":"bell"},{"passage":"B","pulses":14,"of":"kick"}]})";
+
+// The notes of a context as it stands, six numbers each.
+std::vector<double> rendered(PolyContext ctx, int quarters = 40) {
+    std::vector<double> notes;
+    for (int q = 0; q < quarters; ++q) {
+        const int count = poly_render(ctx, q, q + 1, 120.0, 44100.0, 512, 1, 0, 0.0, 0.0, q == 0 ? 1 : 0);
+        const double* events = poly_event_buffer(ctx);
+        notes.insert(notes.end(), events, events + static_cast<std::ptrdiff_t>(count) * 6);
+        if (poly_piece_loaded(ctx) && poly_piece_chosen(ctx)) {
+            EXPECT_EQ(poly_emission_count(ctx), 0);
+        }
+    }
+    return notes;
+}
+
+std::vector<double> pieceNotes(const poly::PiecePlayback& playback, int quarters = 40) {
+    const auto loaded = poly::loadGroovePiece(kArrangement);
+    const auto& piece = *std::get<poly::LoadedPiece>(loaded).piece;
+    std::vector<double> notes;
+    poly::NoteEventBuffer block;
+    poly::TransportContext tc{};
+    tc.playing = true;
+    tc.tempo = 120.0;
+    for (int q = 0; q < quarters; ++q) {
+        tc.ppqStart = q;
+        tc.ppqEnd = q + 1;
+        poly::renderPiece(tc, piece, playback, block);
+        for (std::size_t i = 0; i < block.count; ++i) {
+            const auto& e = block.events[i];
+            for (const double value : {e.ppqPosition, static_cast<double>(e.pitch), static_cast<double>(e.velocity),
+                                       e.duration, static_cast<double>(e.channel), static_cast<double>(e.laneIndex)})
+                notes.push_back(value);
+        }
+    }
+    return notes;
+}
+
+} // namespace
+
+TEST(WasmSpec, PlaysThePieceOrTheScenes) {
+    PolyContext scenes = poly_create();
+    poly_load_preset(scenes, 9);
+    const auto before = rendered(scenes);
+    poly_destroy(scenes);
+
+    PolyContext ctx = poly_create();
+    poly_load_preset(ctx, 9);
+    EXPECT_EQ(poly_piece_loaded(ctx), 0);
+    poly_choose_piece(ctx, 1); // with no piece, the scenes play
+    EXPECT_EQ(played(ctx, 40), before);
+    poly_choose_piece(ctx, 0);
+
+    ASSERT_EQ(load(ctx, kArrangement), 1);
+    EXPECT_EQ(poly_piece_loaded(ctx), 1);
+    EXPECT_EQ(poly_piece_chosen(ctx), 1);
+    ASSERT_GT(pieceNotes({}).size(), 40u);
+    EXPECT_EQ(rendered(ctx), pieceNotes({}));
+    poly_set_piece_playback(ctx, 3, 3.5, 0);
+    EXPECT_EQ(rendered(ctx), pieceNotes({3, 3.5, false}));
+    poly_set_piece_playback(ctx, 2, 4.0, 1);
+    EXPECT_EQ(rendered(ctx), pieceNotes({2, 4.0, true}));
+    poly_set_piece_playback(ctx, -5, 0.0, 0); // made safe: the first bar of 4/4
+    EXPECT_EQ(rendered(ctx), pieceNotes({}));
+
+    poly_trigger_manual_fill(ctx); // not kept for when the scenes are back
+    rendered(ctx, 1);
+    poly_choose_piece(ctx, 0);
+    EXPECT_EQ(rendered(ctx), before);
+    poly_choose_piece(ctx, 1);
+    ASSERT_EQ(poly_undo_spec(ctx), 1);
+    EXPECT_EQ(poly_piece_loaded(ctx), 0);
+    EXPECT_EQ(poly_piece_chosen(ctx), 0);
+    EXPECT_EQ(poly_undo_spec(ctx), 0);
+    EXPECT_EQ(rendered(ctx), before);
+    poly_destroy(ctx);
+}
+
+// groove-spec-v2 M003/S02 (GV21). What the preview shows is what the plug-in's page is told.
+TEST(WasmSpec, DescribesThePieceAndWhereItIs) {
+    PolyContext ctx = poly_create();
+    EXPECT_STREQ(poly_piece_json(ctx), "null");
+    EXPECT_STREQ(poly_piece_position_json(ctx, 3.0), R"({"where":"before","entry":0,"pass":0,"ppq":0})");
+    ASSERT_EQ(load(ctx, kArrangement), 1); // 8 quarter notes, then 3.5
+    const auto loaded = poly::loadGroovePiece(kArrangement);
+    EXPECT_EQ(std::string(poly_piece_json(ctx)), poly::pieceToJson(std::get<poly::LoadedPiece>(loaded), ""));
+    poly_set_piece_playback(ctx, 3, 4.0, 1);
+    EXPECT_STREQ(poly_piece_position_json(ctx, 7.5), R"({"where":"before","entry":0,"pass":0,"ppq":0})");
+    EXPECT_STREQ(poly_piece_position_json(ctx, 17.25), R"({"where":"playing","entry":1,"pass":0,"ppq":1.25})");
+    EXPECT_STREQ(poly_piece_position_json(ctx, 20.0), R"({"where":"playing","entry":0,"pass":1,"ppq":0.5})");
+    ASSERT_EQ(poly_undo_spec(ctx), 1);
+    EXPECT_STREQ(poly_piece_json(ctx), "null");
+    poly_destroy(ctx);
+}
+
+TEST(WasmSpec, ACopiedPieceOutlivesItsSource) {
+    PolyContext source = poly_create();
+    ASSERT_EQ(load(source, kArrangement), 1);
+    poly_set_piece_playback(source, 2, 4.0, 1);
+    PolyContext copy = poly_create();
+    poly_copy_piece(copy, source);
+    ASSERT_EQ(poly_undo_spec(source), 1);
+    poly_destroy(source);
+    EXPECT_EQ(rendered(copy), pieceNotes({2, 4.0, true}));
+
+    PolyContext none = poly_create();
+    poly_copy_piece(copy, none); // and the lack of one is copied too
+    EXPECT_EQ(poly_piece_loaded(copy), 0);
+    EXPECT_EQ(poly_piece_chosen(copy), 0);
+    poly_copy_piece(nullptr, copy);
+    poly_copy_piece(copy, nullptr);
+    poly_destroy(none);
+    poly_destroy(copy);
 }

@@ -712,10 +712,11 @@ TEST(BridgeActionContract, AllSchemaActionsHaveCppHandler) {
     auto actionNames = schema["definitions"]["msgAction"]["properties"]["name"]["enum"];
 
     std::set<std::string> cppHandlers = {
-        "toggleStep",   "setEuclid",   "setCells",      "setFixedStep",   "setMicroTiming", "setEnvelope",
-        "selectScene",  "applyPreset", "exportRequest", "setAccent",      "chainAddEntry",  "chainRemoveEntry",
-        "resetNoteMap", "setNoteMap",  "setLaneName",   "setCaptureBars", "beginMidiDrag",  "fitMidi",
-        "revertImport", "loadSpec",    "undoSpec",
+        "toggleStep",     "setEuclid",        "setCells",      "setFixedStep",   "setMicroTiming",
+        "setEnvelope",    "selectScene",      "applyPreset",   "exportRequest",  "setAccent",
+        "chainAddEntry",  "chainRemoveEntry", "resetNoteMap",  "setNoteMap",     "setLaneName",
+        "setCaptureBars", "beginMidiDrag",    "fitMidi",       "revertImport",   "loadSpec",
+        "undoSpec",       "choosePiece",      "setPieceStart", "setPieceRepeat", "copyPassage",
     };
     std::set<std::string> webOnly = {"togglePlay"};
 
@@ -741,7 +742,7 @@ TEST(BridgeSpecResult, CarriesEveryFieldWhateverTheText) {
     second.kind = "missing-capability";
     second.lane = "sieve";
     outcome.refusals = {first, second};
-    const auto refused = nlohmann::json::parse(poly::specResultToJson("load", false, -1, outcome, awkward));
+    const auto refused = nlohmann::json::parse(poly::specResultToJson("load", false, -1, false, outcome, awkward));
     EXPECT_EQ(
         refused,
         nlohmann::json(
@@ -751,6 +752,7 @@ TEST(BridgeSpecResult, CarriesEveryFieldWhateverTheText) {
                {"action", "load"},
                {"name", awkward},
                {"scene", ""},
+               {"piece", false},
                {"laneNames", nlohmann::json::array()},
                {"notices", nlohmann::json::array()},
                {"refusals",
@@ -761,10 +763,32 @@ TEST(BridgeSpecResult, CarriesEveryFieldWhateverTheText) {
     loaded.laneNames[0] = "kick";
     loaded.laneNames[1] = "hat";
     loaded.notices = {awkward, "two"};
-    const auto result = nlohmann::json::parse(poly::specResultToJson("load", true, 1, loaded, "x.json"))["result"];
+    const auto result =
+        nlohmann::json::parse(poly::specResultToJson("load", true, 1, false, loaded, "x.json"))["result"];
     EXPECT_EQ(result["ok"], true);
     EXPECT_EQ(result["scene"], "B");
     EXPECT_EQ(result["laneNames"], nlohmann::json({"kick", "hat"}));
     EXPECT_EQ(result["notices"], nlohmann::json({awkward, "two"}));
-    EXPECT_EQ(nlohmann::json::parse(poly::specResultToJson("undo", true, 0, {}, ""))["result"]["scene"], "A");
+    EXPECT_EQ(nlohmann::json::parse(poly::specResultToJson("undo", true, 0, false, {}, ""))["result"]["scene"], "A");
+}
+
+// groove-spec-v2 M003/S02 (GV21, GV22): the state says what the piece holds, which plays, and
+// where it starts.
+TEST(BridgePiece, TheStateHoldsThePieceAndItsSettings) {
+    poly::GrooveState groove{};
+    groove.activeLaneCount = 1;
+    auto names = kDefaultLaneNames;
+    poly::SceneState scenes{};
+    const auto without = json::parse(poly::grooveStateToJson(groove, scenes, testLaneName, &names, "x"))["state"];
+    EXPECT_EQ(without["piece"], nullptr);
+    EXPECT_EQ(without["plays"], "scenes");
+    EXPECT_EQ(without["pieceStart"], json({{"bar", 1}, {"ppq", 0}, {"repeat", false}}));
+
+    scenes.piece.playback = {5, 3.5, true};
+    const auto with = json::parse(
+        poly::grooveStateToJson(groove, scenes, testLaneName, &names, "x", {R"({"label":"Song"})", true}))["state"];
+    EXPECT_EQ(with["piece"], json({{"label", "Song"}}));
+    EXPECT_EQ(with["plays"], "piece");
+    EXPECT_EQ(with["pieceStart"], json({{"bar", 5}, {"ppq", 14}, {"repeat", true}}));
+    EXPECT_EQ(json::parse(poly::specResultToJson("load", true, -1, true, {}, ""))["result"]["piece"], true);
 }

@@ -78,9 +78,9 @@ void appendTrackName(std::vector<uint8_t>& track, const std::string& name) {
         track.push_back(static_cast<uint8_t>(c));
 }
 
-// Append the FF 2F end-of-track meta at delta 0.
-void appendEndOfTrack(std::vector<uint8_t>& track) {
-    writeVLQToVec(track, 0);
+// Append the FF 2F end-of-track meta, `delta` ticks after the last event.
+void appendEndOfTrack(std::vector<uint8_t>& track, uint32_t delta = 0) {
+    writeVLQToVec(track, delta);
     track.push_back(0xFF);
     track.push_back(0x2F);
     track.push_back(0x00);
@@ -259,7 +259,7 @@ std::vector<uint8_t> writeSMF(const NoteEvent* events, size_t count, double temp
 }
 
 std::vector<uint8_t> writeMultiTrackSMF(const NoteEvent* events, size_t count, double tempo, double ppqOffset,
-                                        const std::function<std::string(int laneIndex)>& nameForLane) {
+                                        const std::function<std::string(int laneIndex)>& nameForLane, double endPpq) {
     // Distinct laneIndex values, ascending, so track order is deterministic and
     // independent of event arrival order. std::set gives sorted-unique for free.
     std::set<int> laneSet;
@@ -286,7 +286,7 @@ std::vector<uint8_t> writeMultiTrackSMF(const NoteEvent* events, size_t count, d
     {
         std::vector<uint8_t> conductor;
         appendTempoMeta(conductor, tempo);
-        appendEndOfTrack(conductor);
+        appendEndOfTrack(conductor, static_cast<uint32_t>(std::round(std::max(0.0, endPpq) * kSmfTicksPerQuarter)));
         appendTrackChunk(data, conductor);
     }
 

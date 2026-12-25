@@ -19,15 +19,21 @@
 // milestone demo (open a 4-lane pattern in a DAW, see named tracks) pinned
 // offline.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <tuple>
+#include <utility>
+#include <variant>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "poly/groove_spec.h"
 #include "poly/offline_render.h"
+#include "poly/piece.h"
 #include "poly/presets.h"
 #include "poly/scene.h"
 #include "poly/smf_writer.h"
@@ -434,4 +440,144 @@ TEST(OfflineRender, EmptySceneStillProducesValidFile) {
     EXPECT_EQ(smf[n - 3], 0xFF);
     EXPECT_EQ(smf[n - 2], 0x2F);
     EXPECT_EQ(smf[n - 1], 0x00);
+}
+
+// groove-spec-v2 M003/S03: a whole piece as a file.
+namespace {
+
+using FileNote = std::tuple<uint32_t, int, int>; // tick, pitch, velocity
+
+struct TrackRead {
+    std::string name;
+    std::vector<FileNote> on;
+    uint32_t endTick = 0;
+};
+
+std::vector<TrackRead> readTracks(const std::vector<uint8_t>& d) {
+    std::vector<TrackRead> tracks;
+    for (const auto& chunk : parseTracks(d)) {
+        TrackRead track;
+        track.name = trackName(d, chunk);
+        size_t p = chunk.bodyStart;
+        const auto number = [&] {
+            uint32_t value = 0;
+            uint8_t byte = 0;
+            do {
+                byte = d[p++];
+                value = (value << 7) | (byte & 0x7F);
+            } while (byte & 0x80);
+            return value;
+        };
+        while (p < chunk.bodyStart + chunk.len) {
+            track.endTick += number();
+            const uint8_t status = d[p++];
+            if (status == 0xFF) {
+                ++p;
+                const uint32_t size = number();
+                p += size;
+                continue;
+            }
+            if ((status & 0xF0) == 0x90)
+                track.on.emplace_back(track.endTick, d[p], d[p + 1]);
+            p += 2;
+        }
+        std::sort(track.on.begin(), track.on.end());
+        tracks.push_back(std::move(track));
+    }
+    return tracks;
+}
+
+LoadedPiece pieceOf(const std::string& document) {
+    auto result = loadGroovePiece(document);
+    if (auto* loaded = std::get_if<LoadedPiece>(&result))
+        return std::move(*loaded);
+    ADD_FAILURE() << std::get<std::vector<SpecRefusal>>(result).front().reason;
+    return {};
+}
+
+// A kick on every quarter, for `kicks` of them, and then a silent passage of `rest` sixteenths.
+std::string kicksThenRest(int kicks, int rest) {
+    return R"({"schemaVersion":2,"ensemble":{"lanes":{"kick":{"pulse":"1/16"}}},
+"passages":{"A":{"statements":[{"play":{"lane":"kick","pattern":{"euclid":[4,16]}}}]},
+"rest":{"statements":[{"play":{"lane":"kick","pattern":{"fixed":[],"steps":16}}}]}},
+"arrangement":[{"passage":"A","pulses":)" +
+           std::to_string(kicks * 4) + R"(,"of":"kick"},{"passage":"rest","pulses":)" + std::to_string(rest) +
+           R"(,"of":"kick"}]})";
+}
+
+} // namespace
+
+// The final piece of groove-spec's README, and one with a passage that is cut off.
+TEST(PieceExport, WritesEveryEntryOnceWithItsLanesNames) {
+    const std::string readme = R"({"schemaVersion": 2,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "hat": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+     {"play": {"lane": "hat", "pattern": {"residue": [2, [0]]},
+               "accent": [{"meter": "bar"}, {"meter": "half"}]}}]},
+   "B": {"statements": [
+     {"play": {"lane": "hat", "pattern": {"residue": [4, [2]]}}}]}},
+ "arrangement": [
+   {"passage": "A", "bars": 8},
+   {"passage": "B", "bars": 12},
+   {"passage": "A", "bars": 4}]})";
+    const std::string cutOff = R"({"schemaVersion":2,
+ "ensemble":{"lanes":{"kick":{"pulse":"1/16"},"hat":{"pulse":"1/8"},"unused":{"pulse":"1/8"}}},
+ "passages":{
+   "A":{"statements":[{"play":{"lane":"kick","pattern":{"euclid":[4,16]},"accent":{"residue":[16,[0]]}}},
+                      {"play":{"lane":"hat","pattern":{"euclid":[8,8]}}}]},
+   "B":{"statements":[{"play":{"lane":"kick","pattern":{"euclid":[5,14]}}}]}},
+ "arrangement":[{"passage":"A","pulses":32,"of":"kick"},{"passage":"B","pulses":14,"of":"kick"},
+                {"passage":"A","pulses":24,"of":"kick"}]})";
+    for (const auto& [document, sixteenths] : {std::pair{readme, 384u}, {cutOff, 70u}}) {
+        const auto loaded = pieceOf(document);
+        ASSERT_TRUE(loaded.piece);
+
+        // What is heard, in blocks of another length than the export's.
+        std::vector<FileNote> heard[2];
+        NoteEventBuffer block;
+        TransportContext tc{};
+        tc.playing = true;
+        for (double at = 0.0; at < loaded.piece->lengthPpq; at += 0.37) {
+            tc.ppqStart = at;
+            tc.ppqEnd = at + 0.37;
+            renderPiece(tc, *loaded.piece, {}, block);
+            for (size_t i = 0; i < block.count; ++i) {
+                const auto& note = block.events[i];
+                heard[note.laneIndex].emplace_back(static_cast<uint32_t>(std::lround(note.ppqPosition * 480.0)),
+                                                   note.pitch, static_cast<int>(std::lround(note.velocity * 127.0f)));
+            }
+        }
+        const auto smf = renderPieceToSMF(*loaded.piece, loaded.laneNames, 97.5);
+        EXPECT_EQ(extractTempoMeta(smf), 615385u);
+        const auto tracks = readTracks(smf);
+        ASSERT_EQ(tracks.size(), 3u) << "the tempo, and the two lanes that play";
+        EXPECT_EQ(tracks[0].endTick, sixteenths * 120u);
+        for (size_t lane = 0; lane < 2; ++lane) {
+            std::sort(heard[lane].begin(), heard[lane].end());
+            EXPECT_EQ(tracks[lane + 1].name, loaded.laneNames[lane]);
+            EXPECT_GT(heard[lane].size(), 10u);
+            EXPECT_EQ(tracks[lane + 1].on, heard[lane]);
+        }
+    }
+}
+
+TEST(PieceExport, IsNotCutAtTheBarsOfAPattern) {
+    const int kicks = kMaxRenderBars * 4 + 40;
+    const auto loaded = pieceOf(kicksThenRest(kicks, 16));
+    const auto tracks = readTracks(renderPieceToSMF(*loaded.piece, loaded.laneNames, 120.0));
+    ASSERT_EQ(tracks.size(), 2u);
+    EXPECT_EQ(tracks[1].on.size(), static_cast<size_t>(kicks));
+}
+
+TEST(PieceExport, EndsWhereThePieceDoes) {
+    const auto loaded = pieceOf(kicksThenRest(4, 48));
+    for (const double tempo : {20.0, 120.0, 0.0, std::numeric_limits<double>::quiet_NaN()}) {
+        const auto tracks = readTracks(renderPieceToSMF(*loaded.piece, loaded.laneNames, tempo));
+        ASSERT_EQ(tracks.size(), 2u);
+        EXPECT_EQ(tracks[0].endTick, 16u * 480u) << "the silence at the end is part of the piece";
+        EXPECT_EQ(tracks[1].on.size(), 4u);
+    }
 }

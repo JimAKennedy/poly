@@ -155,7 +155,7 @@ TEST(GrooveSpec, DeclaresTheEnginesLimits) {
     EXPECT_EQ(capabilities.maxPeriod, std::int64_t{poly::kMaxSteps});
     EXPECT_TRUE(capabilities.accent);
     EXPECT_EQ(capabilities.accentLevels, 4);
-    EXPECT_FALSE(capabilities.arrangement);
+    EXPECT_TRUE(capabilities.arrangement); // a piece; its limits are in piece.h
     const std::set<std::string> versionOne = {"euclid",    "residue",    "cells",  "fixed", "union",
                                               "intersect", "complement", "rotate", "ref"};
     EXPECT_EQ(capabilities.operators, versionOne);
@@ -528,8 +528,8 @@ TEST(GrooveSpec, RefusesMoreWorkThanTheBrowserHasMemoryFor) {
         ASSERT_EQ(refused.size(), 1u);
         EXPECT_EQ(refused[0].kind, "too-much-work") << refused[0].reason;
     }
-    // One groove of eight such lanes always loaded, and a small arrangement is still
-    // refused for being one.
+    // One groove of eight such lanes always loaded. A small arrangement is refused here only
+    // for being one: it is no groove, and loadGroovePiece() loads it.
     EXPECT_TRUE(refusals(heavy(0, 8)).empty());
     const auto small = refusals(heavy(1, 1));
     ASSERT_EQ(small.size(), 1u);

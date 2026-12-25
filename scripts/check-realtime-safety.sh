@@ -12,8 +12,7 @@ ERRORS=0
 #   process() -> renderRange() -> euclidean(), deterministicRand()
 #   process() -> resolveMacros(), resolveConstraints(), interpolateGrooveState(),
 #                SceneChainState::update()  (plugin/source/processor.cpp process())
-#   renderPiece() -> renderRange()  (engine/src/piece.cpp; no host calls it before
-#                groove-spec-v2 M003)
+#   process() -> renderPiece() -> renderRange()  (engine/src/piece.cpp)
 #   renderRange() -> computeEnvelopePhase(), evaluateShapeFull()  (engine.cpp per-envelope loop)
 # M049 S07 (E8): scene/macro/constraint/envelope added — all four are live on the
 # audio thread but were previously ungated.

@@ -9,10 +9,12 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <tuple>
 #include <variant>
 #include <vector>
 
@@ -22,6 +24,7 @@
 #include "pluginterfaces/vst/ivsteditcontroller.h"
 
 #include "controller_base.h"
+#include "host_ear.h"
 #include "plugids.h"
 #include "poly/engine.h"
 #include "poly/groove_spec.h"
@@ -36,6 +39,7 @@ namespace {
 using Json = nlohmann::ordered_json;
 using poly::PolyControllerBase;
 using poly::SpecResult;
+using poly::test::HostEar;
 using poly::test::PolyTestHost;
 
 const std::string kSet = FIXTURE_DIR "/groove-spec-set.json";
@@ -80,7 +84,7 @@ Json shown(PolyControllerBase& controller) {
     Json state = Json::parse(poly::grooveStateToJson(controller.activeScene(), controller.cachedState(), nameOf,
                                                      &controller, controller.presetLabel()))
                      .at("state");
-    for (const char* other : {"presets", "noteMap", "chain", "tempo", "morph", "scene"})
+    for (const char* other : {"presets", "noteMap", "chain", "tempo", "morph", "scene", "piece", "plays", "pieceStart"})
         state.erase(other);
     return state;
 }
@@ -90,6 +94,10 @@ Json described(const SpecResult& result, PolyControllerBase& controller) {
     json["ok"] = result.ok;
     if (result.ok) {
         json["notices"] = result.outcome.notices;
+        if (result.isPiece) {
+            json["piece"] = Json::parse(controller.pieceJson());
+            return json;
+        }
         json["state"] = shown(controller);
         return json;
     }
@@ -109,53 +117,35 @@ std::vector<poly::test::MidiEvent> playFourBars(PolyTestHost& host) {
     return host.noteOnEvents();
 }
 
+// What a piece plays in its first 48 quarter notes, a line for each four: the place of each
+// note, its pitch and its MIDI velocity.
+Json firstNotes(PolyTestHost& host) {
+    host.clearEvents();
+    host.playBars(12.0, 120.0);
+    std::array<std::vector<std::tuple<double, int, int>>, 12> bars;
+    for (const auto& note : host.noteOnEvents())
+        if (const auto bar = static_cast<std::size_t>(note.ppqPosition / 4.0 + 1e-9); bar < bars.size())
+            bars[bar].emplace_back(std::round(note.ppqPosition * 1e4) / 1e4, note.pitch,
+                                   static_cast<int>(std::lround(note.velocity * 127.0f)));
+    Json lines = Json::array();
+    for (auto& bar : bars) {
+        std::sort(bar.begin(), bar.end());
+        std::string line;
+        for (const auto& [at, pitch, velocity] : bar) {
+            char text[64];
+            std::snprintf(text, sizeof(text), "%s%.12g:%d:%d", line.empty() ? "" : " ", at, pitch, velocity);
+            line += text;
+        }
+        lines.push_back(line);
+    }
+    return lines;
+}
+
 struct Host {
     PolyTestHost plugin;
     Host() { EXPECT_TRUE(plugin.setup()); }
     PolyControllerBase* operator->() { return &plugin.controller(); }
     PolyControllerBase& controller() { return plugin.controller(); }
-};
-
-// Counts what the controller tells the host.
-class HostEar : public Steinberg::Vst::IComponentHandler, public Steinberg::Vst::IComponentHandler2 {
-public:
-    virtual ~HostEar() = default;
-
-    int edits = 0;
-    int valuesChanged = 0;
-    int dirty = 0;
-
-    Steinberg::tresult PLUGIN_API beginEdit(Steinberg::Vst::ParamID) override { return ++edits, Steinberg::kResultOk; }
-    Steinberg::tresult PLUGIN_API performEdit(Steinberg::Vst::ParamID, Steinberg::Vst::ParamValue) override {
-        return ++edits, Steinberg::kResultOk;
-    }
-    Steinberg::tresult PLUGIN_API endEdit(Steinberg::Vst::ParamID) override { return ++edits, Steinberg::kResultOk; }
-    Steinberg::tresult PLUGIN_API restartComponent(Steinberg::int32 flags) override {
-        if (flags & Steinberg::Vst::kParamValuesChanged)
-            ++valuesChanged;
-        return Steinberg::kResultOk;
-    }
-    Steinberg::tresult PLUGIN_API setDirty(Steinberg::TBool state) override {
-        if (state)
-            ++dirty;
-        return Steinberg::kResultOk;
-    }
-    Steinberg::tresult PLUGIN_API requestOpenEditor(Steinberg::FIDString) override { return Steinberg::kResultFalse; }
-    Steinberg::tresult PLUGIN_API startGroupEdit() override { return ++edits, Steinberg::kResultOk; }
-    Steinberg::tresult PLUGIN_API finishGroupEdit() override { return ++edits, Steinberg::kResultOk; }
-
-    // It lives on the test's stack, longer than the plug-in.
-    Steinberg::uint32 PLUGIN_API addRef() override { return 1000; }
-    Steinberg::uint32 PLUGIN_API release() override { return 1000; }
-    Steinberg::tresult PLUGIN_API queryInterface(const Steinberg::TUID iid, void** object) override {
-        *object = nullptr;
-        if (Steinberg::FUnknownPrivate::iidEqual(iid, Steinberg::Vst::IComponentHandler::iid) ||
-            Steinberg::FUnknownPrivate::iidEqual(iid, Steinberg::FUnknown::iid))
-            *object = static_cast<Steinberg::Vst::IComponentHandler*>(this);
-        else if (Steinberg::FUnknownPrivate::iidEqual(iid, Steinberg::Vst::IComponentHandler2::iid))
-            *object = static_cast<Steinberg::Vst::IComponentHandler2*>(this);
-        return *object ? Steinberg::kResultOk : Steinberg::kNoInterface;
-    }
 };
 
 } // namespace
@@ -168,6 +158,8 @@ TEST(GrooveSpecInPlugin, EveryDocumentGivesTheExpectedResult) {
         Host host;
         const auto result = host->loadSpec(document.text, "my-groove.json");
         found[document.name] = described(result, host.controller());
+        if (result.isPiece)
+            found[document.name]["notes"] = firstNotes(host.plugin);
     }
     if (std::getenv("POLY_WRITE_SPEC_RESULTS")) {
         std::ofstream(kExpected, std::ios::binary) << found.dump(1) << "\n";
@@ -189,6 +181,8 @@ TEST(GrooveSpecInPlugin, PlaysWhatTheEnginePlays) {
         host->replaceActiveScene(poly::makeFactoryPreset(0));
         const auto before = playFourBars(host.plugin);
         const auto result = host->loadSpec(document.text, "x.json");
+        if (result.isPiece)
+            continue; // piece_host_tests.cpp
         const auto heard = playFourBars(host.plugin);
         ASSERT_EQ(result.ok, std::holds_alternative<poly::LoadedSpec>(alone));
         if (!result.ok) {

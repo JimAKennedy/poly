@@ -51,6 +51,13 @@
  *   //                                    preset applied to that scene ends this.)
  *   //                                    Both answer with a 'polySpecResult' event
  *   //                                    on window; its detail is a SpecResult.
+ *   //   'choosePiece'     {}              (play the loaded piece, and not the scenes;
+ *   //                                    'selectScene' goes back to them)
+ *   //   'setPieceStart'   {bar}           (the bar of the song it starts at, from 1)
+ *   //   'setPieceRepeat'  {on}            (start it again at its end)
+ *   //   'copyPassage'     {passage, scene: 'A'|'B'}  (make a passage that scene, and
+ *   //                                    choose it. Answers as loadSpec does, and
+ *   //                                    undoSpec puts back what it replaced)
  *   //   'setCells'        {lane, cells: number[] | null}
  *   //   'setLaneName'     {lane, name}    (1..15 chars; empty/oversized dropped)
  *   //   'setFixedStep'    {lane, step, on}
@@ -115,6 +122,10 @@
  *   presets: PresetInfo[]     // [{name, description}] — factory presets from
  *                             //   site/src/generated/presets.json.
  *                             //   applyPreset index runs 0..presets.length-1.
+ *   piece: Piece|null,       // groove-spec-v2 M003: the loaded piece. A host without
+ *   plays: 'scenes'|'piece', //   these three has none. bridge.schema.json has their
+ *   pieceStart: {bar, ppq, repeat}, // shapes, and that of frame.piece, which says
+ *                             //   where the piece is while it is chosen.
  * }
  * Lane = {
  *   name, role, note, ch, steps, stepLen, vel, prob, spread, ghost, push,

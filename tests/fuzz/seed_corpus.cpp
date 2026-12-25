@@ -17,10 +17,12 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "poly/euclidean.h"
+#include "poly/piece.h"
 #include "poly/presets.h"
 #include "poly/scene.h"
 #include "poly/smf_writer.h"
@@ -126,6 +128,25 @@ int main(int argc, char** argv) {
         const poly::SceneState scene{};
         if (!writeFile(stateDir / "scene-default.bin",
                        serialize([&](auto& w) { return poly::writeSceneState(w, scene); })))
+            return 1;
+        ++written;
+    }
+
+    {
+        poly::SceneState scene{};
+        scene.piece = {true, {3, 3.5, true}};
+        const auto piece = std::make_unique<poly::Piece>();
+        piece->passageCount = 2;
+        piece->passages[0] = poly::makeFactoryPreset(1);
+        piece->passages[1] = poly::makeFactoryPreset(2);
+        piece->entryCount = 3;
+        piece->entries[0] = {0, 0.0, 8.0};
+        piece->entries[1] = {1, 8.0, 3.5};
+        piece->entries[2] = {0, 11.5, 4.0};
+        piece->lengthPpq = 15.5;
+        if (!writeFile(stateDir / "scene-with-a-piece.bin", serialize([&](auto& w) {
+                           return poly::writeSceneState(w, scene, poly::kCurrentStateVersion, piece.get());
+                       })))
             return 1;
         ++written;
     }

@@ -537,20 +537,11 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
 
     if (name == "selectScene") {
         auto sceneStr = payload["scene"].toString();
-        double val = 0.0;
-        SceneSelect newSel = SceneSelect::A;
-        if (sceneStr == "B") {
-            val = 0.5;
-            newSel = SceneSelect::B;
-        } else if (sceneStr == "Morph") {
-            val = 1.0;
-            newSel = SceneSelect::Morph;
-        }
-        controller_->mutableCachedState().select = newSel;
-        controller_->beginEdit(ParamIDs::kSceneSelect);
-        controller_->setParamNormalized(ParamIDs::kSceneSelect, val);
-        controller_->performEdit(ParamIDs::kSceneSelect, val);
-        controller_->endEdit(ParamIDs::kSceneSelect);
+        controller_->chooseScene(sceneStr == "B"       ? SceneSelect::B
+                                 : sceneStr == "Morph" ? SceneSelect::Morph
+                                                       : SceneSelect::A);
+        if (controller_->getParamNormalized(ParamIDs::kPlaysPiece) > 0.5)
+            controller_->choosePiece(false);
         // The preset label is per-scene and lives on the controller; re-push so the
         // header shows the newly-selected scene's label (blank during Morph) instead
         // of the previous scene's name. Runs on the WebView message thread, same as
@@ -582,7 +573,7 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
             document.push_back(static_cast<char>(bytes[i].get<int32_t>() & 0xFF));
         const std::string fileName(payload["name"].toString());
         const auto result = controller_->loadSpec(document, fileName);
-        if (result.ok)
+        if (result.ok && !result.isPiece)
             importSnapshots_ = {}; // the lanes they would restore are gone
         pushSpecResult("load", result, fileName);
         return;
@@ -590,9 +581,39 @@ void WebUIView::handleAction(const std::string& name, const choc::value::ValueVi
 
     if (name == "undoSpec") {
         const auto result = controller_->undoSpec();
-        if (result.ok)
+        if (result.ok && !result.isPiece)
             importSnapshots_ = {};
         pushSpecResult("undo", result, "");
+        return;
+    }
+
+    if (name == "copyPassage") {
+        if (!payload.hasObjectMember("passage") || !payload.hasObjectMember("scene"))
+            return;
+        const int passage = payload["passage"].get<int32_t>();
+        const auto result = controller_->copyPassage(passage, payload["scene"].toString() == "B" ? 1 : 0);
+        if (!result.ok)
+            return; // the page offers only the passages there are
+        importSnapshots_ = {};
+        pushSpecResult("copy", result, controller_->heldPiece().passageNames[static_cast<std::size_t>(passage)]);
+        return;
+    }
+
+    if (name == "choosePiece") {
+        if (controller_->heldPiece().piece)
+            controller_->choosePiece(true);
+        return;
+    }
+
+    if (name == "setPieceStart") {
+        if (payload.hasObjectMember("bar"))
+            controller_->setPieceStart(payload["bar"].get<int32_t>());
+        return;
+    }
+
+    if (name == "setPieceRepeat") {
+        if (payload.hasObjectMember("on"))
+            controller_->setPieceRepeat(payload["on"].getBool());
         return;
     }
 
@@ -1011,7 +1032,8 @@ void WebUIView::pushState() {
     auto nameFn = [](int lane, void* ctx) -> const std::string& {
         return static_cast<PolyController*>(ctx)->laneName(lane);
     };
-    std::string json = grooveStateToJson(gs, ss, nameFn, controller_, currentPresetName_);
+    std::string json = grooveStateToJson(gs, ss, nameFn, controller_, currentPresetName_,
+                                         {controller_->pieceJson(), controller_->playsPiece()});
     if (json == lastPushedJson_)
         return;
     lastPushedJson_ = json;
@@ -1081,6 +1103,11 @@ void WebUIView::pushFrame() {
                   t8, playing ? "true" : "false", convLeft, tsNum, tsDen, capState, capBars, capProg);
     js += buf;
 
+    // The song's tempo. The state message cannot carry it: it is sent only when an edit is made.
+    const double tempo = snap ? snap->tempoBpm.load(std::memory_order_relaxed) : 0.0;
+    std::snprintf(buf, sizeof(buf), ",\"tempo\":%.2f", std::isfinite(tempo) ? std::clamp(tempo, 0.0, 9999.0) : 0.0);
+    js += buf;
+
     const auto& gs = controller_->activeScene();
     js += ",\"lanes\":[";
     for (int i = 0; i < gs.activeLaneCount; ++i) {
@@ -1110,7 +1137,10 @@ void WebUIView::pushFrame() {
         }
         js += "]}";
     }
-    js += "]}}";
+    js += ']';
+    if (const auto piece = controller_->piecePositionJson(); !piece.empty())
+        js += ",\"piece\":" + piece;
+    js += "}}";
 
     webview_->evaluateJavascript("window.polyHostPush(" + js + ")");
 }
@@ -1153,11 +1183,13 @@ void WebUIView::sendCaptureCommand(const char* messageId) {
 
 std::string WebUIView::suggestedExportName() const {
     std::string name = "poly";
-    if (!currentPresetName_.empty()) {
+    const bool piece = controller_->playsPiece();
+    const std::string& title = piece ? controller_->pieceLabel() : currentPresetName_;
+    if (!title.empty()) {
         name += '-';
         // Sanitise preset name to a filesystem-friendly slug: lowercase,
         // spaces → '-', drop non-alphanumeric-non-hyphen.
-        for (char c : currentPresetName_) {
+        for (char c : title) {
             if (c >= 'A' && c <= 'Z')
                 name += static_cast<char>(c - 'A' + 'a');
             else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')
@@ -1166,10 +1198,12 @@ std::string WebUIView::suggestedExportName() const {
                 name += '-';
         }
     }
-    const auto& gs = controller_->activeScene();
-    char seedBuf[24];
-    std::snprintf(seedBuf, sizeof(seedBuf), "-%llu", static_cast<unsigned long long>(gs.seed));
-    name += seedBuf;
+    if (!piece) { // a piece has no seed
+        char seedBuf[24];
+        std::snprintf(seedBuf, sizeof(seedBuf), "-%llu",
+                      static_cast<unsigned long long>(controller_->activeScene().seed));
+        name += seedBuf;
+    }
 
     // Wall-clock timestamp disambiguator. Poly is deterministic — the same
     // preset+seed produces byte-identical MIDI, so without this two exports
@@ -1192,24 +1226,9 @@ std::string WebUIView::suggestedExportName() const {
 }
 
 std::vector<uint8_t> WebUIView::renderCurrentPatternSmf(int laneFilter) const {
-    // M053 S11: render the CURRENT pattern (controller cachedState) to an SMF
-    // blob with no DAW transport. Bars come from the capture-length mirror
-    // (kCaptureLength) and timesig from the UI snapshot. Runs on the message
-    // thread; allocation is fine.
-    //
-    // M032 S03 (T02): tempo now comes from the UI snapshot too. The processor
-    // publishes ctx.tempo into UISnapshot.tempoBpm every process() block, so the
-    // exported SMF tempo meta mirrors the host tempo the plugin last saw instead
-    // of the old hardcoded 120.0 (MEM054). The snapshot defaults to 120.0 before
-    // the first process() call, preserving the prior fallback when no host tempo
-    // has been observed yet. Tempo only affects the SMF tempo meta event, not the
-    // PPQ note positions.
-    auto* snap = controller_->uiSnapshot();
-    const int bars = snap ? snap->captureBars.load(std::memory_order_relaxed) : 8;
-    const int tsNum = snap ? snap->timeSigNumerator.load(std::memory_order_relaxed) : 4;
-    const int tsDen = snap ? snap->timeSigDenominator.load(std::memory_order_relaxed) : 4;
-    const double tempo = snap ? snap->tempoBpm.load(std::memory_order_relaxed) : 120.0;
-    return renderPatternToSMF(controller_->cachedState(), bars, tempo, tsNum, tsDen, laneFilter);
+    // Rendered from what the controller holds, with no DAW transport, so Export works while
+    // the song stands still. While a piece is chosen it is the whole piece.
+    return controller_->renderExport(laneFilter);
 }
 
 // Test-only export byte sink, gated on the POLY_EXPORT_SINK env var. When set
@@ -1280,8 +1299,9 @@ void WebUIView::pushSpecResult(const char* action, const SpecResult& result, con
     if (!webview_ || !webviewReady_)
         return;
     pushState();
-    webview_->evaluateJavascript("window.polyHostPush(" +
-                                 specResultToJson(action, result.ok, result.scene, result.outcome, fileName) + ")");
+    webview_->evaluateJavascript(
+        "window.polyHostPush(" +
+        specResultToJson(action, result.ok, result.scene, result.isPiece, result.outcome, fileName) + ")");
 }
 
 void WebUIView::openMidiExportDialog(const std::vector<uint8_t>& bytes) {

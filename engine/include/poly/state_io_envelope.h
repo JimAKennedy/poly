@@ -10,7 +10,7 @@
 namespace poly {
 
 // region:state-version
-static constexpr int32_t kCurrentStateVersion = 22;
+static constexpr int32_t kCurrentStateVersion = 23;
 // M068 S03: v16 switched the pattern generator from the retired Bresenham
 // distribution (`(i*k) mod n < k`) to Bjorklund. Lanes saved before v16 carry a
 // rotation authored against the old generator; readLaneConfig migrates each
@@ -55,6 +55,10 @@ static constexpr int32_t kFeelModeStateVersion = 21;
 // the first noteSequenceLength entries are written, preceded by the count, so a
 // lane without a sequence costs four bytes rather than sixty-four.
 static constexpr int32_t kNoteSequenceStateVersion = 22;
+// groove-spec-v2 M003/S01: v23 appended the piece and its settings to the end of a
+// SceneState. Lanes and envelopes did not change. An older state loads with no piece and
+// the scenes chosen, which is how it played.
+static constexpr int32_t kPieceStateVersion = 23;
 // endregion:state-version
 
 // --- Envelope serialization helpers ---

@@ -177,6 +177,37 @@ void sanitizeSceneState(SceneState& scene) {
             entry.scene = SceneSelect::A;
         entry.bars = std::clamp(entry.bars, 1, 1024);
     }
+    sanitizePieceSettings(scene.piece);
+}
+
+void sanitizePieceSettings(PieceSettings& settings) {
+    auto& playback = settings.playback;
+    playback.startBar = clampi(playback.startBar, 1, kMaxPieceStartBar);
+    // The shortest and longest bars a host's time signature can have: 1/32 and 32/1.
+    if (!(playback.barPpq >= 0.125 && playback.barPpq <= 128.0))
+        playback.barPpq = 4.0;
+}
+
+bool sanitizePiece(Piece& piece) {
+    if (piece.passageCount < 1 || piece.passageCount > kMaxPassages || piece.entryCount < 1 ||
+        piece.entryCount > kMaxPieceEntries)
+        return false;
+    for (int p = 0; p < piece.passageCount; ++p)
+        sanitizeGrooveState(piece.passages[static_cast<size_t>(p)]);
+    piece.lengthPpq = 0.0;
+    for (int i = 0; i < piece.entryCount; ++i) {
+        PieceEntry& entry = piece.entries[static_cast<size_t>(i)];
+        // Written so that a length that is not a number fails too.
+        if (entry.passage < 0 || entry.passage >= piece.passageCount || !(entry.lengthPpq > 0.0))
+            return false;
+        if (entry.lengthPpq < kMinSoundingEntryPpq && canSound(piece.passages[static_cast<size_t>(entry.passage)]))
+            return false;
+        entry.startPpq = piece.lengthPpq;
+        piece.lengthPpq += entry.lengthPpq;
+        if (!(piece.lengthPpq <= 4.0 * kMaxPieceWholeNotes))
+            return false;
+    }
+    return true;
 }
 
 } // namespace poly

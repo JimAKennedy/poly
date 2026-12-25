@@ -19,7 +19,8 @@ namespace poly {
 // What loading a groove spec, or going back, came to.
 struct SpecResult {
     bool ok = false;
-    int scene = -1; // 0 is A, 1 is B; the scene that changed, when `ok`
+    bool isPiece = false; // the piece changed, and no scene
+    int scene = -1;       // 0 is A, 1 is B; the scene that changed, when `ok` and not `isPiece`
     SpecOutcome outcome;
 };
 
@@ -62,13 +63,43 @@ public:
     // audio thread and the host.
     void replaceActiveScene(const GrooveState& groove);
 
-    // Loads a groove-spec document into the selected scene, as the web preview does. A
-    // refused one changes nothing. `fileName` becomes the preset label, without its ending.
-    // All of this allocates: message thread only.
+    // Loads any groove-spec document, as the web preview does. One with an arrangement
+    // becomes the piece, and is chosen; any other replaces the selected scene, and the
+    // scenes are chosen. A refused one changes nothing. `fileName`, without its ending,
+    // becomes the label of what it replaced. All of this allocates: message thread only.
     SpecResult loadSpec(std::string_view document, const std::string& fileName);
-    // Puts back the groove, label and lane names the last load replaced. The scenes share
-    // their lane names, so names a preset has set since are left alone.
+    // Puts back what the last load, or copy, replaced, its label and names, and which was chosen. The
+    // scenes share their lane names, so names a preset has set since are left alone.
     SpecResult undoSpec();
+    // Copies a passage of the piece to a scene, 0 for A and 1 for B, and chooses that scene.
+    // It is an ordinary groove there, and undoSpec() puts back what it replaced.
+    SpecResult copyPassage(int passage, int scene);
+    // Selects A, B or Morph, as an edit a host can record. It does not choose the scenes
+    // over a piece.
+    void chooseScene(SceneSelect scene);
+    // What Export writes: the whole piece while it is chosen, and otherwise the scenes for the
+    // bars of the capture length, or one lane of them (-1 for all). Message thread only.
+    std::vector<uint8_t> renderExport(int laneFilter) const;
+    // The piece last loaded, with its names, or none. Loading a groove leaves it here.
+    const LoadedPiece& heldPiece() const { return heldPiece_; }
+    const std::string& pieceLabel() const { return pieceLabel_; }
+    // Sends the piece, or that there is none, with where it starts, whether it repeats and
+    // whether it is chosen. The second sends those settings alone.
+    void sendPiece();
+    void sendPieceSettings();
+
+    // What a person chooses about the piece. The first is an edit of the parameter, as a
+    // click on a scene is, so a host can record it. The others are settings of the project.
+    void choosePiece(bool piece);
+    // From 1. The bar is fixed with the time signature the song has now; see PiecePlayback.
+    void setPieceStart(int bar);
+    void setPieceRepeat(bool repeat);
+
+    // What the page shows. The first is "null" without a piece; the last is empty while the
+    // scenes play. bridge.schema.json has the shapes.
+    const std::string& pieceJson() const { return pieceJson_; }
+    bool playsPiece() const;
+    std::string piecePositionJson() const;
 
     bool hasPendingSmf() const { return !pendingSmfData_.empty(); }
     std::vector<uint8_t> consumeSmfData() { return std::move(pendingSmfData_); }
@@ -122,14 +153,26 @@ protected:
     // Gives every lane, macro and groove parameter its value in the selected scene.
     void publishActiveScene();
     void sceneReplaced(int scene);
+    // Names, labels and messages after a load or a copy has replaced the selected scene.
+    void grooveReplaced(SpecResult& result, const std::string& label);
     // v1: version + lane names.
     // v2: v1 + writable-param snapshot (pluginval save/restore round-trip). Bumped in M046 S01a.
     // v3: v2 + per-scene preset label strings (header label survives reload). Bumped in M051 S06.
-    static constexpr int kControllerStateVersion = 3;
+    // v4: v3 + the piece's label, and the names of its lanes and passages. groove-spec-v2 M003/S01.
+    static constexpr int kControllerStateVersion = 4;
+    // The host moves the choice by automation, and tells the parameter only.
+    void followPlaysParameter();
+    // Tells the audio thread and the host after the piece, or the choice, has changed.
+    void pieceReplaced();
+    bool readPieceNames(Steinberg::IBStream* state);
+    void describePiece();
     SceneState cachedState_{};
     std::array<std::string, kMaxLanes> laneNames_;
     std::string sceneALabel_ = "Init";
     std::string sceneBLabel_ = "Init";
+    LoadedPiece heldPiece_; // the piece the audio thread was given, with its names
+    std::string pieceLabel_;
+    std::string pieceJson_ = "null"; // made when the piece or a name changes, as it is long
     SpecUndo specUndo_{};
     std::array<std::string, kMaxLanes> specUndoNames_;
     std::string specUndoLabel_;

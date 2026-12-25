@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "poly/piece.h"
 #include "poly/sanitize.h"
 #include "poly/scene.h"
 #include "poly/state_io_envelope.h"
@@ -102,6 +103,73 @@ template <typename ReadFn> [[nodiscard]] bool readGrooveState(ReadFn&& read, Gro
     return true;
 }
 
+// --- A piece and its settings (v23), at the end of a SceneState ---
+
+// Writes only the passages and entries in use. A null piece is a count of 0.
+template <typename WriteFn>
+[[nodiscard]] bool writePiece(WriteFn&& write, const PieceSettings& settings, const Piece* piece) {
+    const uint8_t chosen = settings.chosen ? 1 : 0;
+    const uint8_t repeat = settings.playback.repeat ? 1 : 0;
+    const int32_t startBar = settings.playback.startBar;
+    if (!write(&chosen, sizeof(chosen)) || !write(&startBar, sizeof(startBar)) ||
+        !write(&settings.playback.barPpq, sizeof(settings.playback.barPpq)) || !write(&repeat, sizeof(repeat)))
+        return false;
+    const int32_t passageCount = piece ? piece->passageCount : 0;
+    if (!write(&passageCount, sizeof(passageCount)))
+        return false;
+    if (!piece)
+        return true;
+    const int32_t entryCount = piece->entryCount;
+    if (!write(&entryCount, sizeof(entryCount)))
+        return false;
+    for (int32_t p = 0; p < passageCount; ++p) {
+        if (!writeGrooveStateBody(write, piece->passages[static_cast<size_t>(p)], kCurrentStateVersion))
+            return false;
+    }
+    for (int32_t i = 0; i < entryCount; ++i) {
+        const PieceEntry& entry = piece->entries[static_cast<size_t>(i)];
+        const int32_t passage = entry.passage;
+        if (!write(&passage, sizeof(passage)) || !write(&entry.lengthPpq, sizeof(entry.lengthPpq)))
+            return false;
+    }
+    return true;
+}
+
+template <typename ReadFn> [[nodiscard]] bool readPieceSettings(ReadFn&& read, PieceSettings& settings) {
+    uint8_t chosen = 0;
+    uint8_t repeat = 0;
+    int32_t startBar = 1;
+    double barPpq = 4.0;
+    if (!read(&chosen, sizeof(chosen)) || !read(&startBar, sizeof(startBar)) || !read(&barPpq, sizeof(barPpq)) ||
+        !read(&repeat, sizeof(repeat)))
+        return false;
+    settings = {chosen != 0, {startBar, barPpq, repeat != 0}};
+    return true;
+}
+
+// Reads the piece into `piece`. False when there is none, or it is damaged or cut short.
+template <typename ReadFn> [[nodiscard]] bool readPiece(ReadFn&& read, Piece& piece, int32_t version) {
+    int32_t passageCount = 0;
+    int32_t entryCount = 0;
+    if (!read(&passageCount, sizeof(passageCount)) || passageCount < 1 || passageCount > kMaxPassages ||
+        !read(&entryCount, sizeof(entryCount)) || entryCount < 1 || entryCount > kMaxPieceEntries)
+        return false;
+    piece.passageCount = passageCount;
+    piece.entryCount = entryCount;
+    for (int32_t p = 0; p < passageCount; ++p) {
+        if (!readGrooveStateBody(read, piece.passages[static_cast<size_t>(p)], version))
+            return false;
+    }
+    for (int32_t i = 0; i < entryCount; ++i) {
+        PieceEntry& entry = piece.entries[static_cast<size_t>(i)];
+        int32_t passage = 0;
+        if (!read(&passage, sizeof(passage)) || !read(&entry.lengthPpq, sizeof(entry.lengthPpq)))
+            return false;
+        entry.passage = passage;
+    }
+    return sanitizePiece(piece);
+}
+
 // --- Public: SceneState (v3 format, used by processor/controller) ---
 
 // bodyVersion defaults to the current version for production callers. Tests pass
@@ -111,8 +179,8 @@ template <typename ReadFn> [[nodiscard]] bool readGrooveState(ReadFn&& read, Gro
 // than writing current-format bytes under an old stamp (which would misalign the
 // reader now that the wire formats differ).
 template <typename WriteFn>
-[[nodiscard]] bool writeSceneState(WriteFn&& write, const SceneState& scene,
-                                   int32_t bodyVersion = kCurrentStateVersion) {
+[[nodiscard]] bool writeSceneState(WriteFn&& write, const SceneState& scene, int32_t bodyVersion = kCurrentStateVersion,
+                                   const Piece* piece = nullptr) {
     if (!write(&bodyVersion, sizeof(bodyVersion)))
         return false;
     if (!writeGrooveStateBody(write, scene.sceneA, bodyVersion))
@@ -145,10 +213,14 @@ template <typename WriteFn>
             return false;
     }
 
-    return true;
+    return bodyVersion < kPieceStateVersion || writePiece(write, scene.piece, piece);
 }
 
-template <typename ReadFn> [[nodiscard]] bool readSceneState(ReadFn&& read, SceneState& scene) {
+// `piece` receives the piece, or passageCount 0 when the state has none. One that is
+// damaged is dropped, and the scenes still load. Without it, the piece is left unread.
+template <typename ReadFn> [[nodiscard]] bool readSceneState(ReadFn&& read, SceneState& scene, Piece* piece = nullptr) {
+    if (piece)
+        piece->passageCount = piece->entryCount = 0;
     int32_t version = 0;
     if (!read(&version, sizeof(version)))
         return false;
@@ -204,6 +276,14 @@ template <typename ReadFn> [[nodiscard]] bool readSceneState(ReadFn&& read, Scen
         }
     } else {
         scene.chain = SceneChainConfig{};
+    }
+
+    scene.piece = {};
+    if (version >= kPieceStateVersion) {
+        if (!readPieceSettings(read, scene.piece))
+            return false;
+        if (piece && !readPiece(read, *piece, version))
+            piece->passageCount = piece->entryCount = 0;
     }
 
     sanitizeSceneState(scene);

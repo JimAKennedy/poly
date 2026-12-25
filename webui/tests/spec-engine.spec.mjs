@@ -93,45 +93,27 @@ test.describe('groove-spec-v2 M002/S01 — many long lanes', () => {
   }
 });
 
-// No page loads a piece yet, so these call the engine itself.
 test.describe('groove-spec-v2 M002/S01 — a piece in the engine', () => {
-  // Loads a piece into the page's engine, and gives the kinds of its refusals.
-  const loadPiece = (page, text) =>
-    page.evaluate((document) => {
-      const M = window.__polyModule;
-      const ctx = window.__polyEngineCtx;
-      const bytes = new TextEncoder().encode(document);
-      const at = M._malloc(bytes.length);
-      M.HEAPU8.set(bytes, at);
-      const ok = M._poly_load_piece(ctx, at, bytes.length) === 1;
-      M._free(at);
-      const refusals = Array.from({ length: M._poly_spec_refusal_count(ctx) }, (_, i) =>
-        M.UTF8ToString(M._poly_spec_refusal_kind(ctx, i)));
-      return { ok, refusals };
-    }, text);
+  // How the scenes sound, which a piece leaves alone.
+  const scenes = (page) => renderSignature(page, 'engine');
 
   test('one at every limit loads, again and again, and the engine plays on', async ({ page }) => {
     await open(page);
-    const before = await renderSignature(page, 'engine');
+    const before = await scenes(page);
     const piece = pieceAtTheLimits();
     expect(piece).toHaveLength(65536);
-    for (let i = 0; i < 5; i++) expect(await loadPiece(page, piece)).toEqual({ ok: true, refusals: [] });
-    expect(await renderSignature(page, 'engine')).toBe(before);
-    // A person who loads it is told that Poly plays no arrangement.
-    const { ok, refusals } = await load(page, piece);
-    expect(ok).toBe(false);
-    expect(refusals.map((r) => r.kind)).toEqual(['missing-capability']);
-    expect(refusals[0].reason).toContain('arrangement');
+    for (let i = 0; i < 5; i++) expect(await load(page, piece)).toMatchObject({ ok: true, scene: '', refusals: [] });
+    expect(await scenes(page)).toBe(before);
     expect((await load(page, README)).ok).toBe(true);
   });
 
   test('one that is too much work is refused', async ({ page }) => {
     await open(page);
-    const before = await renderSignature(page, 'engine');
-    expect((await loadPiece(page, pieceAtTheLimits())).ok).toBe(true);
+    const before = await scenes(page);
+    expect((await load(page, pieceAtTheLimits())).ok).toBe(true);
     for (const document of [heavyArrangement(3, 8), heavyArrangement(8, 8), heavyArrangement(60, 8)])
-      expect(await loadPiece(page, document)).toEqual({ ok: false, refusals: ['too-much-work'] });
-    expect(await renderSignature(page, 'engine')).toBe(before);
+      expect((await load(page, document)).refusals.map((r) => r.kind)).toEqual(['too-much-work']);
+    expect(await scenes(page)).toBe(before);
   });
 });
 

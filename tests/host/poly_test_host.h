@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "poly/piece.h"
 #include "poly/scene.h"
 #include "poly/types.h"
 
@@ -94,6 +95,10 @@ public:
     // Returns an empty vector on failure.
     std::vector<uint8_t> saveState();
     bool loadState(const std::vector<uint8_t>& bytes);
+    // The bytes a project holding these scenes and no piece would give loadState(), and the
+    // scenes the plug-in would save now.
+    static std::vector<uint8_t> stateBytes(const poly::SceneState& scenes);
+    poly::SceneState savedScenes();
 
     // --- Full-DAW pluginval-mimic state IO ---
     // saveFullPluginState() serializes BOTH processor and controller state in one blob,
@@ -111,6 +116,11 @@ public:
 
     // Dispatches a SceneUpdate message holding any bytes, so tests can send a wrong one.
     void injectScene(int scene, const void* groove, size_t size);
+
+    // Dispatches a PieceUpdate message holding any bytes, or none for no piece, and one that
+    // holds the settings alone.
+    void injectPiece(const void* piece, size_t size, const poly::PieceSettings& settings);
+    void injectPieceSettings(const poly::PieceSettings& settings);
 
     // Dispatches a NoteMapUpdate message through processor->notify(). The edit is parked in
     // pendingNoteMap_ and drained into sceneState_ on the next process() block. Used to model
@@ -154,6 +164,8 @@ public:
         uint64_t envelope = 0;
         uint64_t accentMask = 0;
         uint64_t scene = 0;
+        uint64_t piece = 0;
+        uint64_t pieceSettings = 0;
     };
     HandshakeDropSnapshot handshakeDrops() const;
 
@@ -224,6 +236,8 @@ public:
         uint64_t envelope = 0;
         uint64_t accentMask = 0;
         uint64_t scene = 0;
+        uint64_t piece = 0;
+        uint64_t pieceSettings = 0;
     };
     HandshakeAppliedSnapshot handshakeApplied() const;
 

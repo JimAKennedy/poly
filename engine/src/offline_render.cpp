@@ -3,7 +3,9 @@
 #include "poly/offline_render.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <functional>
 #include <string>
 #include <vector>
@@ -12,6 +14,7 @@
 #include "poly/engine.h"
 #include "poly/lane_name.h"
 #include "poly/macro.h"
+#include "poly/piece.h"
 #include "poly/scene.h"
 #include "poly/smf_writer.h"
 #include "poly/types.h"
@@ -118,6 +121,29 @@ std::vector<uint8_t> renderPatternToSMF(const SceneState& scene, int bars, doubl
     // ppqOffset 0.0: the render starts at bar 0, so absolute PPQ positions are
     // already the intended file positions (no leading-silence trim needed).
     return writeMultiTrackSMF(events.data(), events.size(), safeTempo, 0.0, nameForLane);
+}
+
+std::vector<uint8_t> renderPieceToSMF(const Piece& piece, const std::array<std::string, kMaxLanes>& laneNames,
+                                      double tempo) {
+    TransportContext tc{};
+    tc.tempo = (std::isfinite(tempo) && tempo >= kSmfMinTempo) ? tempo : kSmfMinTempo;
+    tc.playing = true;
+
+    // A beat at a time. The notes do not depend on the blocks, and blocks of samples would
+    // make a long piece at a slow tempo slow to write.
+    NoteEventBuffer buffer;
+    std::vector<NoteEvent> events;
+    for (double at = 0.0; at < piece.lengthPpq; at += 1.0) {
+        tc.ppqStart = at;
+        tc.ppqEnd = std::min(at + 1.0, piece.lengthPpq);
+        renderPiece(tc, piece, PiecePlayback{}, buffer);
+        events.insert(events.end(), buffer.events.begin(),
+                      buffer.events.begin() + static_cast<std::ptrdiff_t>(buffer.count));
+    }
+    const auto nameForLane = [&laneNames](int lane) {
+        return lane >= 0 && lane < kMaxLanes ? laneNames[static_cast<size_t>(lane)] : std::string{};
+    };
+    return writeMultiTrackSMF(events.data(), events.size(), tc.tempo, 0.0, nameForLane, piece.lengthPpq);
 }
 
 } // namespace poly

@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -19,6 +20,7 @@
 #include "poly/macro.h"
 #include "poly/midi_reader.h"
 #include "poly/piece.h"
+#include "poly/piece_json.h"
 #include "poly/presets.h"
 #include "poly/sanitize.h"
 #include "poly/scene.h"
@@ -59,8 +61,9 @@ struct Context {
     // load said. The page reads the text through pointers into `spec`.
     poly::SpecUndo specUndo{};
     poly::SpecOutcome spec{};
-    // groove-spec-v2 M002/S01: the piece the last loaded arrangement made, or null.
-    std::unique_ptr<poly::Piece> piece;
+    // groove-spec-v2 M003/S01: the piece, shared with a context it is copied to.
+    poly::LoadedPiece piece;
+    std::string pieceText;
 
     const poly::SpecRefusal* refusal(int index) const {
         if (index < 0 || static_cast<size_t>(index) >= spec.refusals.size())
@@ -113,6 +116,39 @@ poly::SceneSelect sceneFromInt(int v) {
     default:
         return poly::SceneSelect::A;
     }
+}
+
+// The notes the scenes, the chain and the macros give.
+void renderScenes(Context& c, const poly::TransportContext& tc) {
+    // M044 S07: Scene chain override. When enabled, advance the chain state
+    // machine at bar boundaries (mirrors the chainState_.update() call in
+    // PolyProcessor::process) and let it drive scenes.select for this block,
+    // so subsequent readState()/render see the scene the chain picked
+    // (A, B, or Morph) rather than the manual pick.
+    if (c.scenes.chain.enabled && c.scenes.chain.entryCount > 0) {
+        if (tc.jumped)
+            c.chainState.reset();
+        c.scenes.select = c.chainState.update(c.scenes.chain, tc.ppqStart);
+    }
+
+    // M043 S14 T02: when Morph is selected, render an interpolated snapshot of
+    // both scenes rather than falling back to scene A. Mirrors the plugin's
+    // PolyProcessor::process() Morph branch so the audible playback and the
+    // eventual VST render agree on what Morph means.
+    // M043 S15 T01: resolve macros + constraints before rendering, matching
+    // the resolveMacros/resolveConstraints call in PolyProcessor::process.
+    // Preset-baked macros (complexity/density/etc.) only affect output through
+    // resolveMacros; without this, moving a macro slider or loading a preset
+    // with non-default macro values changes nothing on the site's Play or
+    // Try It surfaces.
+    // readState() already handles the Morph interpolation; poly_render used to
+    // duplicate the branch, kept in sync manually. Route through readState() so
+    // there is a single source of truth.
+    const poly::GrooveState& base = c.readState();
+    poly::GrooveState resolved = poly::resolveConstraints(base, poly::resolveMacros(base));
+    resolved.fillManualTrigger = c.manualFillPending;
+    c.manualFillPending = false;
+    c.engine.renderRange(tc, resolved, c.eventBuffer, &c.emissionBuffer);
 }
 
 enum class LaneFieldInt {
@@ -224,35 +260,15 @@ int poly_render(PolyContext ctx, double ppqStart, double ppqEnd, double tempo, d
     tc.loopStartPpq = loopStartPpq;
     tc.loopEndPpq = loopEndPpq;
 
-    // M044 S07: Scene chain override. When enabled, advance the chain state
-    // machine at bar boundaries (mirrors the chainState_.update() call in
-    // PolyProcessor::process) and let it drive scenes.select for this block,
-    // so subsequent readState()/render see the scene the chain picked
-    // (A, B, or Morph) rather than the manual pick.
-    if (c->scenes.chain.enabled && c->scenes.chain.entryCount > 0) {
-        if (tc.jumped)
-            c->chainState.reset();
-        c->scenes.select = c->chainState.update(c->scenes.chain, ppqStart);
+    // groove-spec-v2 M003/S01: a piece is exact as written, with no chain, macro or fill,
+    // as in PolyProcessor::process(). It has no emissions.
+    const bool playsPiece = c->scenes.piece.chosen && c->piece.piece;
+    if (playsPiece) {
+        c->manualFillPending = false;
+        poly::renderPiece(tc, *c->piece.piece, c->scenes.piece.playback, c->eventBuffer);
+    } else {
+        renderScenes(*c, tc);
     }
-
-    // M043 S14 T02: when Morph is selected, render an interpolated snapshot of
-    // both scenes rather than falling back to scene A. Mirrors the plugin's
-    // PolyProcessor::process() Morph branch so the audible playback and the
-    // eventual VST render agree on what Morph means.
-    // M043 S15 T01: resolve macros + constraints before rendering, matching
-    // the resolveMacros/resolveConstraints call in PolyProcessor::process.
-    // Preset-baked macros (complexity/density/etc.) only affect output through
-    // resolveMacros; without this, moving a macro slider or loading a preset
-    // with non-default macro values changes nothing on the site's Play or
-    // Try It surfaces.
-    // readState() already handles the Morph interpolation; poly_render used to
-    // duplicate the branch, kept in sync manually. Route through readState() so
-    // there is a single source of truth.
-    const poly::GrooveState& base = c->readState();
-    poly::GrooveState resolved = poly::resolveConstraints(base, poly::resolveMacros(base));
-    resolved.fillManualTrigger = c->manualFillPending;
-    c->manualFillPending = false;
-    c->engine.renderRange(tc, resolved, c->eventBuffer, &c->emissionBuffer);
 
     for (size_t i = 0; i < c->eventBuffer.count; ++i) {
         const auto& e = c->eventBuffer.events[i];
@@ -759,6 +775,7 @@ void poly_copy_scenes(PolyContext dst, PolyContext src) {
     // execution from bar 0.
     d->chainState.reset();
     d->specUndo.scene = -1; // its way back led to the scenes just overwritten
+    d->specUndo.isPiece = false;
 }
 
 void poly_action_set_fixed_step(PolyContext ctx, int lane, int step, int on) {
@@ -954,26 +971,13 @@ int poly_chain_entry_bars(PolyContext ctx, int index) {
 // page must still not copy a huge file into the heap: see poly_spec_max_bytes.
 int poly_load_spec(PolyContext ctx, const uint8_t* data, int size) {
     auto* c = static_cast<Context*>(ctx);
-    c->spec = poly::loadGrooveSpecIntoScene(c->scenes, c->specUndo, documentAt(data, size));
+    c->spec = poly::loadSpecDocument(c->scenes, c->piece, c->specUndo, documentAt(data, size));
     if (!c->spec.refusals.empty())
         return 0;
+    if (c->spec.isPiece)
+        return 1;
     // A lane kept from before a .mid was dropped belongs to the groove that is gone.
     c->importSnapshots.fill(poly::LaneSnapshot{});
-    return 1;
-}
-
-int poly_load_piece(PolyContext ctx, const uint8_t* data, int size) {
-    auto* c = static_cast<Context*>(ctx);
-    c->spec = {};
-    auto result = poly::loadGroovePiece(documentAt(data, size));
-    if (auto* refusals = std::get_if<std::vector<poly::SpecRefusal>>(&result)) {
-        c->spec.refusals = std::move(*refusals);
-        return 0;
-    }
-    auto& loaded = std::get<poly::LoadedPiece>(result);
-    c->piece = std::move(loaded.piece);
-    c->spec.laneNames = std::move(loaded.laneNames);
-    c->spec.notices = std::move(loaded.notices);
     return 1;
 }
 
@@ -1031,10 +1035,62 @@ int poly_spec_undo_scene(PolyContext ctx) {
 
 int poly_undo_spec(PolyContext ctx) {
     auto* c = static_cast<Context*>(ctx);
-    if (!poly::undoGrooveSpec(c->scenes, c->specUndo))
+    const bool wasPiece = c->specUndo.isPiece;
+    if (!poly::undoSpecDocument(c->scenes, c->piece, c->specUndo))
         return 0;
-    c->importSnapshots.fill(poly::LaneSnapshot{});
+    if (!wasPiece)
+        c->importSnapshots.fill(poly::LaneSnapshot{});
     return 1;
+}
+
+int poly_piece_loaded(PolyContext ctx) {
+    return static_cast<Context*>(ctx)->piece.piece ? 1 : 0;
+}
+
+int poly_piece_chosen(PolyContext ctx) {
+    return static_cast<Context*>(ctx)->scenes.piece.chosen ? 1 : 0;
+}
+
+void poly_choose_piece(PolyContext ctx, int chosen) {
+    static_cast<Context*>(ctx)->scenes.piece.chosen = chosen != 0;
+}
+
+void poly_set_piece_playback(PolyContext ctx, int startBar, double barPpq, int repeat) {
+    auto& scenes = static_cast<Context*>(ctx)->scenes;
+    scenes.piece.playback = {startBar, barPpq, repeat != 0};
+    poly::sanitizePieceSettings(scenes.piece);
+}
+
+void poly_copy_piece(PolyContext dst, PolyContext src) {
+    if (!dst || !src)
+        return;
+    auto* to = static_cast<Context*>(dst);
+    const auto* from = static_cast<const Context*>(src);
+    to->piece = from->piece;
+    to->scenes.piece = from->scenes.piece;
+}
+
+int poly_copy_passage(PolyContext ctx, int passage, int scene) {
+    auto* c = static_cast<Context*>(ctx);
+    if (!poly::copyPassage(c->scenes, c->piece, c->specUndo, passage, scene))
+        return 0;
+    c->importSnapshots.fill(poly::LaneSnapshot{}); // as in poly_load_spec()
+    return 1;
+}
+
+const char* poly_piece_json(PolyContext ctx) {
+    auto* c = static_cast<Context*>(ctx);
+    c->pieceText = poly::pieceToJson(c->piece, "");
+    return c->pieceText.c_str();
+}
+
+const char* poly_piece_position_json(PolyContext ctx, double songPpq) {
+    auto* c = static_cast<Context*>(ctx);
+    poly::PiecePosition position;
+    if (c->piece.piece)
+        position = poly::piecePositionAt(*c->piece.piece, c->scenes.piece.playback, songPpq);
+    c->pieceText = poly::piecePositionToJson(position);
+    return c->pieceText.c_str();
 }
 
 void poly_copy_scene(PolyContext dst, PolyContext src, int scene) {

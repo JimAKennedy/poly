@@ -15,6 +15,7 @@
 #include "poly/engine.h"
 #include "poly/macro.h"
 #include "poly/midi_capture.h"
+#include "poly/piece.h"
 #include "poly/scene.h"
 #include "ui_snapshot.h"
 
@@ -134,6 +135,8 @@ public:
         std::atomic<uint64_t> envelope{0};
         std::atomic<uint64_t> accentMask{0};
         std::atomic<uint64_t> scene{0};
+        std::atomic<uint64_t> piece{0};
+        std::atomic<uint64_t> pieceSettings{0};
     };
     const HandshakeDropCounters& handshakeDrops() const { return handshakeDrops_; }
 
@@ -149,6 +152,8 @@ public:
         std::atomic<uint64_t> envelope{0};
         std::atomic<uint64_t> accentMask{0};
         std::atomic<uint64_t> scene{0};
+        std::atomic<uint64_t> piece{0};
+        std::atomic<uint64_t> pieceSettings{0};
     };
     const HandshakeAppliedCounters& handshakeApplied() const { return handshakeApplied_; }
 
@@ -201,7 +206,8 @@ private:
     void updateTransportContext(const Steinberg::Vst::ProcessData& data);
     void handleTransportJump(Steinberg::Vst::IEventList* outputEvents);
     void emitMidiOutput(Steinberg::Vst::IEventList* outputEvents, Steinberg::int32 numSamples);
-    void outputParameterFeedback(Steinberg::Vst::ProcessData& data, const GrooveState& resolved);
+    // `resolved` is the groove the scenes gave, or null while a piece plays.
+    void outputParameterFeedback(Steinberg::Vst::ProcessData& data, const GrooveState* resolved);
     void bounceExportTriggerZero(Steinberg::Vst::IParameterChanges* outParams);
     void sendSnapshotPointer();
     // M051 S08 capture state machine helpers (all run on the audio thread).
@@ -210,6 +216,8 @@ private:
     void publishCaptureSnapshot();
     // M073: drain emissionBuffer_ into the per-lane UISnapshot emission rings.
     void publishEmissions();
+    // Audio thread. The groove the scenes, the chain and the macros give for this block.
+    void renderScenes(GrooveState& resolved);
     bool applySceneParameter(Steinberg::Vst::ParamID id, double normalized);
     bool applyLaneParameter(Steinberg::Vst::ParamID id, double normalized, GrooveState& gs);
 
@@ -274,9 +282,33 @@ private:
     uint32_t wholesSent_ = 0;                // the host's thread only
     std::array<uint32_t, 2> sceneNumbers_{}; // the audio thread only: what each scene holds
 
+    // groove-spec-v2 M003/S01: a piece is four times the size of the scenes, so it is no
+    // part of sceneState_, which is copied in every block. The audio thread plays it where
+    // it was written: the place it reads from stays its own until it takes the next one.
+    struct PendingPiece {
+        Piece piece{}; // no entries when there is none
+        uint32_t number = 0;
+        bool hasSettings = false; // a project's settings come with its scenes
+        PieceSettings settings{};
+    };
+    static_assert(std::is_trivially_copyable_v<Piece> && std::is_trivially_copyable_v<PieceSettings>);
+    HostToRTSlot<PendingPiece> pieceSlot_{};
+    const Piece* livePiece_ = nullptr; // the audio thread only: null, or in pieceSlot_
+    uint32_t settingsNumber_ = 0;      // the audio thread only: what last set all the settings
+
+    struct PendingPieceSettings {
+        uint32_t after = 0; // the number of the last project, scene or piece sent before it
+        PieceSettings settings{};
+    };
+    HostToRTSlot<PendingPieceSettings> pieceSettingsSlot_{};
+
+    Piece savedPiece_{}; // the host's thread only: what getState() writes
+
     // Audio thread. Each puts in place what has arrived.
     void takeState();
     void takeScenes();
+    void takePiece();
+    void takePieceSettings();
     // The scene an edit sent after `number` belongs to, or null when it has been replaced.
     GrooveState* sceneForEdit(uint32_t number);
 

@@ -6,7 +6,7 @@
  */
 (function () {
   const host = window.PolyHost;
-  const { cyc8, onsets, laneHitAt, hitVelocity } = window.PolyGrooveMath;
+  const { ACCENT_STRENGTHS, accentLevel, cyc8, onsets, laneHitAt, hitVelocity } = window.PolyGrooveMath;
   const CONV = 120;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg';
@@ -35,6 +35,7 @@
     el.setAttribute('title', reason);
     el.classList.add('disabled-reason');
     const stop = (e) => {
+      if (e.key === 'Tab') return; // or the keyboard could never leave it
       e.preventDefault();
       e.stopImmediatePropagation();
     };
@@ -102,6 +103,14 @@
   document.getElementById('scA').addEventListener('click', () => host.action('selectScene', { scene: 'A' }));
   document.getElementById('scB').addEventListener('click', () => host.action('selectScene', { scene: 'B' }));
   document.getElementById('scM').addEventListener('click', () => host.action('selectScene', { scene: 'Morph' }));
+
+  // groove-spec-v2 M003/S02: the piece stands beside the scenes, and is chosen as they are.
+  const pieceBtn = document.getElementById('pieceBtn');
+  const pieceSection = document.getElementById('piece');
+  const pieceView = window.PolyPieceView.create(host, pieceSection);
+  const playsPiece = () => !!S && S.plays === 'piece' && !!S.piece;
+  pieceBtn.addEventListener('click', () => host.action('choosePiece', {}));
+  pieceBtn.addEventListener('keydown', keepSpace);
 
   /* --- seed dice + history (M034 S03) ---
      The global seed already renders in the chrome (#seedVal). The dice rolls a
@@ -302,7 +311,6 @@
        so Export works regardless of DAW transport or capture state. */
   if (host.capabilities && host.capabilities.canExport) {
     const btn = document.getElementById('exportBtn');
-    btn.title = 'Save the current pattern as a .mid file, or drag it straight into your DAW';
     btn.addEventListener('click', () => {
       host.action('exportSaveAs', {});
       btn.classList.add('on');
@@ -443,7 +451,7 @@
       // Lane-scoped view: one row per lane (mirrors native note_map_view LANE
       // column). Source = S.lanes[li].note; destination = noteMap[source]. Edits
       // route through setNoteMap keyed on the lane's source note.
-      const lanes = S.lanes || [];
+      const lanes = playsPiece() ? S.piece.laneNotes.map((note) => ({ note })) : S.lanes || [];
       gridHtml = `<div class="notemap-grid notemap-lanes">${lanes.map((lane, li) => {
         const src = lane.note;
         const dst = nm[src] ?? src;
@@ -755,7 +763,11 @@
     try {
       const midi = !LOADS_SPECS || (await looksLikeMidi(file));
       if (midi && li !== null) importMidi(li, await readBytes(file));
-      else if (midi) showSpecPanel(`${file.name} is a MIDI file. Drop it on a lane.`, [], true);
+      else if (midi) {
+        showSpecPanel(playsPiece()
+          ? `${file.name} is a MIDI file. A piece has no lanes to change. Choose scene A or B, then drop it on a lane.`
+          : `${file.name} is a MIDI file. Drop it on a lane.`, [], true);
+      }
       else {
         const bytes = Array.from(new Uint8Array(await readBytes(file.slice(0, SPEC_READ_BYTES))));
         host.action('loadSpec', { bytes, name: file.name });
@@ -766,9 +778,9 @@
     }
   }
 
-  // What the last file came to. The text can come from the file, so it is only ever set
-  // as text. `specOffer` is the scene Go back would restore, or null; it lasts until the
-  // panel is closed, another spec loads, or a preset replaces that scene.
+  // What the last file, or copy of a passage, came to. The text can come from the file, so it is only ever set
+  // as text. `specOffer` is the scene Go back would restore, 'piece', or null; it lasts until
+  // the panel is closed, another spec loads, or a preset replaces that scene.
   const specPanel = document.getElementById('specPanel');
   const specUndoBtn = specPanel.querySelector('.spec-undo');
   const specCloseBtn = specPanel.querySelector('.spec-close');
@@ -776,7 +788,6 @@
 
   function showSpecPanel(headline, lines, refused) {
     specPanel.hidden = false;
-    specPanel.style.top = `${document.getElementById('chrome').offsetHeight + 8}px`;
     specPanel.classList.toggle('refused', refused);
     specPanel.querySelector('.spec-headline').textContent = headline;
     specPanel.querySelector('.spec-lines').replaceChildren(...lines.map((line) => {
@@ -786,7 +797,8 @@
     }));
     if (!specOffer && document.activeElement === specUndoBtn) specCloseBtn.focus();
     specUndoBtn.hidden = !specOffer;
-    specUndoBtn.title = specOffer ? `Put scene ${specOffer} back as it was before the last file loaded` : '';
+    const back = specOffer === 'piece' ? 'Go back to what played' : `Put scene ${specOffer} back as it was`;
+    specUndoBtn.title = specOffer ? `${back} before the last file or copy` : '';
   }
 
   function closeSpecPanel() {
@@ -803,10 +815,19 @@
   }
 
   addEventListener('polySpecResult', (e) => {
-    const { ok, action, name, scene, notices, refusals } = e.detail;
+    const { ok, action, name, scene, piece, notices, refusals } = e.detail;
     if (action === 'undo') {
       specOffer = null;
-      showSpecPanel(ok ? `Scene ${scene} is back as it was.` : 'There is nothing to go back to.', [], !ok);
+      const back = piece ? 'What played before the file is back.' : `Scene ${scene} is back as it was.`;
+      showSpecPanel(ok ? back : 'There is nothing to go back to.', [], !ok);
+    } else if (action === 'copy') {
+      specOffer = scene;
+      dismissImportConfirm();
+      showSpecPanel(`Copied ${name} to scene ${scene}, where you can edit it. The piece is as it was.`, notices, false);
+      document.getElementById(`sc${scene}`).focus(); // the button that was pressed is out of sight
+    } else if (ok && piece) {
+      specOffer = 'piece';
+      showSpecPanel(`Loaded ${name} as a piece. The scenes are as they were. Choose A or B to hear them.`, notices, false);
     } else if (ok) {
       specOffer = scene;
       dismissImportConfirm(); // the lane it asked about is gone
@@ -1197,16 +1218,6 @@
   }
 
   /* ================= deep panes ================= */
-  // The strengths of a groove spec's four accent levels, strongest first: what raises a hit
-  // from velocity 64 to 110, 90, 80 and 72 (kSpecAccentVelocities in groove_spec.cpp).
-  const ACCENT_STRENGTHS = [110, 90, 80, 72].map((velocity) => (velocity - 64) / (0.6 * 63));
-  // Which of them an accent is nearest to, from 1, or 0 for none. Presets and older projects
-  // hold accents of 1, which are nearest to the strongest.
-  function accentLevel(accent) {
-    if (!(accent > 0)) return 0;
-    const away = ACCENT_STRENGTHS.map((strength) => Math.abs(strength - accent));
-    return away.indexOf(Math.min(...away)) + 1;
-  }
   function buildPanes(li) {
     const l = S.lanes[li], s = strips[li];
     const pat = s.querySelector('[data-pane="pattern"]');
@@ -1809,22 +1820,41 @@ const SUBS = [1, 2, 4, 8, 16];
   }
 
   /* ================= state + frame wiring ================= */
+  // The browser's state knows the tempo. The plugin's says 0, and its frames carry the song's.
+  function showTempo(bpm) {
+    if (bpm > 0) document.getElementById('tempoVal').textContent = bpm.toFixed(1);
+  }
   function renderChrome() {
-    document.getElementById('presetName').textContent = S.preset;
+    presetBtn.textContent = S.preset;
+    presetBtn.title = `Preset: ${S.preset}`; // a long name is cut off
     document.getElementById('seedVal').textContent = S.seed;
-    document.getElementById('tempoVal').textContent = S.tempo.toFixed(1);
-    document.getElementById('scA').classList.toggle('on', S.scene === 'A');
-    document.getElementById('scB').classList.toggle('on', S.scene === 'B');
-    document.getElementById('scM').classList.toggle('on', S.scene === 'Morph');
+    showTempo(S.tempo);
+    const inPiece = playsPiece();
+    for (const [id, scene] of [['scA', 'A'], ['scB', 'B'], ['scM', 'Morph']])
+      document.getElementById(id).classList.toggle('on', !inPiece && S.scene === scene);
+    pieceBtn.classList.toggle('on', inPiece);
+    pieceBtn.disabled = !S.piece;
+    if (CAN_EXPORT)
+      document.getElementById('exportBtn').title =
+        `Save ${inPiece ? 'the whole piece' : 'the current pattern'} as a .mid file, or drag it straight into your DAW`;
+    pieceBtn.title = S.piece ? `Play ${S.piece.label}` : 'Load a groove spec with an arrangement to have a piece here';
+    // What changes only scenes is not shown beside a piece, and ui.css hides the rest.
+    document.getElementById('win').classList.toggle('plays-piece', inPiece);
+    desk.hidden = inPiece;
+    pieceSection.hidden = !inPiece;
+    if (inPiece) {
+      closeChainPopover();
+      pieceView.render(S);
+    }
     // In Morph the output is a blend of A and B, so applying a preset is
     // meaningless. Hide the whole preset group (label + dropdown + seed) rather
     // than just disabling it: that frees the horizontal space the morph slider
     // needs, so the seed no longer overlaps the Cloth chip in the nowrap chrome.
-    const morphing = S.scene === 'Morph';
+    const morphing = inPiece || S.scene === 'Morph';
     presetTrigger.classList.toggle('preset-hidden', morphing);
     presetBtn.setAttribute('aria-disabled', morphing ? 'true' : 'false');
     if (morphing) closePresetMenu();
-    morphSlider.style.display = S.scene === 'Morph' ? 'flex' : 'none';
+    morphSlider.style.display = S.scene === 'Morph' && !inPiece ? 'flex' : 'none';
     morphFill.style.width = `${((S.morph || 0) * 100).toFixed(1)}%`;
     const chain = S.chain || { enabled: false };
     chainBtn.classList.toggle('on', chain.enabled);
@@ -2076,7 +2106,8 @@ const SUBS = [1, 2, 4, 8, 16];
   function updateRoutingBanner(frame) {
     if (!embedded || routingBannerDone) return;
     if (routingDismissed()) { routingBannerDone = true; return; }
-    const emitting = !!(frame && frame.playing) && !!(S && S.lanes && S.lanes.some(laneEmitsHits));
+    const emitting = !!(frame && frame.playing) && !!S && (playsPiece()
+      ? !!frame.piece && frame.piece.where === 'playing' : !!S.lanes && S.lanes.some(laneEmitsHits));
     if (!emitting) { routingEmitSince = 0; return; }
     const now = Date.now();
     if (routingEmitSince === 0) { routingEmitSince = now; return; }
@@ -2095,11 +2126,16 @@ const SUBS = [1, 2, 4, 8, 16];
     document.getElementById('picon').setAttribute('d',
       frame.playing ? 'M2.5 2 H5.5 V12 H2.5 Z M8.5 2 H11.5 V12 H8.5 Z' : 'M3 2 L12 7 L3 12 Z');
     document.querySelector('#conv b').textContent = Math.ceil(frame.convLeft / 12);
+    showTempo(frame.tempo);
     // M051 S02: reflect host time signature next to BPM. tsNum/tsDen absent
     // on legacy hosts or older plugin builds — fall back to 4/4 silently.
     if (typeof frame.tsNum === 'number' && typeof frame.tsDen === 'number') {
       const el = document.getElementById('timeSigVal');
       if (el) el.textContent = `${frame.tsNum}/${frame.tsDen}`;
+    }
+    if (playsPiece()) {
+      pieceView.frame(frame);
+      return; // the lanes are out of sight
     }
     // M001/S02: this was guarded by `mode === 'desk'`, with the else branch
     // painting the cloth. With one view there is nothing to guard against.

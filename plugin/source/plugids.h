@@ -104,6 +104,9 @@ static constexpr Steinberg::Vst::ParamID kSelectedLane = 700;
 
 static constexpr Steinberg::Vst::ParamID kSceneSelect = 500;
 static constexpr Steinberg::Vst::ParamID kSceneMorph = 501;
+// groove-spec-v2 M003/S01: 0 plays the scenes and 1 the piece. It is apart from
+// kSceneSelect, where a fourth value would change what saved automation means.
+static constexpr Steinberg::Vst::ParamID kPlaysPiece = 502;
 
 static constexpr Steinberg::Vst::ParamID kExportTrigger = 600;
 static constexpr Steinberg::Vst::ParamID kCaptureLength = 601;

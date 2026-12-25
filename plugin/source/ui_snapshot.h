@@ -21,6 +21,9 @@ struct UISnapshot {
     // Transport — written by processor every process() call
     std::atomic<double> ppqNorm{0.0};
     std::atomic<bool> playing{false};
+    // Where the song is, in quarter notes, also while it stands still. ppqNorm starts again
+    // every 128, which is too short to say where in a piece the song is.
+    std::atomic<double> songPpq{0.0};
     std::atomic<double> lanePhases[kMaxLanes]{};
     // M051 S02: host time signature, populated from ProcessContext every block.
     // Defaults to 4/4 when the host doesn't publish kTimeSigValid.

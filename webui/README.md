@@ -46,6 +46,7 @@ A `.mid` dropped on a lane is still fitted to that lane.
 | `ui.js` | renderer + interactions; talks only to `window.PolyHost` |
 | `host-iface.js` | the host contract (documented interface) |
 | `groove-math.js` | pure pattern math shared by hosts and renderer (mirrors engine semantics) |
+| `piece-view.js` | the view of a piece, in place of the lanes |
 | `mock-host.js` | standalone host: model + WebAudio voices |
 | `plugin-host.js` | native bridge host (transport only; C++ owns truth) |
 | `bridge-schema.md` | JS ↔ C++ wire format, versioned |

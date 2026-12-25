@@ -138,6 +138,24 @@
       "type": "action", "v": 1,
       "name": "undoSpec",
       "payload": {}
+    },
+    {
+      "label": "play the piece",
+      "type": "action", "v": 1,
+      "name": "choosePiece",
+      "payload": {}
+    },
+    {
+      "label": "start the piece at a bar",
+      "type": "action", "v": 1,
+      "name": "setPieceStart",
+      "payload": { "bar": 17 }
+    },
+    {
+      "label": "repeat the piece",
+      "type": "action", "v": 1,
+      "name": "setPieceRepeat",
+      "payload": { "on": true }
     }
   ]
 }
