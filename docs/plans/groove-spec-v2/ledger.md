@@ -209,9 +209,10 @@ the same piece.
 ### Slice M003/S03 — A passage goes to a scene, and a piece goes to MIDI
 
 **Depends:** M003/S02
+**Plan:** M003-S03-plan.md
 **Validation:** format, unit, webui-e2e, e2e, guards, doc-discipline
 **Evidence:** evidence/M003-S03.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

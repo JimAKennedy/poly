@@ -56,3 +56,12 @@ owner's behalf. Append only.
   control over another.
 - **Decision:** the plugin's frames carry the song's tempo — **Why:** the same picture showed 0.0 BPM.
   The state message always said 0.
+- **Q:** Does everything look and sound right, so that S03 can start? — **A:** Yes. Asked with the new
+  header installed in Cubase.
+
+## 2026-12-24 — planning M003/S03
+
+- **Decision:** going back after a copy restores the scene and what was chosen, and leaves the selected
+  scene as it is — **Why:** the same as after a loaded groove, and the piece is what plays then.
+- **Decision:** the exported file ends where the piece ends, silence included — **Why:** "at its own
+  length"; a DAW would otherwise make the clip shorter than the piece.
