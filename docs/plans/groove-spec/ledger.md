@@ -4,7 +4,7 @@ class: gated
 
 # Groove spec — delivery ledger
 
-**Source:** openspec/changes/play-groove-specs/
+**Source:** openspec/changes/archive/2026-12-24-play-groove-specs/
 **Slug:** groove-spec
 
 Poly plays a [groove spec](https://github.com/JimAKennedy/groove-spec) exactly, or says
