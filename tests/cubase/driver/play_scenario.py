@@ -34,6 +34,7 @@ CHANNEL = 0  # MIDI channel 1 == 0-based channel index 0
 CC_START = 20
 CC_STOP = 21
 CC_LOCATE = 22
+CC_LOCATE_RIGHT = 29
 CC_POLL = 118  # undefined CC in GM -- driver's "are you live?" poll (OUT)
 CC_READY = 119  # undefined CC in GM -- ready-ping sentinel (IN, script's reply)
 READY_VALUE = 127
@@ -89,6 +90,20 @@ def scenario_seconds(bars, tempo_bpm, beats_per_bar):
     """Wall-clock duration of ``bars`` bars at ``tempo_bpm``."""
     beats = bars * beats_per_bar
     return beats * (60.0 / tempo_bpm)
+
+
+def second_pass(args):
+    """Where the transport jumps once the passage has played, or None.
+
+    Returns ``(control, seconds, place)``: the CC that jumps, how long to play from there, and
+    the locator's name for the log.
+    """
+    if args.replay_pass:
+        return CC_LOCATE, scenario_seconds(args.bars, args.tempo, args.beats_per_bar), "left"
+    if args.then_from_right:
+        seconds = scenario_seconds(args.then_from_right, args.tempo, args.beats_per_bar)
+        return CC_LOCATE_RIGHT, seconds, "right"
+    return None
 
 
 def find_port(candidates, name):
@@ -214,14 +229,14 @@ def run(args):
         #
         # Off by default, which is the pre-M004 behaviour exactly.
         time.sleep(play_s + TAIL_SECONDS)
-        if args.replay_pass:
+        again = second_pass(args)
+        if again is not None:
+            control, seconds, place = again
             outport.send(
-                mido.Message(
-                    "control_change", channel=CHANNEL, control=CC_LOCATE, value=127
-                )
+                mido.Message("control_change", channel=CHANNEL, control=control, value=127)
             )
-            log("replay", "located back to the left locator; replaying the passage")
-            time.sleep(play_s + TAIL_SECONDS)
+            log("replay", f"located to the {place} locator; playing ~{seconds:.2f}s more")
+            time.sleep(seconds + TAIL_SECONDS)
 
         outport.send(
             mido.Message(
@@ -257,7 +272,18 @@ def parse_args(argv):
     parser.add_argument(
         "--tempo", type=float, default=DEFAULT_TEMPO_BPM, help="tempo in BPM"
     )
-    parser.add_argument(
+    jump = parser.add_mutually_exclusive_group()
+    jump.add_argument(
+        "--then-from-right",
+        type=int,
+        default=0,
+        metavar="BARS",
+        help=(
+            "groove-spec-v2 M003/S04: once the passage has played through, locate "
+            "to the right locator and play this many bars more"
+        ),
+    )
+    jump.add_argument(
         "--replay-pass",
         action="store_true",
         help=(

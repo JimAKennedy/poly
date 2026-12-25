@@ -86,7 +86,8 @@ export async function polyEditors(browser: Browser, expected = 1): Promise<Page[
     for (const context of browser.contexts()) {
       for (const page of context.pages()) {
         const isPoly = await page
-          .locator('.strip')
+          // The lanes, or the piece that is shown in their place.
+          .locator('.strip:visible, #piece:visible')
           .first()
           .isVisible()
           .catch(() => false);

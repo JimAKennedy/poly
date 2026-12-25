@@ -28,6 +28,7 @@
 //   CC 26 -> Poly's automation R  (absolute: >= 64 on, < 64 off)     M004 S07
 //   CC 27 -> Poly PARAM_INDEX     (absolute: value / 127)            M004 S07
 //   CC 28 -> File > EXPORT AUDIO MIXDOWN (value >= 64 opens the dialog) M004 S06
+//   CC 29 -> "To Right Locator"  (value >= 64 triggers)          groove-spec-v2 M003/S04
 //   CC 117 OUT -> param echo  (value: the parameter's process value * 126, read
 //                              back after every CC 27 -- proof the set landed;
 //                              127 means it could not be resolved)
@@ -53,6 +54,7 @@ var CC_AUTO_WRITE = 25
 var CC_AUTO_READ = 26
 var CC_PARAM = 27
 var CC_EXPORT = 28
+var CC_LOCATE_RIGHT = 29
 var CC_PARAM_ECHO = 117 // undefined CC in GM — echo of CC_PARAM's result (OUT)
 // The parameter CC_PARAM drives: lane 0's "Active", Poly's parameter index 8
 // (ParamIDs::laneParam(0, kActive) in plugin/source/plugids.h). Why this
@@ -124,6 +126,7 @@ var autoWriteKnob = surface.makeKnob(6, 0, 1, 1)
 var autoReadKnob = surface.makeKnob(7, 0, 1, 1)
 var paramKnob = surface.makeKnob(8, 0, 1, 1)
 var exportButton = surface.makeButton(9, 0, 1, 1)
+var locateRightButton = surface.makeButton(10, 0, 1, 1)
 
 saveButton.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToControlChange(CHANNEL, CC_SAVE)
 editorKnob.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToControlChange(CHANNEL, CC_EDITOR)
@@ -131,9 +134,11 @@ autoWriteKnob.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToControlCh
 autoReadKnob.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToControlChange(CHANNEL, CC_AUTO_READ)
 paramKnob.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToControlChange(CHANNEL, CC_PARAM)
 exportButton.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToControlChange(CHANNEL, CC_EXPORT)
+locateRightButton.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToControlChange(CHANNEL, CC_LOCATE_RIGHT)
 
 page.makeCommandBinding(saveButton.mSurfaceValue, 'File', 'Save')
 page.makeCommandBinding(exportButton.mSurfaceValue, 'File', 'Export Audio Mixdown')
+page.makeCommandBinding(locateRightButton.mSurfaceValue, 'Transport', 'To Right Locator')
 
 var polyBank = page.mHostAccess.mMixConsole.makeMixerBankZone('Poly').includeInstrumentChannels()
 var polySlot = polyBank.makeMixerBankChannel().mInstrumentPluginSlot

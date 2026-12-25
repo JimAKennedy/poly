@@ -8,7 +8,7 @@ piece is saved with the project*, *A piece can be followed*, *A chosen start*
 
 ## Task status
 
-- [ ] 1. The example, and the Cubase test ready to run
+- [x] 1. The example, and the Cubase test ready to run
 - [ ] 2. The guide, the README and the changelog
 - [ ] 3. Two runs in Cubase, and what the language needs
 
@@ -55,7 +55,7 @@ and `README.md`; `tests/cubase/e2e/piece.spec.ts`; `tests/cubase/e2e/lib/piece-c
   after the passage it jumps there with the transport rolling, and plays that many bars more.
 - `polyEditors()` knows an editor that shows a piece, which has no lanes in sight.
 - `piece.spec.ts` has two passes, as `groove-spec.spec.ts` has. *save* loads the example, sets the start
-  to bar 2 and Repeat on, records the state and saves. *reopen* compares the state, plays 8 bars, jumps
+  to bar 2 and Repeat on, records the state and saves. *reopen* compares the state, plays 10 bars, jumps
   to the right locator, and plays 2 bars more.
 - `piece-contract.ts` writes out every hit and velocity by hand from the document, never from Poly. It
   fails unless the second pass begins inside the second entry. `gv28-move-hit` expects one hit of the
