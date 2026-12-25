@@ -9,7 +9,7 @@ piece is saved with the project*, *A piece can be followed*, *A chosen start*
 ## Task status
 
 - [x] 1. The example, and the Cubase test ready to run
-- [ ] 2. The guide, the README and the changelog
+- [x] 2. The guide, the README and the changelog
 - [ ] 3. Two runs in Cubase, and what the language needs
 
 ## Definition of Done

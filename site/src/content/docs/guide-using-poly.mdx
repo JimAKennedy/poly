@@ -6,6 +6,7 @@ description: "Complete guide to installing, configuring, and using the Poly VST3
 
 import { Code } from 'astro:components';
 import grooveSpecExample from '../../../public/examples/groove-spec.json?raw';
+import grooveSpecPiece from '../../../public/examples/groove-spec-piece.json?raw';
 import ListenFor from '../../components/ListenFor.astro';
 import PolyPatch from '../../components/PolyPatch.astro';
 
@@ -92,7 +93,7 @@ The interface has a header bar across the top, lane columns filling the main are
 
 Displays the plugin name **POLY**, a play button, BPM and time signature, a **preset selector dropdown**, and the patch **seed** with its history controls (previous, randomise, next). To the right: **A/B/Morph/Chain** scene controls, **Note Map**, **Load** (see [Playing a Groove Spec](#playing-a-groove-spec)), the capture controls (**bars** and **Arm**), **Export**, and the bars-to-align counter. Click the preset dropdown to access Init (All Lanes) and all factory presets. Selecting any entry immediately loads all parameters.
 
-**Scene controls** are in the header: **A/B** select which scene is active, **Morph** enables crossfading between them (a slider appears to blend A and B), and **Chain** opens the chain configuration popover (see [Scene Chaining](#scene-chaining)).
+**Scene controls** are in the header: **A/B** select which scene is active, **Morph** enables crossfading between them (a slider appears to blend A and B), and **Chain** opens the chain configuration popover (see [Scene Chaining](#scene-chaining)). **Piece**, beside them, plays a loaded piece instead of the scenes (see [Playing a Piece](#playing-a-piece)).
 
 ### Lane Columns
 
@@ -288,10 +289,59 @@ Poly plays a file exactly or not at all. When it refuses one, the panel gives ev
 - a lane whose pattern takes more than **64 pulses** to repeat
 - a pulse other than a whole, half, quarter, eighth or sixteenth note, so no triplets
 - more than **four strengths of accent** in a lane
-- an **arrangement**, which plays several passages in order
 - a file larger than **64 KB**
 
+A file that plays several passages in order is a piece. It does not replace a scene, and it has limits of its own: see [Playing a Piece](#playing-a-piece).
+
 The [parameter reference](https://github.com/JimAKennedy/poly/blob/main/docs/groove-spec-parameters.md) says how Poly plays each idea in the language.
+
+## Playing a Piece
+
+A groove spec can hold several passages, and an arrangement that says which to play, in what order, and for how long. Poly calls that a piece.
+
+This one plays a verse for two bars, a turn in 7/8 for four, and the verse again for two:
+
+<Code code={grooveSpecPiece} lang="json" wrap />
+
+To hear it, <a href="/examples/groove-spec-piece.json" download>download the file</a>, then click **LOAD** or drop it on the window, as for any groove spec. The piece plays instead of your scenes, which stay as they were.
+
+### Follow It
+
+The window shows the piece in place of the lanes: its passages in order, each as wide as it is long, and below them the lanes of one passage. While the song plays, the passage you hear is marked, its lanes are shown, and the step that is playing is outlined. A taller step is a louder one. Click any passage to look at it. The one being heard comes back when the song reaches the next.
+
+- **Starts at bar** is the bar of your song where the piece begins. Nothing plays before it.
+- **Repeat** starts the piece again when it ends. Otherwise it plays once and stops.
+- **A**, **B** and **Morph** in the header bring the scenes back. **Piece** returns to the piece.
+
+Start the song anywhere, or jump while it plays: the piece is always where it would have been. Each passage counts from its own beginning. The second verse above starts half a bar into a bar of your song, because four bars of 7/8 are fourteen beats, and it still starts with its first step.
+
+### Change It
+
+A piece plays exactly as it was written. To change it, edit the file and load it again: its starting bar and Repeat are kept. To work on one passage by hand, choose it and click **Copy to A** or **Copy to B**. It becomes an ordinary groove in that scene, and the piece is not changed.
+
+In your DAW, the piece is saved with the project, and **Export** writes all of it once as a MIDI file.
+
+### A Piece or a Scene Chain?
+
+A [scene chain](#scene-chaining) also plays one thing after another. The two are for different work:
+
+| | Scene chain | Piece |
+|---|---|---|
+| Plays | the two scenes and the blend between them, as you have set them | up to 8 passages, exactly as the file says |
+| Made | in Poly | in a file |
+| Length of each part | 1–32 whole bars of your song | any number of pulses, or bars of its own meter |
+| Can be edited while it plays | Yes, with every control | No |
+| Humanize, swing, density and mutation | Yes | No |
+
+Only one of them plays at a time. While **Piece** is chosen, the chain does nothing.
+
+### Limits of a Piece
+
+Everything in [What Poly Refuses](#what-poly-refuses) holds for a piece too, and the 8 lanes are counted over all its passages. Poly also refuses:
+
+- more than **8 passages**, whether the arrangement uses them or not
+- more than **64 entries** in the arrangement
+- a piece longer than **4,096 bars of 4/4**, or the same length in another meter
 
 ## Metric Modulation
 
